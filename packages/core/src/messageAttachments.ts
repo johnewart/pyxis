@@ -421,16 +421,14 @@ function attachmentIsPendingCard(attachment: LlmdMessageAttachment): boolean {
  * (just before the next user message), else at the end. Rows already placed
  * at that spot keep their order (the new one goes after them).
  */
-function persistentCardRowIndex(messages: Message[], attachment: LlmdMessageAttachment): number {
-  const rows = messages as MessageWithToolCalls[];
+function persistentCardRowIndex(index: TranscriptCardIndex, attachment: LlmdMessageAttachment): number {
+  const rows = index.rows;
   const callId = attachment.afterToolCallId?.trim();
-  let idx = callId ? rows.findIndex((m) => m.role === 'tool' && m.toolCallId?.trim() === callId) : -1;
+  let idx = callId ? (index.toolByCallId.get(callId) ?? -1) : -1;
   if (idx >= 0) {
     idx += 1;
   } else if (callId) {
-    idx = rows.findIndex(
-      (m) => m.role === 'assistant' && (m.toolCalls ?? []).some((tc) => tc.id?.trim() === callId)
-    );
+    idx = index.assistantByCallId.get(callId) ?? -1;
     if (idx >= 0) {
       idx += 1;
       while (idx < rows.length && rows[idx]?.role === 'tool') idx += 1;
@@ -438,14 +436,75 @@ function persistentCardRowIndex(messages: Message[], attachment: LlmdMessageAtta
   }
   if (idx < 0) {
     const turnId = attachment.turnMessageId?.trim();
-    const start = turnId ? rows.findIndex((m) => m.role === 'user' && m.id?.trim() === turnId) : -1;
-    if (start < 0) return messages.length;
-    idx = start + 1;
-    while (idx < rows.length && rows[idx]?.role !== 'user') idx += 1;
-    return idx;
+    const start = turnId ? (index.userById.get(turnId) ?? -1) : -1;
+    if (start < 0) return rows.length;
+    return index.nextUserFrom[start + 1]!;
   }
   while (idx < rows.length && messageIsAnchorlessCardRow(rows[idx]!)) idx += 1;
   return idx;
+}
+
+/** One-pass lookups over a transcript, for placing card rows. */
+interface TranscriptCardIndex {
+  rows: MessageWithToolCalls[];
+  /** First user message per trimmed id. */
+  userById: Map<string, number>;
+  /** First tool message per trimmed toolCallId. */
+  toolByCallId: Map<string, number>;
+  /** First assistant message whose toolCalls include the trimmed id. */
+  assistantByCallId: Map<string, number>;
+  /** First non-anchorless message carrying the attachment's tag or metadata. */
+  firstCarrier: Map<string, number>;
+  /** Attachment ids any message carries (tag or metadata). */
+  referenced: Set<string>;
+  /** Trimmed ids of every message. */
+  rowIds: Set<string>;
+  /** nextUserFrom[i]: the first user message at index >= i, else rows.length. */
+  nextUserFrom: number[];
+}
+
+const CARD_TAG_RE = /<attachment:([^/>]+)\/>/g;
+
+function indexTranscriptForCards(messages: Message[]): TranscriptCardIndex {
+  const rows = messages as MessageWithToolCalls[];
+  const userById = new Map<string, number>();
+  const toolByCallId = new Map<string, number>();
+  const assistantByCallId = new Map<string, number>();
+  const firstCarrier = new Map<string, number>();
+  const referenced = new Set<string>();
+  const rowIds = new Set<string>();
+  rows.forEach((m, i) => {
+    const id = m.id?.trim();
+    if (id) rowIds.add(id);
+    if (m.role === 'user' && id && !userById.has(id)) userById.set(id, i);
+    if (m.role === 'tool') {
+      const callId = m.toolCallId?.trim();
+      if (callId && !toolByCallId.has(callId)) toolByCallId.set(callId, i);
+    }
+    if (m.role === 'assistant') {
+      for (const tc of m.toolCalls ?? []) {
+        const callId = tc.id?.trim();
+        if (callId && !assistantByCallId.has(callId)) assistantByCallId.set(callId, i);
+      }
+    }
+    const anchorless = messageIsAnchorlessCardRow(m);
+    const carry = (attachmentId: string) => {
+      referenced.add(attachmentId);
+      if (!anchorless && !firstCarrier.has(attachmentId)) firstCarrier.set(attachmentId, i);
+    };
+    for (const a of attachmentsFromMessageMetadata(m.metadata) ?? []) carry(a.id);
+    if (typeof m.content === 'string' && m.content.includes('<attachment:')) {
+      for (const match of m.content.matchAll(CARD_TAG_RE)) {
+        if (match[1]) carry(match[1]);
+      }
+    }
+  });
+  const nextUserFrom = new Array<number>(rows.length + 1);
+  nextUserFrom[rows.length] = rows.length;
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    nextUserFrom[i] = rows[i]?.role === 'user' ? i : nextUserFrom[i + 1]!;
+  }
+  return { rows, userById, toolByCallId, assistantByCallId, firstCarrier, referenced, rowIds, nextUserFrom };
 }
 
 /**
@@ -455,35 +514,24 @@ function persistentCardRowIndex(messages: Message[], attachment: LlmdMessageAtta
  * holding the assistant message whose toolCalls include `afterToolCallId`.
  * Rows already placed at that spot keep their order.
  */
-function endOfTurnRowIndex(messages: Message[], attachment: LlmdMessageAttachment): number {
-  const rows = messages as MessageWithToolCalls[];
+function endOfTurnRowIndex(index: TranscriptCardIndex, attachment: LlmdMessageAttachment): number {
   let start = -1;
   const turnId = attachment.turnMessageId?.trim();
-  if (turnId) start = rows.findIndex((m) => m.role === 'user' && m.id?.trim() === turnId);
+  if (turnId) start = index.userById.get(turnId) ?? -1;
   if (start < 0) {
     const callId = attachment.afterToolCallId?.trim();
-    const call = callId
-      ? rows.findIndex((m) => m.role === 'assistant' && (m.toolCalls ?? []).some((tc) => tc.id?.trim() === callId))
-      : -1;
+    const call = callId ? (index.assistantByCallId.get(callId) ?? -1) : -1;
     if (call >= 0) {
       start = call;
     } else {
       // No usable turn id (loaded from history, or a stale live guess): use
       // the turn of the message that carries the card's tag or metadata.
-      const tag = formatAttachmentTag(attachment.id).trim();
-      const tagged = rows.findIndex(
-        (m) =>
-          !messageIsAnchorlessCardRow(m) &&
-          ((typeof m.content === 'string' && m.content.includes(tag)) ||
-            (attachmentsFromMessageMetadata(m.metadata) ?? []).some((a) => a.id === attachment.id))
-      );
-      if (tagged < 0) return messages.length;
+      const tagged = index.firstCarrier.get(attachment.id) ?? -1;
+      if (tagged < 0) return index.rows.length;
       start = tagged;
     }
   }
-  let idx = start + 1;
-  while (idx < rows.length && rows[idx]?.role !== 'user') idx += 1;
-  return idx;
+  return index.nextUserFrom[start + 1]!;
 }
 
 /**
@@ -505,43 +553,39 @@ export function appendAnchorlessCardMessages(
 ): Message[] {
   if (!attachmentIndex?.size) return messages;
 
-  const referenced = new Set<string>();
-  for (const m of messages) {
-    for (const a of attachmentsFromMessageMetadata(m.metadata) ?? []) {
-      referenced.add(a.id);
-    }
-    const content = typeof m.content === 'string' ? m.content : '';
-    if (!content) continue;
-    for (const id of attachmentIndex.keys()) {
-      if (content.includes(formatAttachmentTag(id).trim())) referenced.add(id);
-    }
-  }
+  // Index the transcript once, so placing N cards costs O(messages + N)
+  // instead of rescanning (and copying) the whole transcript per card.
+  const index = indexTranscriptForCards(messages);
 
-  let out = messages;
+  // Rows to insert, keyed by the index in `messages` they go before
+  // (messages.length = the end), in insertion order.
+  const inserts = new Map<number, Message[]>();
+  const minted = new Set<string>();
+  const insert = (at: number, attachment: LlmdMessageAttachment, rowId: string) => {
+    minted.add(rowId);
+    const row = messageWithAttachmentsMetadata(
+      { role: 'assistant', content: formatAttachmentTag(attachment.id), id: rowId } as Message,
+      [attachment]
+    );
+    const list = inserts.get(at);
+    if (list) list.push(row);
+    else inserts.set(at, [row]);
+  };
+  const hasRow = (rowId: string) => index.rowIds.has(rowId) || minted.has(rowId);
+
   for (const attachment of attachmentIndex.values()) {
     const plugin = pluginForKind(plugins, attachment.kind);
+    const rowId = `${ANCHORLESS_CARD_MESSAGE_ID_PREFIX}${attachment.id}`;
     if (plugin?.endOfTurn && plugin.rendersInline !== false) {
-      const rowId = `${ANCHORLESS_CARD_MESSAGE_ID_PREFIX}${attachment.id}`;
-      if (out.some((m) => m.id?.trim() === rowId)) continue;
-      const row = messageWithAttachmentsMetadata(
-        { role: 'assistant', content: formatAttachmentTag(attachment.id), id: rowId } as Message,
-        [attachment]
-      );
-      const at = endOfTurnRowIndex(out, attachment);
-      out = [...out.slice(0, at), row, ...out.slice(at)];
+      if (hasRow(rowId)) continue;
+      insert(endOfTurnRowIndex(index, attachment), attachment, rowId);
       continue;
     }
-    if (referenced.has(attachment.id)) continue;
+    if (index.referenced.has(attachment.id)) continue;
     if (plugin?.rendersInline === false) continue;
     if (plugin?.persistent) {
-      const rowId = `${ANCHORLESS_CARD_MESSAGE_ID_PREFIX}${attachment.id}`;
-      if (out.some((m) => m.id?.trim() === rowId)) continue;
-      const row = messageWithAttachmentsMetadata(
-        { role: 'assistant', content: formatAttachmentTag(attachment.id), id: rowId } as Message,
-        [attachment]
-      );
-      const at = persistentCardRowIndex(out, attachment);
-      out = [...out.slice(0, at), row, ...out.slice(at)];
+      if (hasRow(rowId)) continue;
+      insert(persistentCardRowIndex(index, attachment), attachment, rowId);
       continue;
     }
     if (!attachmentIsPendingCard(attachment)) continue;
@@ -551,19 +595,16 @@ export function appendAnchorlessCardMessages(
     // not only via the card's own status, so a card answered before llmd
     // marked cards resolved (or whose answer is still queued) also clears.
     if (attachmentIndex.has(`${attachment.id}:response`)) continue;
-    const rowId = `${ANCHORLESS_CARD_MESSAGE_ID_PREFIX}${attachment.id}`;
-    if (out.some((m) => m.id?.trim() === rowId)) continue;
-    out = [
-      ...out,
-      messageWithAttachmentsMetadata(
-        {
-          role: 'assistant',
-          content: formatAttachmentTag(attachment.id),
-          id: rowId,
-        } as Message,
-        [attachment]
-      ),
-    ];
+    if (hasRow(rowId)) continue;
+    insert(messages.length, attachment, rowId);
+  }
+
+  if (inserts.size === 0) return messages;
+  const out: Message[] = [];
+  for (let i = 0; i <= messages.length; i += 1) {
+    const rows = inserts.get(i);
+    if (rows) out.push(...rows);
+    if (i < messages.length) out.push(messages[i]!);
   }
   return out;
 }
