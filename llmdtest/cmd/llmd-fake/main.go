@@ -25,6 +25,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/johnewart/pyxis/llmdlog"
 	"github.com/johnewart/pyxis/llmdtest"
 )
 
@@ -39,10 +40,25 @@ type readyLine struct {
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	// stdout carries only the ready line, which clients parse; llmd would
+	// otherwise write its NDJSON log lines there too, ahead of it.
+	llmdlog.SetSink(stderrSink)
 	if err := run(ctx, os.Args[1:], os.Stdin, os.Stdout); err != nil {
 		log.Printf("llmd-fake: %v", err)
 		stop()
 		os.Exit(1)
+	}
+}
+
+// stderrSink writes each llmd log record to stderr as one NDJSON line.
+func stderrSink(rec llmdlog.Record) {
+	b, err := json.Marshal(rec)
+	if err != nil {
+		log.Printf("llmd-fake: marshal log record: %v (message: %s)", err, rec.Message)
+		return
+	}
+	if _, err := fmt.Fprintf(os.Stderr, "%s\n", b); err != nil {
+		log.Printf("llmd-fake: write log record: %v", err)
 	}
 }
 
