@@ -25,3 +25,6 @@ llmd-embed-example
 llmd-followups.md
 # Generated e2e timing report (read by e2e-timing.cjs); holds local paths.
 packages/react/e2e/e2e-timing.json
+# One pnpm workspace, one lockfile (the root pnpm-lock.yaml); a pnpm install
+# run inside a package folder writes a stray one there.
+packages/**/pnpm-lock.yaml
