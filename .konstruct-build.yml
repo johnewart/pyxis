@@ -1,4 +1,19 @@
 packages:
+  python-client:
+    root: packages/python-client
+    dependencies:
+      build:
+      - uv:0.6.14
+      - python:3.12.8
+    build_targets:
+    - name: test
+      commands:
+      - python -m pip install .[test]
+      - python -m pytest {{tests}}
+      environment:
+        LLMD_FAKE_BIN: '{{fake_bin}}'
+      description: Run the pyxis-client pytest suite (set fake_bin to an llmd-fake
+        binary to include the smoke test, as python.yml does)
   pyxisd:
     root: .
     dependencies:
@@ -15,15 +30,16 @@ packages:
       - pnpm --filter @pyxis-llm/react run build
       environment:
         CI: "true"
-      description: 'Build packages/{client,core,react}/dist, in dependency order, for
-        apps that link them (always re-run: dist is git-ignored)'
+      description: 'Build packages/{client,core,react}/dist, in dependency order,
+        for apps that link them (always re-run: dist is git-ignored)'
     - name: lock
       commands:
       - pnpm install --lockfile-only --no-frozen-lockfile
       environment:
         CI: "true"
-      description: 'Bring the pnpm workspace''s pnpm-lock.yaml in line with every package.json
-        in it (lockfile only, no node_modules): run after changing a dependency'
+      description: 'Bring the pnpm workspace''s pnpm-lock.yaml in line with every
+        package.json in it (lockfile only, no node_modules): run after changing a
+        dependency'
     - name: dev
       commands:
       - go build -o ./llmd ./cmd/llmd && overmind s
@@ -104,9 +120,9 @@ packages:
       commands:
       - pnpm install --frozen-lockfile
       - pnpm exec tsc -p tsconfig.json --noEmit
+      root: packages/client
       environment:
         CI: "true"
-      root: packages/client
       description: Type-check @pyxis-llm/client with tsc --noEmit
     - name: react-unit-test
       commands:
@@ -159,6 +175,14 @@ params:
     description: Package directory, e.g. packages/client
     multi: false
     default: packages/react
+  fake_bin:
+    type: string
+    required: false
+    pattern: ""
+    description: Path to an llmd-fake binary (repo-relative); empty skips the smoke
+      test
+    multi: false
+    default: ""
   pkg:
     type: string
     required: false
@@ -173,13 +197,21 @@ params:
     pattern: ^v\d+\.\d+\.\d+.*$
     description: Release tag, e.g. v1.2.3
     multi: false
+  tests:
+    type: string
+    required: false
+    pattern: ""
+    description: Test path or node id, e.g. tests/test_helpers.py
+    multi: false
+    default: tests
 pipelines:
   setup:
     description: Build the @pyxis-llm packages' dist/, which apps that link them import
     steps:
     - pyxisd:dist
   test:
-    description: Every Go test and the client's unit tests, run at the end of each story
+    description: Every Go test and the client's unit tests, run at the end of each
+      story
     steps:
     - pyxisd:test-go
     - pyxisd:client-test
