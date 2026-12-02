@@ -1,7 +1,10 @@
 package store
 
 import (
+	"encoding/json"
 	"errors"
+
+	"github.com/johnewart/pyxis/llmdlog"
 	"fmt"
 	"strings"
 	"time"
@@ -14,19 +17,20 @@ const (
 	schemaMigrationSessionFirstStorage        = 2
 	schemaMigrationSessionNativeCollapse      = 3
 	schemaMigrationProviderSessionSyncPK      = 4
-	schemaMigrationChatSessionLookupIndex     = 5
+	// 5, 8 and 12 created idx_chat_session_lookup, idx_sessions_scope_updated
+	// and idx_sessions_scope_surface_updated; migration 15 drops those indexes.
+	// The numbers stay reserved in llmd_schema_migrations history.
 	// 6 was schemaMigrationDropRegistryConnectionYAML, retired along with
 	// GlobalProviderRow/the dead global model registry (see migrate.go's
 	// legacy-table drop loop). Version numbers are historical record in
 	// llmd_schema_migrations; kept reserved rather than reused.
 	schemaMigrationDropLegacyUserAgentColumns       = 7
-	schemaMigrationSessionListOrderIndex            = 8
 	schemaMigrationSessionTurnsLookupIndex          = 9
 	schemaMigrationBackfillSessionGraphUsageTurnSeq = 10
 	schemaMigrationChatMessagesRecencyIndex         = 11
-	schemaMigrationSessionSurfaceIndex              = 12
 	schemaMigrationBackfillSessionLastMessageAt     = 13
 	schemaMigrationDropRawChunksAndEventLookupIndex = 14
+	schemaMigrationAskOpenAndDropStaleIndexes       = 15
 )
 
 // staleAgentSessionFilter matches chat rows that should use agent_id = session_id.
@@ -47,6 +51,7 @@ func runDataMigrations(db *gorm.DB, trace StepFunc) error {
 	}{
 		{schemaMigrationBackfillSessionLastMessageAt, "backfill session last_message_at", migrateBackfillSessionLastMessageAt},
 		{schemaMigrationDropRawChunksAndEventLookupIndex, "drop raw chunks table", migrateDropRawChunksAndEventLookupIndex},
+		{schemaMigrationAskOpenAndDropStaleIndexes, "backfill ask_open, drop stale indexes", migrateAskOpenAndDropStaleIndexes},
 	}
 	for _, step := range steps {
 		applied, err := isSchemaMigrationApplied(db, step.version)
@@ -114,6 +119,85 @@ func migrateDropRawChunksAndEventLookupIndex(db *gorm.DB) error {
 		`DROP INDEX IF EXISTS idx_turn_chunks_lookup`,
 		`DROP TABLE IF EXISTS llmd_turn_raw_chunks`,
 		`DROP INDEX IF EXISTS idx_session_events_lookup`,
+	} {
+		if err := db.Exec(stmt).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+const askOpenBackfillBatch = 500
+
+type askOpenScanRow struct {
+	ID        uint64
+	TenantID  string
+	ScopeID   string
+	SessionID string
+	Content   string
+}
+
+// scanAttachmentRows calls fn for every kind='attachment' row whose content
+// matches likePattern, in id batches so memory stays bounded.
+func scanAttachmentRows(db *gorm.DB, likePattern string, fn func(askOpenScanRow) error) error {
+	var last uint64
+	for {
+		var batch []askOpenScanRow
+		if err := db.Table("llmd_chat_messages").
+			Select("id, tenant_id, scope_id, session_id, content").
+			Where("kind = ? AND id > ? AND content LIKE ?", ChatMsgKindAttachment, last, likePattern).
+			Order("id ASC").Limit(askOpenBackfillBatch).Find(&batch).Error; err != nil {
+			return err
+		}
+		if len(batch) == 0 {
+			return nil
+		}
+		for _, row := range batch {
+			if err := fn(row); err != nil {
+				return err
+			}
+		}
+		last = batch[len(batch)-1].ID
+	}
+}
+
+// migrateAskOpenAndDropStaleIndexes (data migration id 15) backfills
+// llmd_chat_messages.ask_open for existing ask cards and drops
+// idx_chat_session_lookup plus two sessions indexes that duplicate the
+// model's idx_sessions_updated and idx_sessions_surface_updated. Idempotent.
+func migrateAskOpenAndDropStaleIndexes(db *gorm.DB) error {
+	type key struct{ tenant, scope, session, id string }
+	answered := map[key]bool{}
+	if err := scanAttachmentRows(db, `%"kind":"ask_card_response"%`, func(row askOpenScanRow) error {
+		var c attachmentRowContent
+		if err := json.Unmarshal([]byte(row.Content), &c); err != nil {
+			llmdlog.Stdout("migrate", llmdlog.LevelWarn, "ask_open backfill: skip undecodable response row %d: %v", row.ID, err)
+			return nil
+		}
+		if c.Kind == AskCardResponseKind {
+			answered[key{row.TenantID, row.ScopeID, row.SessionID, c.ID}] = true
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	if err := scanAttachmentRows(db, `%"kind":"ask_card"%`, func(row askOpenScanRow) error {
+		var c attachmentRowContent
+		if err := json.Unmarshal([]byte(row.Content), &c); err != nil {
+			llmdlog.Stdout("migrate", llmdlog.LevelWarn, "ask_open backfill: undecodable card row %d treated as not open: %v", row.ID, err)
+			return nil
+		}
+		if !askCardOpen(c, answered[key{row.TenantID, row.ScopeID, row.SessionID, AskCardResponseID(c.ID)}]) {
+			return nil
+		}
+		return db.Table("llmd_chat_messages").Where("id = ?", row.ID).Update("ask_open", true).Error
+	}); err != nil {
+		return err
+	}
+	for _, stmt := range []string{
+		`DROP INDEX IF EXISTS idx_chat_session_lookup`,
+		`DROP INDEX IF EXISTS idx_sessions_scope_updated`,
+		`DROP INDEX IF EXISTS idx_sessions_scope_surface_updated`,
 	} {
 		if err := db.Exec(stmt).Error; err != nil {
 			return err
@@ -335,38 +419,6 @@ WHERE EXISTS (
     AND m.session_id != ''
 )`).Error
 	})
-}
-
-// migrateChatSessionLookupIndex adds a session_id-leading index for client binding lookups.
-func migrateChatSessionLookupIndex(db *gorm.DB) error {
-	return db.Exec(`
-CREATE INDEX IF NOT EXISTS idx_chat_session_lookup
-  ON llmd_chat_messages (session_id, user_id)`).Error
-}
-
-// migrateSessionListOrderIndex adds a (workspace_id, updated_at) index so the
-// session list can filter by workspace and order by recency without a scan.
-func migrateSessionListOrderIndex(db *gorm.DB) error {
-	return db.Exec(`
-CREATE INDEX IF NOT EXISTS idx_sessions_scope_updated
-  ON llmd_sessions (tenant_id, scope_id, updated_at)`).Error
-}
-
-// migrateSessionSurfaceIndex adds (workspace_id, chat_surface, updated_at) so a
-// surface-filtered session list seeks instead of scanning.
-//
-// chat_surface is the most frequently used session-list filter, but no index led
-// with it: idx_sessions_ws_updated is (workspace_id, updated_at), which serves
-// the unfiltered recency list and can satisfy the workspace predicate, yet still
-// has to examine every session in the workspace to test the surface. Ordering by
-// updated_at is a common pairing with the filter, so it is the third column and
-// the index covers filter-plus-order in one seek. It does not help the
-// last_message_at ordering, which reads the stored llmd_sessions.last_message_at
-// column.
-func migrateSessionSurfaceIndex(db *gorm.DB) error {
-	return db.Exec(`
-CREATE INDEX IF NOT EXISTS idx_sessions_scope_surface_updated
-  ON llmd_sessions (tenant_id, scope_id, chat_surface, updated_at)`).Error
 }
 
 // migrateChatMessagesRecencyIndex adds (workspace_id, session_id, created_at) so

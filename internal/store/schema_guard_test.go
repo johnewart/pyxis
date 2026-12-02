@@ -64,6 +64,7 @@ func TestSchemaGuard_noLegacyWorkspaceNames(t *testing.T) {
 		"idx_chat_messages_recency":    {"tenant_id", "scope_id", "session_id", "created_at"},
 		"idx_session_turns_lookup":     {"tenant_id", "scope_id", "session_id", "turn_seq"},
 		"idx_chat_messages_kind":       {"tenant_id", "kind", "scope_id"},
+		"idx_chat_messages_ask_open":   {"tenant_id", "scope_id", "ask_open"},
 	}
 	for name, cols := range want {
 		got, ok := indexes[name]

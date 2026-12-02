@@ -143,3 +143,98 @@ func TestChatAttachmentRepo_ListInjectableContent(t *testing.T) {
 		t.Fatalf("injection mismatch: %+v", injections[0])
 	}
 }
+
+func openCardIDs(t *testing.T, repo *ChatAttachmentRepo, sc serverutil.Scope) []string {
+	t.Helper()
+	cards, err := repo.ListOpenAskCards(context.Background(), sc)
+	if err != nil {
+		t.Fatalf("ListOpenAskCards: %v", err)
+	}
+	ids := []string{}
+	for _, c := range cards {
+		ids = append(ids, c.CardID)
+	}
+	return ids
+}
+
+func sameIDs(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func TestListOpenAskCards_OpenThenAnswered(t *testing.T) {
+	t.Parallel()
+	db := NewTestSQLite(t)
+	repo := NewChatAttachmentRepo(db)
+	ctx := context.Background()
+	const tenant, scope, sid = "t-open", "scope-b", "sess-open"
+	sc := serverutil.Scope{TenantID: tenant, ScopeID: scope}
+	if err := db.Create(&ChatMessageRow{
+		TenantID: tenant, ScopeID: scope, SessionID: sid, TurnID: "turn-1",
+		Kind: ChatMsgKindUser, Role: "user", MessageID: "user-1", Content: "hi",
+	}).Error; err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	pending := `{"status":"pending"}`
+	up := func(id, kind, payload, call string) {
+		t.Helper()
+		if err := repo.Upsert(ctx, sc, sid, "user-1", AttachmentInput{ID: id, Kind: kind, PayloadJSON: payload, AfterToolCallID: call}); err != nil {
+			t.Fatalf("Upsert %s: %v", id, err)
+		}
+	}
+	up("c1", AskCardKind, pending, "call-1")
+	up("c2", AskCardKind, pending, "call-2")
+	up("noCall", AskCardKind, pending, "")
+	up("done", AskCardKind, `{"status":"answered"}`, "call-3")
+	up("other", "llmd.display_card", `{}`, "call-4")
+
+	if got := openCardIDs(t, repo, sc); !sameIDs(got, []string{"c1", "c2"}) {
+		t.Fatalf("open cards = %v, want [c1 c2]", got)
+	}
+	// Tenant-wide covers the scope; a different scope sees nothing.
+	if got := openCardIDs(t, repo, serverutil.Scope{TenantID: tenant}); !sameIDs(got, []string{"c1", "c2"}) {
+		t.Fatalf("tenant-wide open cards = %v", got)
+	}
+	if got := openCardIDs(t, repo, serverutil.Scope{TenantID: tenant, ScopeID: "other-scope"}); len(got) != 0 {
+		t.Fatalf("other scope open cards = %v", got)
+	}
+
+	up(AskCardResponseID("c1"), AskCardResponseKind, `{}`, "")
+	if got := openCardIDs(t, repo, sc); !sameIDs(got, []string{"c2"}) {
+		t.Fatalf("after answer = %v, want [c2]", got)
+	}
+	// Corrupt content of rows that are not open: they must never be read.
+	if err := db.Exec(`UPDATE llmd_chat_messages SET content = 'not json' WHERE message_id IN ('c1', 'done', 'other')`).Error; err != nil {
+		t.Fatalf("corrupt: %v", err)
+	}
+	if got := openCardIDs(t, repo, sc); !sameIDs(got, []string{"c2"}) {
+		t.Fatalf("with corrupted closed rows = %v, want [c2]", got)
+	}
+	// Removing the answer re-opens the card; re-writing the card keeps it answered-aware.
+	if err := repo.Delete(ctx, sc, sid, AskCardResponseID("c1")); err != nil {
+		t.Fatalf("Delete response: %v", err)
+	}
+	// c1's content is corrupt now, so recompute treats it as not open.
+	if got := openCardIDs(t, repo, sc); !sameIDs(got, []string{"c2"}) {
+		t.Fatalf("after response delete (corrupt card) = %v", got)
+	}
+	up("c1", AskCardKind, pending, "call-1")
+	up(AskCardResponseID("c1"), AskCardResponseKind, `{}`, "")
+	up("c1", AskCardKind, pending, "call-1") // rewrite while answered stays closed
+	if got := openCardIDs(t, repo, sc); !sameIDs(got, []string{"c2"}) {
+		t.Fatalf("rewritten answered card = %v", got)
+	}
+	if err := repo.Delete(ctx, sc, sid, AskCardResponseID("c1")); err != nil {
+		t.Fatalf("Delete response: %v", err)
+	}
+	if got := openCardIDs(t, repo, sc); !sameIDs(got, []string{"c1", "c2"}) && !sameIDs(got, []string{"c2", "c1"}) {
+		t.Fatalf("after response delete = %v, want c1 and c2", got)
+	}
+}

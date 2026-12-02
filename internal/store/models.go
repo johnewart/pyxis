@@ -138,8 +138,8 @@ const (
 // Rows that belong to the same assistant llmv1.Message share TurnID and MessageID.
 type ChatMessageRow struct {
 	ID        uint64 `gorm:"primaryKey;autoIncrement"`
-	TenantID  string `gorm:"column:tenant_id;index:idx_chat_sess,priority:1;index:idx_chat_messages_recency,priority:1;index:idx_chat_messages_kind,priority:1;size:256;not null"`
-	ScopeID   string `gorm:"column:scope_id;index:idx_chat_sess,priority:2;index:idx_chat_messages_recency,priority:2;index:idx_chat_messages_kind,priority:3;size:256;not null;default:''"`
+	TenantID  string `gorm:"column:tenant_id;index:idx_chat_sess,priority:1;index:idx_chat_messages_recency,priority:1;index:idx_chat_messages_kind,priority:1;index:idx_chat_messages_ask_open,priority:1;size:256;not null"`
+	ScopeID   string `gorm:"column:scope_id;index:idx_chat_sess,priority:2;index:idx_chat_messages_recency,priority:2;index:idx_chat_messages_kind,priority:3;index:idx_chat_messages_ask_open,priority:2;size:256;not null;default:''"`
 	SessionID string `gorm:"index:idx_chat_sess,priority:3;index:idx_chat_messages_recency,priority:3;size:256;not null"`
 	TurnID    string `gorm:"index:idx_chat_sess,priority:4;size:128;not null"`
 	// TurnSeq is the canonical session-scoped, gap-free monotonic turn identity
@@ -153,6 +153,9 @@ type ChatMessageRow struct {
 	// idx_chat_messages_kind serves cross-session reads of one kind (open ask
 	// cards across a tenant or scope) without scanning every message.
 	Kind          string    `gorm:"index:idx_chat_messages_kind,priority:2;size:32;not null"`
+	// AskOpen is true exactly for an open agent ask card (see askCardOpenFor);
+	// maintained on every attachment write so open cards are found by index seek.
+	AskOpen       bool      `gorm:"column:ask_open;not null;default:false;index:idx_chat_messages_ask_open,priority:3"`
 	Role          string    `gorm:"size:32;not null"`
 	MessageID     string    `gorm:"size:128"`
 	Content       string    `gorm:"type:text"`
