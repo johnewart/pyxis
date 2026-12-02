@@ -28,6 +28,8 @@ import (
 	"time"
 
 	"github.com/johnewart/pyxis/cmd/llmd/debugserver"
+	"github.com/johnewart/pyxis/embed"
+	onnxembed "github.com/johnewart/pyxis/embed/onnx"
 	"github.com/johnewart/pyxis/internal/tracing"
 	"github.com/johnewart/pyxis/llmdhost"
 	"github.com/johnewart/pyxis/llmdlog"
@@ -89,7 +91,7 @@ func main() {
 	// several llmd runtimes does not, which is why New does not do it.
 	host.InstallProcessDefaults()
 
-	logStartupConfig(host)
+	logStartupConfig(host, cfg)
 
 	addr := os.Getenv("LLMD_GRPC_ADDR")
 	if addr == "" {
@@ -183,7 +185,85 @@ func configFromEnv() (llmdhost.Config, error) {
 		// workspace implementation, which this binary deliberately does not
 		// depend on. cursorws keeps its env-var-only no-op default.
 	}
+
+	// The in-process ONNX embedder is wired HERE, in llmd's own composition
+	// root, not in llmdhost: llmdhost takes an embed.Embedder value, so a
+	// host that wants embed.Hashing, or none at all, never links
+	// onnxruntime. Construction needs a verified model file, so it can fail
+	// on a box that has none; that is a warning, not a reason to refuse to
+	// start, and llmdhost treats a nil Embedder as "no in-process
+	// embedder".
+	opts, cacheDir, ready := onnxOptionsFromEnv()
+	if !ready {
+		llmdlog.Stdout(logModuleMain, llmdlog.LevelWarn,
+			"llmd: no in-process ONNX embedder: set LLMD_EMBEDDING_CACHE_DIR to a writable directory and, "+
+				"because the built-in %q entry declares no digest, LLMD_EMBEDDING_MODEL_URL, "+
+				"LLMD_EMBEDDING_MODEL_SHA256, LLMD_EMBEDDING_MODEL_DIMENSIONS, LLMD_EMBEDDING_VOCAB_URL and "+
+				"LLMD_EMBEDDING_VOCAB_SHA256 for the model file you trust",
+			onnxembed.DefaultModel.ID)
+		return cfg, nil
+	}
+	embedder, embedErr := onnxembed.New(context.Background(), opts)
+	if embedErr != nil {
+		llmdlog.Stdout(logModuleMain, llmdlog.LevelWarn,
+			"llmd: no in-process ONNX embedder (model %q, cache dir %q): %v", opts.Model.ID, cacheDir, embedErr)
+	} else {
+		cfg.Embedder = embedder
+	}
 	return cfg, nil
+}
+
+// onnxOptionsFromEnv reads the in-process embedder's settings. The model and
+// vocabulary default to the pinned all-MiniLM-L6-v2 files; a host that wants
+// another model declares its URL, its SHA256 and its vector width, because a
+// model file with no digest is refused rather than loaded. ready is false when
+// nothing can be built, with the caller printing what is missing.
+func onnxOptionsFromEnv() (opts onnxembed.Options, cacheDir string, ready bool) {
+	cacheDir = strings.TrimSpace(os.Getenv("LLMD_EMBEDDING_CACHE_DIR"))
+	if cacheDir == "" {
+		return onnxembed.Options{}, "", false
+	}
+	opts = onnxembed.Options{
+		CacheDir:          cacheDir,
+		Model:             onnxembed.DefaultModel,
+		Vocab:             onnxembed.DefaultVocab,
+		SharedLibraryPath: strings.TrimSpace(os.Getenv("LLMD_ONNXRUNTIME_LIB_PATH")),
+	}
+
+	modelURL := strings.TrimSpace(os.Getenv("LLMD_EMBEDDING_MODEL_URL"))
+	modelSum := strings.TrimSpace(os.Getenv("LLMD_EMBEDDING_MODEL_SHA256"))
+	dims := envPositiveInt("LLMD_EMBEDDING_MODEL_DIMENSIONS")
+	if modelURL != "" || modelSum != "" || dims > 0 {
+		if modelURL == "" || modelSum == "" || dims <= 0 {
+			llmdlog.Stdout(logModuleMain, llmdlog.LevelWarn,
+				"llmd: ignoring a partial embedding model override: LLMD_EMBEDDING_MODEL_URL, "+
+					"LLMD_EMBEDDING_MODEL_SHA256 and LLMD_EMBEDDING_MODEL_DIMENSIONS must all be set")
+		} else {
+			id := strings.TrimSpace(os.Getenv("LLMD_EMBEDDING_MODEL_ID"))
+			if id == "" {
+				id = "custom-onnx-model"
+			}
+			opts.Model = embed.Model{ID: id, Dimensions: dims, URL: modelURL, SHA256: modelSum}
+		}
+	}
+
+	vocabURL := strings.TrimSpace(os.Getenv("LLMD_EMBEDDING_VOCAB_URL"))
+	vocabSum := strings.TrimSpace(os.Getenv("LLMD_EMBEDDING_VOCAB_SHA256"))
+	if vocabURL != "" && vocabSum != "" {
+		opts.Vocab = embed.Model{ID: opts.Model.ID + "-vocab", URL: vocabURL, SHA256: vocabSum}
+	} else if vocabURL != "" || vocabSum != "" {
+		llmdlog.Stdout(logModuleMain, llmdlog.LevelWarn,
+			"llmd: ignoring a partial embedding vocabulary override: LLMD_EMBEDDING_VOCAB_URL and "+
+				"LLMD_EMBEDDING_VOCAB_SHA256 must both be set")
+	}
+
+	// A model file with no declared digest cannot be verified, so there is
+	// nothing to build: say so once here rather than letting the acquire
+	// step fail on every start.
+	if !opts.Model.Fetchable() || !opts.Vocab.Fetchable() {
+		return onnxembed.Options{}, cacheDir, false
+	}
+	return opts, cacheDir, true
 }
 
 // envPositiveInt reads a positive integer from the environment; unset,
@@ -221,7 +301,7 @@ func runtimeIdleEvictFromEnv() time.Duration {
 
 // logStartupConfig prints where llmd's state lives and which debug switches are
 // on, so an operator who set a flag can confirm llmd saw it.
-func logStartupConfig(host *llmdhost.Host) {
+func logStartupConfig(host *llmdhost.Host, cfg llmdhost.Config) {
 	llmdlog.Stdout(logModuleMain, llmdlog.LevelInfo,
 		"llmd: LLM providers load from the database only (RegisterLlmProvider, scoped per tenant/scope via llmd-tenant-id / llmd-scope-id); no providers file")
 
@@ -240,6 +320,20 @@ func logStartupConfig(host *llmdhost.Host) {
 	llmdlog.Stdout(logModuleMain, llmdlog.LevelInfo,
 		"llmd: startup data paths cwd=%q agent_db=%q knowledge_db=%q embedding_cache=%q",
 		cwd, host.DatabaseDSN(), host.KnowledgeDSN(), strings.TrimSpace(os.Getenv("LLMD_EMBEDDING_CACHE_DIR")))
+
+	if cfg.Embedder != nil {
+		model := "unknown"
+		if named, ok := cfg.Embedder.(interface{ ModelID() string }); ok && named.ModelID() != "" {
+			model = named.ModelID()
+		}
+		llmdlog.Stdout(logModuleMain, llmdlog.LevelInfo,
+			"llmd: in-process embedder active (onnx model=%q cache_dir=%q)",
+			model, strings.TrimSpace(os.Getenv("LLMD_EMBEDDING_CACHE_DIR")))
+	} else {
+		llmdlog.Stdout(logModuleMain, llmdlog.LevelInfo,
+			"llmd: no in-process embedder configured (set LLMD_EMBEDDING_CACHE_DIR, and LLMD_EMBEDDING_MODEL_URL "+
+				"with LLMD_EMBEDDING_MODEL_SHA256 and LLMD_EMBEDDING_MODEL_DIMENSIONS, to run one)")
+	}
 
 	debugSettings := llmdlog.ResolveDebugSettings()
 	if debugSettings.Any() {

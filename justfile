@@ -52,9 +52,12 @@ integration-claude:
 integration-gemini:
 	go test -tags=integration -count=1 -v ./integration/gemini/... ./internal/llm/gemini/...
 
-# Knowledge store suites, no CLI needed. `-p 1` runs packages one at a time.
+# Embedding suites, no CLI needed. `-p 1` runs packages one at a time so the
+# cold model download cannot race itself. embed/onnx is a separate Go module,
+# unreachable from the root `go test`, so it gets its own `go -C` line.
 integration-embeddings:
 	go test -tags=integration -p 1 -count=1 -v ./internal/knowledge/store/...
+	go -C embed/onnx test -tags=integration -p 1 -count=1 -v ./...
 
 # Every `-tags=integration` package in the module.
 integration-all:

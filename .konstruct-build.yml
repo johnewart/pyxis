@@ -1,4 +1,16 @@
 packages:
+  python-client:
+    root: packages/python-client
+    dependencies:
+      build:
+      - python:3.12.7
+    build_targets:
+    - name: test
+      commands:
+      - python3 -m pip install .[test]
+      - python3 -m pytest tests
+      description: Install the pyxis-client Python package and run its pytest suite
+        (including the fake-server smoke test)
   pyxisd:
     root: .
     dependencies:
@@ -23,10 +35,9 @@ packages:
     - name: test
       commands:
       - go test ./...
-      - python3 -m pip install ./packages/python-client[test]
-      - python3 -m pytest packages/python-client/tests
-      description: Standard unit test run (Go tests, then Python client tests including
-        the fake-server smoke test)
+      host_only: true
+      description: Standard Go unit test run for the root module (the Python client
+        tests are python-client:test)
     - name: integration
       commands: []
       require_targets:
@@ -92,9 +103,8 @@ packages:
         component tests + real-llmd tests)'
     - name: client-typecheck
       commands:
-      - npm install
-      - npx tsc -p tsconfig.json --noEmit
-      root: packages/client
+      - npm --prefix packages/client install
+      - npm --prefix packages/client run typecheck
       description: Type-check @pyxis-llm/client with tsc --noEmit
     - name: react-unit-test
       commands:
@@ -144,9 +154,11 @@ packages:
       commands:
       - go build
       - go test -count=1
+      host_only: true
       root: embed/onnx
       description: Build and unit-test the nested embed/onnx module (the root go test
-        never compiles it)
+        never compiles it); host_only because the refusal tests start a local httptest
+        server
 params:
   dir:
     type: string

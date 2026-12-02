@@ -48,3 +48,8 @@ jobs:
       # the example — widen the public API instead.
       - name: Public API is sufficient to embed llmd (boundary enforcement)
         run: go build -C examples/embed ./...
+
+      # embed/onnx is its own nested module so that onnxruntime stays out of
+      # the root module; nothing above compiles it either.
+      - name: Build the ONNX embedder (separate module)
+        run: go build -C embed/onnx ./...
