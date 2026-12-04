@@ -142,7 +142,9 @@ export function createWebSocketSessionEvents(opts: {
             resolveNext = resolve;
           });
         }
+        if (signal?.aborted) return;
         while (queue.length > 0) {
+          if (signal?.aborted) return;
           const ev = queue.shift()!;
           const raw = (ev as MessageEvent).data;
           const text = typeof raw === "string" ? raw : await (raw as Blob).text();
@@ -156,6 +158,7 @@ export function createWebSocketSessionEvents(opts: {
           } catch {
             continue; // skip unparsable frames rather than killing the subscription
           }
+          if (signal?.aborted) return;
           if (event) yield event;
         }
         if (failure) throw failure;

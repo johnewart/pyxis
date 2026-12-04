@@ -204,6 +204,50 @@ describe('useLlmdChatDriver: automatic session-events side channel', () => {
   });
 });
 
+describe('useLlmdChatDriver: session switch', () => {
+  it('ignores frames a torn-down subscription yields after the switch', async () => {
+    const hang = (signal?: AbortSignal) =>
+      new Promise<void>((resolve) => {
+        signal?.addEventListener('abort', () => resolve(), { once: true });
+      });
+    const clientB = {
+      async *chatStreamEvents() {
+        // Not exercised by this test.
+      },
+      async *subscribeSessionEvents(options?: { signal?: AbortSignal }): AsyncGenerator<ConversationEvent> {
+        await hang(options?.signal);
+        // Late frames, delivered after the subscription was torn down.
+        yield { type: ConversationEventType.UserTurnCommitted, userMessageId: 'u-b', textPreview: 'B message' };
+        yield { type: ConversationEventType.AssistantTextDelta, delta: 'B reply' } as ConversationEvent;
+      },
+    };
+    const clientA = {
+      async *chatStreamEvents() {
+        // Not exercised by this test.
+      },
+      async *subscribeSessionEvents(options?: { signal?: AbortSignal }): AsyncGenerator<ConversationEvent> {
+        await hang(options?.signal);
+      },
+    };
+    let driver: LlmdChatDriver | undefined;
+    function SwitchHarness({ client }: { client: unknown }) {
+      driver = useLlmdChatDriver(client as never);
+      return null;
+    }
+    act(() => {
+      root.render(<SwitchHarness client={clientB} />);
+    });
+    await act(async () => {});
+    act(() => {
+      root.render(<SwitchHarness client={clientA} />);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await act(async () => {});
+    expect(driver!.messages).toEqual([]);
+    expect(driver!.streaming).toBe(false);
+  });
+});
+
 describe('useLlmdChatDriver: turn-scoped status and onTurnStart', () => {
   it('fires onTurnStart once per user turn and clears sessionStatus on llmd\'s empty headline', async () => {
     let releaseNextTurn!: () => void;

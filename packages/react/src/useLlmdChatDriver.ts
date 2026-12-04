@@ -1799,12 +1799,61 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
     // swallowing frames, …). Without this, the spinner's only exit is a frame
     // over the very channel that may be broken.
     const rejoinWatch = setInterval(() => {
-      if (!rejoinActive() || settling) return;
+      if (!rejoinActive() || settling) {
+        if (rejoinRef.current) {
+          // Foreign/observed text is shown but the correction is blocked: log why.
+          // eslint-disable-next-line no-console
+          console.debug('useLlmdChatDriver: rejoin watch skipped', {
+            active: rejoinActive(),
+            settling,
+          });
+        }
+        return;
+      }
       finishRejoinIfDone().catch((err) => {
         // eslint-disable-next-line no-console
         console.error('useLlmdChatDriver: rejoin watch failed to read session state', err);
       });
     }, REJOIN_WATCH_MS);
+
+    // Background timers may be throttled or frozen, so the interval above can
+    // be late after the app was in the background. This is a likely, not
+    // proven, reason a wrong transcript lingered: run the same check as soon as
+    // the page becomes visible/focused or the network returns. The main fix
+    // for the bleed itself is the per-event abort check in the loop below.
+    // If a correction is skipped while a rejoin is shown, say why, so a
+    // different blocker (stuck `settling`, rejoin state lost) shows in logs.
+    const recheckNow = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (!rejoinActive() || settling) {
+        if (rejoinRef.current) {
+          // eslint-disable-next-line no-console
+          console.debug('useLlmdChatDriver: rejoin recheck skipped', {
+            active: rejoinActive(),
+            settling,
+          });
+        }
+        return;
+      }
+      finishRejoinIfDone().catch((err) => {
+        // eslint-disable-next-line no-console
+        console.error('useLlmdChatDriver: rejoin recheck failed to read session state', err);
+      });
+    };
+    const wakeTarget: EventTarget | undefined = typeof window !== 'undefined' ? window : undefined;
+    const wakeDoc: EventTarget | undefined = typeof document !== 'undefined' ? document : undefined;
+    wakeDoc?.addEventListener('visibilitychange', recheckNow);
+    wakeTarget?.addEventListener('focus', recheckNow);
+    wakeTarget?.addEventListener('online', recheckNow);
+    controller.signal.addEventListener(
+      'abort',
+      () => {
+        wakeDoc?.removeEventListener('visibilitychange', recheckNow);
+        wakeTarget?.removeEventListener('focus', recheckNow);
+        wakeTarget?.removeEventListener('online', recheckNow);
+      },
+      { once: true }
+    );
 
     // The subscription is kept up for the component's whole lifetime: when it
     // errors OR simply ends (server restart, a proxy dropping an idle socket),
@@ -1938,6 +1987,9 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
           }
         }
         for await (const event of client.subscribeSessionEvents({ afterSeq, signal: controller.signal })) {
+          // A frame queued from a torn-down subscription (session switch)
+          // must not touch the new session's state.
+          if (controller.signal.aborted) break;
           failures = 0;
           setSessionEventsError(undefined); // a message got through: connection is (still) good
           // Rebuild a rejoined turn's reply. Only while rejoined and with no

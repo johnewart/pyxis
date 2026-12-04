@@ -156,6 +156,28 @@ describe('web transport: subscribeSessionEvents', () => {
     expect((events[1] as { toolCallId: string }).toolCallId).toBe('c1');
   });
 
+  it('yields nothing after its signal aborts, even with frames queued', async () => {
+    vi.stubGlobal('WebSocket', FakeWebSocket as unknown as typeof WebSocket);
+    const client = createLlmdWebClient({
+      baseUrl: 'http://127.0.0.1:50052',
+      tenantId: 'tenant-1',
+      sessionId: 'sess-1',
+    });
+    const ac = new AbortController();
+    const events: unknown[] = [];
+    const consume = (async () => {
+      for await (const ev of client.subscribeSessionEvents({ signal: ac.signal })) events.push(ev);
+    })();
+    await Promise.resolve();
+    const ws = FakeWebSocket.instances[0]!;
+    ac.abort();
+    ws.emitMessage(
+      JSON.stringify({ sessionTitleChanged: { sessionId: 'sess-1', title: 'Late' } })
+    );
+    await consume;
+    expect(events).toHaveLength(0);
+  });
+
   it('skips an unparsable frame instead of killing the subscription', async () => {
     vi.stubGlobal('WebSocket', FakeWebSocket as unknown as typeof WebSocket);
     const client = createLlmdWebClient({

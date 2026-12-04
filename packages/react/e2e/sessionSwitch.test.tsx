@@ -18,7 +18,7 @@
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConversationEventType, type ConversationEvent, type Message } from '@pyxis-llm/client';
 import { useLlmdChatDriver, type LlmdChatDriver } from '@pyxis-llm/react/node';
 import { useTurnTimer, type TurnTiming, type TurnTimerState } from '@pyxis-llm/react';
@@ -397,6 +397,151 @@ describe('useLlmdChatDriver: switching sessions on a mounted driver', () => {
     // Back to a still-running one: its own clock, immediately.
     act(() => root.render(<TimerHarness streaming timing={{ startedAt: Date.now() - 5_000 }} />));
     expect(state!.label).toBe('5s');
+  });
+
+  it('an idle session showing a foreign observed turn corrects itself on the next watch tick', async () => {
+    driver = undefined;
+    vi.useFakeTimers();
+    try {
+      const a = new FakeSessionClient('A', { title: 'A title', todos: [] });
+      // Foreign turn: arrives on A's subscription although A is idle.
+      const origSubscribe = a.subscribeSessionEvents.bind(a);
+      a.subscribeSessionEvents = async function* (options) {
+        yield {
+          type: ConversationEventType.UserTurnCommitted,
+          userMessageId: 'foreign-id',
+          textPreview: 'message for B',
+          committedAtMs: Date.now(),
+        } as ConversationEvent;
+        yield* origSubscribe(options);
+      };
+      act(() => root.render(<Harness client={a} />));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      expect(textOf(driver!)).toContain('message for B');
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_500);
+      });
+      expect(driver!.messages).toEqual([]);
+      expect(driver!.streaming).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a foreign observed turn is corrected on return to the app even if the watch timer never ran (background throttling)', async () => {
+    driver = undefined;
+    vi.useFakeTimers();
+    try {
+      const a = new FakeSessionClient('A', { title: 'A title', todos: [] });
+      const origSubscribe = a.subscribeSessionEvents.bind(a);
+      a.subscribeSessionEvents = async function* (options) {
+        yield {
+          type: ConversationEventType.UserTurnCommitted,
+          userMessageId: 'foreign-id',
+          textPreview: 'message for B',
+          committedAtMs: Date.now(),
+        } as ConversationEvent;
+        yield* origSubscribe(options);
+      };
+      act(() => root.render(<Harness client={a} />));
+      // Less than REJOIN_WATCH_MS passes: the interval is "throttled" and never fires.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      expect(textOf(driver!)).toContain('message for B');
+
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      expect(driver!.messages).toEqual([]);
+      expect(driver!.streaming).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a stale frame from the old session\'s subscription after a switch never reaches the new session', async () => {
+    driver = undefined;
+    const a = new FakeSessionClient('A', { title: 'A title', todos: [] });
+    const b = new FakeSessionClient('B', { title: 'B title', todos: [] });
+    let releaseStale!: () => void;
+    const stale = new Promise<void>((r) => {
+      releaseStale = r;
+    });
+    // B's subscription ignores its abort signal and delivers one more frame
+    // after the switch: the worst case of a socket slow to unwind.
+    b.subscribeSessionEvents = async function* () {
+      await stale;
+      yield {
+        type: ConversationEventType.UserTurnCommitted,
+        userMessageId: 'b-stale',
+        textPreview: 'message for B',
+        committedAtMs: Date.now(),
+      } as ConversationEvent;
+      yield { type: ConversationEventType.AssistantTextDelta, delta: 'B STALE reply' } as ConversationEvent;
+    };
+
+    act(() => root.render(<Harness client={b} />));
+    await waitFor(() => driver?.sessionTitle === 'B title');
+    act(() => root.render(<Harness client={a} />));
+    await waitFor(() => driver?.sessionTitle === 'A title');
+
+    releaseStale();
+    await new Promise((r) => setTimeout(r, 50));
+    await act(async () => {});
+    expect(textOf(driver!)).not.toContain('message for B');
+    expect(textOf(driver!)).not.toContain('STALE');
+    expect(driver!.streaming).toBe(false);
+  });
+
+  it('a foreign turn that slips in right after a switch self-corrects while the page stays visible', async () => {
+    driver = undefined;
+    vi.useFakeTimers();
+    const debug = vi.spyOn(console, 'debug');
+    try {
+      const a = new FakeSessionClient('A', { title: 'A title', todos: [] });
+      const b = new FakeSessionClient('B', { title: 'B title', todos: [] });
+      const origSubscribe = a.subscribeSessionEvents.bind(a);
+      // Arrives on A's new subscription just after the switch (a B frame
+      // misrouted by the server or a relay), not at mount.
+      a.subscribeSessionEvents = async function* (options) {
+        await new Promise((r) => setTimeout(r, 20));
+        yield {
+          type: ConversationEventType.UserTurnCommitted,
+          userMessageId: 'b-turn',
+          textPreview: 'message for B',
+          committedAtMs: Date.now(),
+        } as ConversationEvent;
+        yield { type: ConversationEventType.AssistantTextDelta, delta: 'B reply' } as ConversationEvent;
+        yield* origSubscribe(options);
+      };
+
+      act(() => root.render(<Harness client={b} />));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      act(() => root.render(<Harness client={a} />));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(50);
+      });
+      expect(textOf(driver!)).toContain('message for B');
+
+      // No visibility/focus event: only the watch interval runs.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_500);
+      });
+      expect(driver!.messages).toEqual([]);
+      expect(driver!.streaming).toBe(false);
+      // Nothing blocked the correction (rejoin state lost, settling stuck).
+      expect(debug.mock.calls.some((c) => String(c[0]).includes('skipped'))).toBe(false);
+    } finally {
+      debug.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it('flushes a pending draft to the session it was typed in, not the new one', async () => {
