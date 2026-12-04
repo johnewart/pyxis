@@ -115,6 +115,7 @@ func (mgr *Manager) EnsureSession(ctx context.Context, req *llmv1.EnsureSessionR
 	rt.lastMS.Store(now.UnixMilli())
 	rt.loadedMS.Store(now.UnixMilli())
 	mgr.sessions[key] = rt
+	mgr.evictOverLimitLocked(key)
 
 	tj, err := store.MarshalToolsJSON(reg.Snapshot())
 	if err != nil {

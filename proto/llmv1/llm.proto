@@ -2443,6 +2443,9 @@ message ListSessionsRequest {
   // surface filtering); combine it with chat_surface when you can, so the
   // indexed predicate narrows the set first.
   map<string, string> tag_filters = 6;
+  // Optional: only sessions whose COALESCE(last_message_at, created_at) is at or
+  // after this time. Unix milliseconds; 0 (or unset) means no filter.
+  int64 updated_after = 7;
 }
 
 message ListSessionsResponse {

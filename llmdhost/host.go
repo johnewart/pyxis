@@ -289,6 +289,8 @@ func New(cfg Config) (*Host, error) {
 		session.HubOptions{KeepEventLog: cfg.KeepSessionEventLog},
 		sessionmanager.Options{
 			SessionPersist: h.sessionRepo,
+			// Runtimes are a cache over DB state; bound how many stay loaded.
+			MaxRuntimes: 256,
 			NewSessionHistory: func(sc serverutil.Scope, sessionID string) history.Store {
 				if strings.TrimSpace(sc.TenantID) == "" || strings.TrimSpace(sessionID) == "" {
 					// Returning nil here would surface much later as a

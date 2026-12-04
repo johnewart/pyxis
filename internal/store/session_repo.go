@@ -475,6 +475,9 @@ type ListSessionsOptions struct {
 	// Tags, when non-empty, restricts the list to sessions carrying ALL of these
 	// tags (AND). A tag whose value is empty matches on key presence, any value.
 	Tags map[string]string
+	// UpdatedAfter, when non-zero, keeps only sessions whose
+	// COALESCE(last_message_at, created_at) is at or after it.
+	UpdatedAfter time.Time
 }
 
 // SessionSummaryRow is the ListSessions projection: the cheap summary columns of
@@ -551,6 +554,9 @@ func (r *SessionRepo) ListSessions(ctx context.Context, sc serverutil.Scope, opt
 	if surface != "" {
 		countQ = countQ.Where("chat_surface = ?", surface)
 	}
+	if !opts.UpdatedAfter.IsZero() {
+		countQ = countQ.Where("COALESCE(last_message_at, created_at) >= ?", opts.UpdatedAfter)
+	}
 	// Unaliased column here: Model(&SessionRow{}) queries the table directly.
 	countQ, err := applySessionTagFilters(r.db, countQ, "tags_json", opts.Tags)
 	if err != nil {
@@ -579,6 +585,9 @@ func (r *SessionRepo) ListSessions(ctx context.Context, sc serverutil.Scope, opt
 		Where("s.tenant_id = ? AND s.scope_id = ?", sc.TenantID, sc.ScopeID)
 	if surface != "" {
 		q = q.Where("s.chat_surface = ?", surface)
+	}
+	if !opts.UpdatedAfter.IsZero() {
+		q = q.Where("COALESCE(s.last_message_at, s.created_at) >= ?", opts.UpdatedAfter)
 	}
 	q, err = applySessionTagFilters(r.db, q, "s.tags_json", opts.Tags)
 	if err != nil {

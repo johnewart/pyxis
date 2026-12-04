@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	claudecodeclillm "github.com/johnewart/pyxis/internal/llm/claudecode"
@@ -389,14 +390,18 @@ func (s *LlmServer) ListSessions(ctx context.Context, req *llmv1.ListSessionsReq
 	if _, err := store.NormalizeSessionTags(req.GetTagFilters()); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
-	rows, total, err := s.SessionRepo.ListSessions(ctx, sc, store.ListSessionsOptions{
+	listOpts := store.ListSessionsOptions{
 		SortBy:      sessionSortFieldFromProto(req.GetSortBy()),
 		Descending:  sessionSortDescending(req.GetSortBy(), req.GetOrder()),
 		Limit:       int(req.GetPageSize()),
 		Offset:      offset,
 		ChatSurface: req.GetChatSurface(),
 		Tags:        req.GetTagFilters(),
-	})
+	}
+	if req.GetUpdatedAfter() > 0 {
+		listOpts.UpdatedAfter = time.UnixMilli(req.GetUpdatedAfter())
+	}
+	rows, total, err := s.SessionRepo.ListSessions(ctx, sc, listOpts)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to list sessions: %v", err)
 	}

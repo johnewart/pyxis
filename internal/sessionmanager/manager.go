@@ -65,6 +65,9 @@ type Options struct {
 	SessionPersist *store.SessionRepo
 	// NewSessionHistory builds a history.Store per session runtime id.
 	NewSessionHistory func(sc serverutil.Scope, sessionID string) history.Store
+	// MaxRuntimes caps loaded runtimes; least recently used are evicted past
+	// it. 0 = unlimited.
+	MaxRuntimes int
 }
 
 // Manager holds in-memory chat session runtimes, keyed by (scope, session id),
@@ -75,6 +78,7 @@ type Manager struct {
 	hubOpts        session.HubOptions
 	sessionPersist *store.SessionRepo
 	newHist        func(sc serverutil.Scope, sessionID string) history.Store
+	maxRuntimes    int
 }
 
 // SessionRuntime is one session's live in-memory runtime: observation hub(s),
@@ -137,6 +141,7 @@ func New(hubOpts session.HubOptions, opt Options) (*Manager, error) {
 		hubOpts:        hubOpts,
 		sessionPersist: opt.SessionPersist,
 		newHist:        opt.NewSessionHistory,
+		maxRuntimes:    opt.MaxRuntimes,
 	}, nil
 }
 
@@ -290,6 +295,41 @@ func (mgr *Manager) EvictIdle(maxIdle time.Duration) []string {
 	}
 	mgr.mu.Unlock()
 	sort.Strings(evicted)
+	return evicted
+}
+
+// evictOverLimitLocked evicts least recently used runtimes (by idleRefUnixMs)
+// until the count is within maxRuntimes. Runtimes with active streams and the
+// keep key are never evicted, so the count may stay above the limit. Caller
+// holds mgr.mu for writing.
+func (mgr *Manager) evictOverLimitLocked(keep runtimeKey) []string {
+	if mgr.maxRuntimes <= 0 || len(mgr.sessions) <= mgr.maxRuntimes {
+		return nil
+	}
+	type cand struct {
+		key runtimeKey
+		ref int64
+	}
+	var cands []cand
+	for key, rt := range mgr.sessions {
+		if rt == nil {
+			delete(mgr.sessions, key)
+			continue
+		}
+		if key == keep || rt.ActiveStreams() > 0 {
+			continue
+		}
+		cands = append(cands, cand{key, rt.idleRefUnixMs()})
+	}
+	sort.Slice(cands, func(i, j int) bool { return cands[i].ref < cands[j].ref })
+	var evicted []string
+	for _, c := range cands {
+		if len(mgr.sessions) <= mgr.maxRuntimes {
+			break
+		}
+		delete(mgr.sessions, c.key)
+		evicted = append(evicted, c.key.sessionID)
+	}
 	return evicted
 }
 
@@ -508,5 +548,6 @@ func (mgr *Manager) RestoreSession(row store.SessionRow, tools []*llmv1.ToolDefi
 	rt.lastMS.Store(rt.CreatedAt.UnixMilli())
 	rt.loadedMS.Store(time.Now().UnixMilli())
 	mgr.sessions[key] = rt
+	mgr.evictOverLimitLocked(key)
 	return nil
 }

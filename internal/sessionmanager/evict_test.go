@@ -73,6 +73,43 @@ func TestEvictIdle(t *testing.T) {
 	}
 }
 
+func TestEvictLRUOverMax(t *testing.T) {
+	t.Parallel()
+	mgr, _ := testManagerWithSQLite(t)
+	mgr.maxRuntimes = 3
+	ctx := context.Background()
+	sc := scopeFor("workspace-lru")
+	ids := []string{"lru-0", "lru-1", "lru-2"}
+	for i, id := range ids {
+		if err := mgr.EnsureSession(ctx, &llmv1.EnsureSessionRequest{SessionId: id}, sc); err != nil {
+			t.Fatal(err)
+		}
+		rt, _ := mgr.Get(sc, id)
+		// lru-0 oldest, lru-2 newest.
+		backdate(rt, time.Duration(3-i)*time.Hour)
+	}
+	// lru-0 is the oldest but has an active stream: it must be kept.
+	r0, _ := mgr.Get(sc, "lru-0")
+	r0.MarkChatStreamStart()
+	backdate(r0, 3*time.Hour)
+
+	if err := mgr.EnsureSession(ctx, &llmv1.EnsureSessionRequest{SessionId: "lru-3"}, sc); err != nil {
+		t.Fatal(err)
+	}
+	if n := mgr.RuntimeCount(); n != 3 {
+		t.Fatalf("count = %d, want 3", n)
+	}
+	if _, ok := mgr.Get(sc, "lru-0"); !ok {
+		t.Fatal("runtime with active stream was evicted")
+	}
+	if _, ok := mgr.Get(sc, "lru-1"); ok {
+		t.Fatal("least recently used runtime not evicted")
+	}
+	if _, ok := mgr.Get(sc, "lru-3"); !ok {
+		t.Fatal("just-inserted runtime was evicted")
+	}
+}
+
 func TestEvictIdleDisabled(t *testing.T) {
 	t.Parallel()
 	mgr, _ := testManagerWithSQLite(t)
