@@ -37,6 +37,10 @@
       "types": "./dist/gen/knowledge/v1/knowledge_pb.d.ts",
       "import": "./dist/gen/knowledge/v1/knowledge_pb.js"
     },
+    "./gen/pipeline/v1/pipeline_pb.js": {
+      "types": "./dist/gen/pipeline/v1/pipeline_pb.d.ts",
+      "import": "./dist/gen/pipeline/v1/pipeline_pb.js"
+    },
     "./gen/llamacpp/v1/llamacpp_pb.js": {
       "types": "./dist/gen/llamacpp/v1/llamacpp_pb.d.ts",
       "import": "./dist/gen/llamacpp/v1/llamacpp_pb.js"

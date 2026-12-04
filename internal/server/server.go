@@ -17,11 +17,13 @@ import (
 	"github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/llm/backend"
 	"github.com/johnewart/pyxis/internal/llm/chatdebug"
+	"github.com/johnewart/pyxis/internal/llm/common"
 	"github.com/johnewart/pyxis/internal/llm/common/toolcapture"
 	"github.com/johnewart/pyxis/internal/llm/llmerr"
 	"github.com/johnewart/pyxis/internal/llm/providerkind"
 	"github.com/johnewart/pyxis/internal/llm/providers"
 	"github.com/johnewart/pyxis/internal/llm/retry"
+	"github.com/johnewart/pyxis/internal/metrics"
 	"github.com/johnewart/pyxis/internal/serverutil"
 	"github.com/johnewart/pyxis/internal/sessionmanager"
 	"github.com/johnewart/pyxis/internal/store"
@@ -54,6 +56,9 @@ type LlmServer struct {
 
 	// Tracer emits turn, round, provider and tool spans; nil disables them.
 	Tracer trace.Tracer
+
+	// ResultMetrics counts result-contract outcomes and corrections; nil disables.
+	ResultMetrics *metrics.TurnResults
 
 	// noTools tracks turns running with TurnOptions.disable_tools (see
 	// no_tools_turn.go). Lazily initialized.
@@ -1713,6 +1718,9 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 	// TurnOptions.disable_tools: registered for the life of the turn so the
 	// MCP surface (Claude Code / Cursor) refuses tools too, not just this loop.
 	noTools := req.GetTurnOptions().GetDisableTools()
+	if noTools && req.GetResultSpec() != nil {
+		return status.Error(codes.InvalidArgument, "result_spec cannot be combined with disable_tools")
+	}
 	if noTools {
 		if workspaceErr != nil {
 			llmdlog.Stdout("server", llmdlog.LevelWarn,
@@ -1930,6 +1938,7 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 				lastModelDurationMs = atf.ModelDurationMs
 			}
 			if r := f.GetStreamComplete(); r != nil {
+				setReplyConformance(opt, r)
 				final = r
 				roundComplete = true
 			}
@@ -2022,6 +2031,13 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 	toolsFn := s.mergedToolsStream(ctx, aid, readOnly)
 	if noTools {
 		toolsFn = func() []*llmv1.ToolDefinition { return nil }
+	}
+	var rs *resultSubmission
+	if spec := req.GetResultSpec(); spec != nil && !noTools {
+		var rsErr error
+		if rs, rsErr = newResultSubmission(spec); rsErr != nil {
+			return rsErr
+		}
 	}
 	maxR := toolexec.EffectiveMaxToolRounds(req.GetOptions())
 	persistCut := len(messages)
@@ -2116,6 +2132,11 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			policyAllowed = allowed
 			lastPolicyAllowed = allowed
 			roundToolsFn = func() []*llmv1.ToolDefinition { return filtered }
+		}
+		// submit_result is added after policy filtering so it is never filtered out.
+		if rs != nil && !wrapUp {
+			baseTools := roundToolsFn
+			roundToolsFn = func() []*llmv1.ToolDefinition { return rs.withTool(baseTools()) }
 		}
 		if reason, deny := s.policyCheckLLM(ctx, policyhook.LLMCallRequest{
 			Scope: policyScopeOf(sc), AgentID: aid, SessionID: sid, Round: uint32(i),
@@ -2474,9 +2495,34 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 				}
 			}
 		}
+		// Result contract: submit_result calls are answered in-process, never
+		// dispatched. Once the turn is decided (accepted or invalid), the round's
+		// other calls are not executed but still get a tool result so the
+		// transcript stays consistent.
+		submitDone := false
+		if rs != nil {
+			for idx, tc := range validCalls {
+				if strings.TrimSpace(tc.GetName()) != common.SubmitResultToolName {
+					continue
+				}
+				content := rs.submit(tc.GetArgumentsJson(), s.ResultMetrics.Correction)
+				toolMsgs[idx] = &llmv1.Message{Role: "tool", ToolCallId: tc.GetId(), Content: content}
+				if rs.accepted || rs.invalid {
+					submitDone = true
+					break
+				}
+			}
+		}
 		for _, idx := range execOrder {
 			tc := validCalls[idx]
 			name := strings.TrimSpace(tc.GetName())
+			if toolMsgs[idx] != nil {
+				continue
+			}
+			if submitDone {
+				toolMsgs[idx] = &llmv1.Message{Role: "tool", ToolCallId: tc.GetId(), Content: "Not executed: the turn ended with the submitted result."}
+				continue
+			}
 			// `by` is the session's EFFECTIVE set, so a tool this session may
 			// not use is already absent and would fall through as a nil def.
 			// Log the refusal explicitly rather than letting it read as a
@@ -2508,6 +2554,11 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		appendToolMsgs()
 		if stateful {
 			watermark = len(messages)
+		}
+		if submitDone {
+			// Same as the tool-requested end: roundAsst is already in messages.
+			finalAlreadyInMessages = true
+			break
 		}
 		if turnCtl.EndRequested() {
 			for _, r := range turnCtl.Requests() {
@@ -2593,6 +2644,17 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			SyncedMessageCount: synced,
 		}); err != nil {
 			return status.Errorf(codes.Internal, "provider session sync upsert: %v", err)
+		}
+	}
+	if rs != nil {
+		// Last frame of the turn. send never uses ctx, so it still works after a cancel.
+		tr, outcome := rs.turnResult(canceled)
+		s.ResultMetrics.Outcome(outcome)
+		if serr := send(&llmv1.ConversationStreamFrame{
+			SchemaVersion: conversationevents.SchemaVersion,
+			Frame:         &llmv1.ConversationStreamFrame_TurnResult{TurnResult: tr},
+		}); serr != nil {
+			llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: send turn result frame failed: session=%q outcome=%s err=%v", sid, outcome, serr)
 		}
 	}
 	if canceled {

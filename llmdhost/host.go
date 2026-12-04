@@ -18,6 +18,7 @@ import (
 	llamacppv1 "github.com/johnewart/pyxis/gen/llamacpp/v1"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	mcpproxyv1 "github.com/johnewart/pyxis/gen/mcpproxy/v1"
+	pipelinev1 "github.com/johnewart/pyxis/gen/pipeline/v1"
 	"github.com/johnewart/pyxis/grpcutf8"
 	"github.com/johnewart/pyxis/internal/agentprofile"
 	"github.com/johnewart/pyxis/internal/assistant/history"
@@ -28,6 +29,7 @@ import (
 	"github.com/johnewart/pyxis/internal/mcpproxy"
 	"github.com/johnewart/pyxis/internal/mcpserver"
 	"github.com/johnewart/pyxis/internal/metrics"
+	"github.com/johnewart/pyxis/internal/pipeline"
 	"github.com/johnewart/pyxis/internal/serve"
 	"github.com/johnewart/pyxis/internal/server"
 	"github.com/johnewart/pyxis/internal/serverutil"
@@ -81,6 +83,9 @@ type Host struct {
 	knowledge        *knowledgestore.Store
 	mcpProxy         *mcpproxy.Registry
 	pids             *agentpid.Registry
+	pipelineRepo     *store.PipelineRunRepo
+	pipelines        *pipeline.Engine
+	judges           *pipeline.Registry
 
 	// metrics is this runtime's own Prometheus registry (never the global
 	// default), so two Hosts in one process keep separate metrics.
@@ -133,6 +138,15 @@ const tracingShutdownTimeout = 5 * time.Second
 // ending every open session-event tail — and waits (bounded) for the turns to
 // commit. Idempotent; called by both Serve's shutdown and Close.
 func (h *Host) endTurns() {
+	// Stop pipeline runs first (leaving them resumable), while turns can
+	// still be canceled cleanly.
+	if h.pipelines != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), turnDrainTimeout)
+		if err := h.pipelines.Stop(ctx); err != nil {
+			llmdlog.Stdout("llmdhost", llmdlog.LevelWarn, "shutdown: pipeline runs did not stop within %s: %v", turnDrainTimeout, err)
+		}
+		cancel()
+	}
 	if h.baseCancel != nil {
 		h.baseCancel()
 	}
@@ -366,6 +380,7 @@ func New(cfg Config) (*Host, error) {
 	// Every tool dispatch (chat loop, MCP, InvokeTool) goes through this one
 	// handler set, so observing it here counts all of them.
 	h.llm.HandlerSet().SetObserver(metrics.NewTools(h.metrics))
+	h.llm.ResultMetrics = metrics.NewTurnResults(h.metrics)
 	llmSrv := h.llm
 	h.toolHub.InlineNames = func() map[string]struct{} {
 		out := map[string]struct{}{}
@@ -403,6 +418,26 @@ func New(cfg Config) (*Host, error) {
 			Enabled: true,
 			Factory: mcpproxy.DefaultTransportFactory(nil),
 		})
+	}
+
+	// The pipeline engine is built here, the composition root, over the same
+	// database; unfinished runs from before a restart resume now.
+	var stepRunner pipeline.StepRunner = cfg.PipelineRunner
+	if stepRunner == nil {
+		stepRunner = &pipeline.AgentRunner{LLM: h.llm, Sessions: h.llm}
+	}
+	h.pipelineRepo = store.NewPipelineRunRepo(db)
+	h.judges = pipeline.NewRegistry()
+	for name, j := range cfg.Judges {
+		if err := h.RegisterJudge(name, j); err != nil {
+			h.closeDatabases()
+			return nil, fmt.Errorf("pipeline judges: %w", err)
+		}
+	}
+	h.pipelines = pipeline.New(h.pipelineRepo, stepRunner, pipeline.Options{Metrics: metrics.NewPipeline(h.metrics), Hooks: h.judges})
+	if err := h.pipelines.Resume(baseCtx); err != nil {
+		h.closeDatabases()
+		return nil, fmt.Errorf("resume pipeline runs: %w", err)
 	}
 
 	h.startIdleEviction()
@@ -483,6 +518,9 @@ func (h *Host) Register(reg grpc.ServiceRegistrar) {
 	// service, which answers honestly over an empty store rather than being
 	// absent and indistinguishable from a version mismatch.
 	knowledgev1.RegisterKnowledgeServiceServer(reg, &server.KnowledgeServer{Store: h.knowledge})
+
+	// Always registered, like KnowledgeService.
+	pipelinev1.RegisterPipelineServiceServer(reg, &server.PipelineServer{Engine: h.pipelines, Repo: h.pipelineRepo})
 
 	// Additive gating: with MCPProxyEnabled false this service does not exist,
 	// so nothing can advertise a proxied tool or mention the feature.

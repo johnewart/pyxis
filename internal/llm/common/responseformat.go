@@ -2,7 +2,6 @@ package common
 
 import (
 	"encoding/json"
-	"strings"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 )
@@ -103,13 +102,8 @@ func PickResponseFormat(opt *llmv1.CallOptions) (ResponseFormat, bool) {
 		return ResponseFormat{JSON: true}, true
 	case llmv1.ResponseFormat_RESPONSE_FORMAT_KIND_JSON_SCHEMA:
 		out := ResponseFormat{JSON: true, Strict: rf.GetStrict()}
-		raw := strings.TrimSpace(rf.GetJsonSchema())
-		if raw != "" && json.Valid([]byte(raw)) {
-			out.Schema = json.RawMessage(raw)
-			name := strings.TrimSpace(rf.GetSchemaName())
-			if name == "" {
-				name = DefaultSchemaName
-			}
+		if schema, name, ok := NormalizeSchema(rf.GetJsonSchema(), rf.GetSchemaName()); ok {
+			out.Schema = schema
 			out.SchemaName = name
 		}
 		return out, true

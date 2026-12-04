@@ -56,7 +56,12 @@ export enum ConversationEventType {
    * stream ends after this event (no turn, no `complete`).
    */
   TurnQueued = "turn_queued",
+  /** How a turn sent with a `resultSpec` ended: validated JSON or a typed failure. */
+  TurnResult = "turn_result",
 }
+
+/** Typed failure of a turn that required a result. */
+export type TurnResultFailure = "not_submitted" | "invalid" | "canceled" | "unspecified";
 
 /** One entry in the JSON array carried by a TodosUpdated event's todosJson (see store.TodoItem). */
 export type SessionTodoItem = {
@@ -300,4 +305,14 @@ export type ConversationEvent =
       sessionId: string;
       /** The queue entry the message became. */
       entry: QueuedMessage;
+    }
+  | {
+      type: ConversationEventType.TurnResult;
+      schemaVersion?: typeof CONVERSATION_EVENT_SCHEMA_VERSION;
+      /** Validated result JSON; set when the turn submitted a valid result. */
+      json?: string;
+      /** Set when the turn ended without a valid result. */
+      failure?: TurnResultFailure;
+      /** Validation errors from the last rejected submission. */
+      lastErrors?: string[];
     };

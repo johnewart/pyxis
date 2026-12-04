@@ -34,6 +34,7 @@ import (
 
 	"github.com/johnewart/pyxis/cursorws"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/pipeline"
 	"github.com/johnewart/pyxis/internal/tracing"
 	"github.com/johnewart/pyxis/lexstore"
 	"github.com/johnewart/pyxis/llmdtools"
@@ -157,6 +158,15 @@ type Config struct {
 	// don't fire unexpectedly — the user resumes it when they want it. Zero uses
 	// DefaultQueueResumeWindow; negative pauses every leftover queue.
 	QueueResumeWindow time.Duration
+
+	// PipelineRunner runs one agent turn per pipeline step. Nil uses the
+	// host's own LlmServer through the agent runner; tests set a fake.
+	PipelineRunner pipeline.StepRunner
+
+	// Judges are in-process judges registered by name before the pipeline
+	// engine resumes unfinished runs. More can be added later with
+	// Host.RegisterJudge.
+	Judges map[string]Judge
 
 	// KeepSessionEventLog retains up to 10k frames per session runtime in
 	// memory. Production reads stream replay from the session-events store

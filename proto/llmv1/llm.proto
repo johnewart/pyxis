@@ -392,6 +392,8 @@ message AssistantReply {
   TokenUsage usage = 7;
   // Upstream provider that actually served the request (e.g. via OpenRouter); empty when unknown.
   string served_by = 8;
+  // For a ResponseFormat reply: whether the content conformed to its schema. Unset when not checked.
+  optional bool conforms = 9;
 }
 
 // Server-side or built-in tools executed inside llmd's process (handlers
@@ -1886,6 +1888,7 @@ message ConversationStreamFrame {
     EvAttachmentUpserted attachment_upserted = 20;
     EvAttachmentDeleted attachment_deleted = 21;
     EvTurnQueued turn_queued = 22;
+    TurnResult turn_result = 23;
   }
 }
 
@@ -2121,6 +2124,76 @@ message ChatStreamRequest {
   // (ExecutorToolCall.tool_context). When unset or empty, the session's
   // EnsureSessionRequest.tool_context map is used instead.
   map<string, string> tool_context = 11;
+  // When set, the turn must end with a schema-valid result submitted through
+  // the submit_result tool; the outcome arrives as a TurnResult frame.
+  optional ResultSpec result_spec = 12;
+}
+
+// Requires a turn to end with a typed result matching json_schema.
+message ResultSpec {
+  string json_schema = 1;
+  // Name of the result type (used in the submit_result tool description).
+  string name = 2;
+  // Most failed submissions the model may correct within the turn. 0 means
+  // the server default of 3. When exceeded the turn ends with INVALID.
+  int32 max_corrections = 3;
+}
+
+// Kind of hook the engine calls. Only judges exist now; before/after-step
+// kinds can be added later without renaming.
+enum HookKind {
+  HOOK_KIND_UNSPECIFIED = 0;
+  HOOK_KIND_JUDGE = 1;
+}
+
+// Transport-neutral request to a hook (in-process or a future gRPC hook stream).
+message HookRequest {
+  HookKind kind = 1;
+  string run_id = 2;
+  string step_id = 3;
+  // Step name, or the judge name for HOOK_KIND_JUDGE.
+  string name = 4;
+  // Typed input as a JSON document.
+  bytes input_json = 5;
+  // 1-based attempt number of the step being judged.
+  int32 attempt = 6;
+}
+
+enum HookVerdictKind {
+  HOOK_VERDICT_KIND_UNSPECIFIED = 0;
+  HOOK_VERDICT_KIND_ACCEPT = 1;
+  HOOK_VERDICT_KIND_REJECT = 2;
+  HOOK_VERDICT_KIND_FILTER = 3;
+}
+
+// A hook's answer: accept, reject (with reasons) or filter (with replacement output).
+message HookVerdict {
+  HookVerdictKind verdict = 1;
+  repeated string reasons = 2;
+  // Replacement output JSON (used with FILTER; optional otherwise).
+  optional bytes output_json = 3;
+}
+
+enum TurnResultFailure {
+  TURN_RESULT_FAILURE_UNSPECIFIED = 0;
+  TURN_RESULT_FAILURE_NOT_SUBMITTED = 1;
+  TURN_RESULT_FAILURE_INVALID = 2;
+  TURN_RESULT_FAILURE_CANCELED = 3;
+}
+
+// Validation errors from the last rejected submit_result call.
+message ResultValidationErrors {
+  repeated string errors = 1;
+}
+
+// How a turn with a ResultSpec ended: validated JSON or a typed failure.
+message TurnResult {
+  oneof outcome {
+    string json = 1;
+    TurnResultFailure failure = 2;
+  }
+  // Last validation errors (set with INVALID, may be set otherwise).
+  ResultValidationErrors last_errors = 3;
 }
 
 // One logical block of the assistant system prompt (stable id + provider-neutral content).

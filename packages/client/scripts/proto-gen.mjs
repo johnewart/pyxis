@@ -38,6 +38,7 @@ const protoFiles = [
   // both in scope, same as chat/sessions/tools.
   path.join(protoRoot, 'knowledge', 'v1', 'knowledge.proto'),
   path.join(protoRoot, 'llamacpp', 'v1', 'llamacpp.proto'),
+  path.join(protoRoot, 'pipeline', 'v1', 'pipeline.proto'),
 ];
 
 fs.mkdirSync(genDir, { recursive: true });
@@ -106,7 +107,7 @@ const protocArgs = [
   `-I${protoRoot}`,
   `--plugin=protoc-gen-es=${plugin}`,
   `--es_out=${genDir}`,
-  '--es_opt=target=ts',
+  '--es_opt=target=ts,import_extension=js',
   ...protoFiles,
 ];
 

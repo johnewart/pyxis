@@ -44,6 +44,18 @@ export {
 export type { SessionTurnTiming } from "./conversationEvents.js";
 
 export {
+  resultSpecFromMessage,
+  jsonSchemaFromMessage,
+  decodeTurnResult,
+  TurnResultError,
+  TurnResultNotSubmittedError,
+  TurnResultInvalidError,
+  TurnResultCanceledError,
+  type ResultSpecInit,
+  type TurnResultErrorKind,
+} from "./resultSpec.js";
+
+export {
   toolInvocationLabel,
   type ToolInvocationLabelInput,
 } from "./toolInvocationLabel.js";
@@ -253,6 +265,14 @@ export * as knowledgev1 from "./gen/knowledge/v1/knowledge_pb.js";
 // provider management — llmd resolves the binary, downloads GGUF models,
 // spawns/reaps the server, and reports lifecycle verbatim).
 export * as llamacppv1 from "./gen/llamacpp/v1/llamacpp_pb.js";
+
+// PipelineService: sequential agent pipelines with stored runs.
+export * as pipelinev1 from "./gen/pipeline/v1/pipeline_pb.js";
+export {
+  createPipelineClient,
+  pipelineCallOptions,
+  type PipelineServiceClient,
+} from "./pipeline.js";
 
 /** Service descriptors, for `createClient(Service, transport)`. */
 export {

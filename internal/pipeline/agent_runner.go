@@ -1,0 +1,86 @@
+package pipeline
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/pipeline/runner"
+)
+
+// AgentRunner adapts the story 2 agent runner (runner.RunTurn) to StepRunner.
+// Each step is one agent turn; the turn's typed TurnResult becomes the
+// StepResult: a JSON outcome is the output, validation or submission failures
+// become Reasons (so the engine retries), and transport errors are returned.
+type AgentRunner struct {
+	LLM runner.LLM
+	// Sessions creates the step's session (in the run's scope) before the turn.
+	Sessions SessionEnsurer
+	// Spec returns the typed result spec for a step; nil means no ResultSpec.
+	Spec func(req StepRequest) *llmv1.ResultSpec
+}
+
+// SessionEnsurer creates a session; *server.LlmServer implements it.
+type SessionEnsurer interface {
+	EnsureSession(ctx context.Context, req *llmv1.EnsureSessionRequest) (*llmv1.EnsureSessionResponse, error)
+}
+
+var _ StepRunner = (*AgentRunner)(nil)
+
+// RunStep implements StepRunner.
+func (a *AgentRunner) RunStep(ctx context.Context, req StepRequest) (StepResult, error) {
+	if a == nil || a.LLM == nil {
+		return StepResult{}, errors.New("agent runner: no LLM configured")
+	}
+	// Each attempt gets its own session so fan-out children and retries never
+	// share a session or run concurrent turns on one.
+	sid := req.SessionID
+	if sid == "" {
+		sid = fmt.Sprintf("pipeline-%s-s%d-%s-a%d", req.RunID, req.StepIndex, req.StepName, req.Attempt)
+	}
+	// The in-process ChatStream reads the scope from incoming metadata.
+	ctx = req.Scope.IncomingContext(ctx)
+	if a.Sessions != nil {
+		ens := &llmv1.EnsureSessionRequest{SessionId: sid}
+		if req.AgentProfile != "" {
+			ens.ChatSurface = &req.AgentProfile
+		}
+		if _, err := a.Sessions.EnsureSession(ctx, ens); err != nil {
+			return StepResult{}, fmt.Errorf("agent runner: step %q: ensure session: %w", req.StepName, err)
+		}
+	}
+	chat := &llmv1.ChatStreamRequest{
+		Messages:  []*llmv1.Message{{Role: "user", Content: req.Prompt}},
+		SessionId: &sid,
+	}
+	var spec *llmv1.ResultSpec
+	if a.Spec != nil {
+		spec = a.Spec(req)
+	}
+	if spec == nil && req.Output != nil && req.Output.JSONSchema != "" {
+		spec = &llmv1.ResultSpec{
+			JsonSchema:     req.Output.JSONSchema,
+			Name:           req.Output.Name,
+			MaxCorrections: int32(req.Output.MaxCorrections),
+		}
+	}
+	res, err := runner.RunTurn(ctx, a.LLM, chat, spec, nil)
+	if err != nil {
+		return StepResult{}, fmt.Errorf("agent runner: step %q: %w", req.StepName, err)
+	}
+	if res == nil {
+		return StepResult{}, fmt.Errorf("agent runner: step %q: turn returned no typed result", req.StepName)
+	}
+	if _, ok := res.GetOutcome().(*llmv1.TurnResult_Json); ok {
+		return StepResult{OutputJSON: res.GetJson()}, nil
+	}
+	if res.GetFailure() == llmv1.TurnResultFailure_TURN_RESULT_FAILURE_CANCELED {
+		return StepResult{}, fmt.Errorf("agent runner: step %q: turn canceled", req.StepName)
+	}
+	reasons := append([]string(nil), res.GetLastErrors().GetErrors()...)
+	if len(reasons) == 0 {
+		reasons = []string{"typed result failure: " + res.GetFailure().String()}
+	}
+	return StepResult{Reasons: reasons}, nil
+}
