@@ -30,6 +30,7 @@ packages:
       - pnpm --filter @pyxis-llm/react run build
       environment:
         CI: "true"
+      reuse: false
       description: 'Build packages/{client,core,react}/dist, in dependency order,
         for apps that link them (always re-run: dist is git-ignored)'
     - name: lock
