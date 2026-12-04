@@ -18,6 +18,7 @@ import (
 
 	"github.com/johnewart/pyxis/agentpid"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/llm/llmerr"
 	"github.com/johnewart/pyxis/internal/serverutil"
 	"github.com/johnewart/pyxis/mcpbridge"
 	"github.com/johnewart/pyxis/internal/tooltimeout"
@@ -87,7 +88,23 @@ func (c *Client) resolvedBinary() (string, error) {
 		}
 		return path, nil
 	}
-	return filepath.Abs(b)
+	abs, err := filepath.Abs(b)
+	if err != nil {
+		return "", err
+	}
+	// A path into the CLI's own versions directory (…/claude/versions/X.Y.Z) is
+	// deleted by the CLI's auto-updater; when it is gone, use the launcher on PATH.
+	if _, statErr := os.Stat(abs); statErr != nil && isClaudeVersionedPath(abs) {
+		if path, lerr := exec.LookPath("claude"); lerr == nil {
+			return path, nil
+		}
+	}
+	return abs, nil
+}
+
+func isClaudeVersionedPath(p string) bool {
+	dir := filepath.Dir(p)
+	return filepath.Base(dir) == "versions" && filepath.Base(filepath.Dir(dir)) == "claude"
 }
 
 // claudeOAuthTokenEnv is the variable the Claude CLI reads a `claude setup-token`
@@ -154,7 +171,7 @@ func appendClaudeConfigDirEnv(env []string, dir string) []string {
 func (c *Client) cmd(ctx context.Context, args ...string) (*exec.Cmd, error) {
 	bin, err := c.resolvedBinary()
 	if err != nil {
-		return nil, err
+		return nil, llmerr.StartFailed("the Claude Code CLI", c.cfg.Binary, err)
 	}
 	command := exec.CommandContext(ctx, bin, args...)
 	// Put the CLI in its own process group and, on ctx cancel/timeout, SIGKILL the

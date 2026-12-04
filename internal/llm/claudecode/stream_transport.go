@@ -18,6 +18,7 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/common/assistanttext"
 	"github.com/johnewart/pyxis/internal/llm/common/memctx"
 	"github.com/johnewart/pyxis/internal/llm/common/suffixwire"
+	"github.com/johnewart/pyxis/internal/llm/llmerr"
 	"github.com/johnewart/pyxis/llmdlog"
 	"google.golang.org/protobuf/proto"
 )
@@ -227,7 +228,7 @@ func (c *V2Client) runStreamAttemptV2(
 	err = cmd.Start()
 	stdio.closeChildEnds()
 	if err != nil {
-		return nil, fmt.Errorf("claude-code-cli-v2: start: %w", err)
+		return nil, llmerr.StartFailed("the Claude Code CLI", cmd.Path, fmt.Errorf("claude-code-cli-v2: start: %w", err))
 	}
 	registerClaudeAgentPID(ctx, cmd)
 

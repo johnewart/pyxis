@@ -5,8 +5,10 @@ package llmerr
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"log/slog"
 	"net/http"
+	"os/exec"
 	"regexp"
 	"strconv"
 	"strings"
@@ -45,6 +47,23 @@ func ToStatus(err error, providerType llmv1.LlmProviderType) error {
 	if errors.Is(err, context.Canceled) {
 		return err
 	}
+	var ue *UserError
+	if errors.As(err, &ue) {
+		slog.Error("llm provider call failed",
+			"provider_type", providerType.String(),
+			"kind", "local",
+			"error", err)
+		st := status.New(codes.FailedPrecondition, ue.Msg+" (provider="+providerType.String()+")")
+		withDetail, derr := st.WithDetails(&llmv1.LlmError{
+			Kind:         llmv1.LlmErrorKind_LLM_ERROR_KIND_INVALID_REQUEST,
+			ProviderType: providerType,
+		})
+		if derr != nil {
+			slog.Error("llm error: attach status detail failed", "error", derr)
+			return st.Err()
+		}
+		return withDetail.Err()
+	}
 	c := Classify(err, providerType)
 	slog.Error("llm provider call failed",
 		"provider_type", providerType.String(),
@@ -69,6 +88,39 @@ func ToStatus(err error, providerType llmv1.LlmProviderType) error {
 		return st.Err()
 	}
 	return withDetail.Err()
+}
+
+// UserError is a failure whose Msg is safe to show the user as-is: a local
+// problem (a CLI binary that cannot be started, a bad local setting), never
+// upstream provider text. ToStatus sends Msg instead of the generic per-kind text.
+type UserError struct {
+	Msg string
+	Err error
+}
+
+func (e *UserError) Error() string {
+	if e.Err == nil {
+		return e.Msg
+	}
+	return e.Msg + ": " + e.Err.Error()
+}
+
+func (e *UserError) Unwrap() error { return e.Err }
+
+// StartFailed wraps a failure to start a local provider CLI at bin in a
+// UserError that says what went wrong and what to fix.
+func StartFailed(cliName, bin string, err error) error {
+	msg := "could not start " + cliName
+	if bin != "" {
+		msg += " at " + bin
+	}
+	switch {
+	case errors.Is(err, fs.ErrNotExist), errors.Is(err, exec.ErrNotFound):
+		msg += ": the program was not found; check the provider's binary setting"
+	case errors.Is(err, fs.ErrPermission):
+		msg += ": the program is not executable; check the provider's binary setting"
+	}
+	return &UserError{Msg: msg, Err: err}
 }
 
 // FromStatus reads the LlmError detail that ToStatus attached to err. ok is

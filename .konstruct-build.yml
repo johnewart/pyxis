@@ -3,31 +3,43 @@ packages:
     root: packages/python-client
     dependencies:
       build:
-      - python:3.12.7
+      - uv:0.6.14
+      - python:3.12.8
     build_targets:
     - name: test
       commands:
-      - python3 -m pip install .[test]
-      - python3 -m pytest tests
-      description: Install the pyxis-client Python package and run its pytest suite
-        (including the fake-server smoke test)
+      - python -m pip install .[test]
+      - python -m pytest {{tests}}
+      environment:
+        LLMD_FAKE_BIN: '{{fake_bin}}'
+      description: Run the pyxis-client pytest suite (set fake_bin to an llmd-fake
+        binary to include the smoke test, as python.yml does)
   pyxisd:
     root: .
     dependencies:
       build:
       - go:1.25.5
       - node:20.19.5
+      - pnpm:10.18.3
     build_targets:
     - name: dist
       commands:
-      - npm --prefix packages/client install
-      - npm --prefix packages/client run build
-      - npm --prefix packages/core install
-      - npm --prefix packages/core run build
-      - npm --prefix packages/react install
-      - npm --prefix packages/react run build
-      description: 'Build packages/{client,core,react}/dist for file: consumers (always
-        re-run: dist is git-ignored)'
+      - pnpm install --frozen-lockfile
+      - pnpm --filter @pyxis-llm/client run build
+      - pnpm --filter @pyxis-llm/core run build
+      - pnpm --filter @pyxis-llm/react run build
+      environment:
+        CI: "true"
+      description: 'Build packages/{client,core,react}/dist, in dependency order,
+        for apps that link them (always re-run: dist is git-ignored)'
+    - name: lock
+      commands:
+      - pnpm install --lockfile-only --no-frozen-lockfile
+      environment:
+        CI: "true"
+      description: 'Bring the pnpm workspace''s pnpm-lock.yaml in line with every
+        package.json in it (lockfile only, no node_modules): run after changing a
+        dependency'
     - name: dev
       commands:
       - go build -o ./llmd ./cmd/llmd && overmind s
@@ -90,30 +102,39 @@ packages:
       description: Install the pre-commit hook that runs npm-check-versions
     - name: client-test
       commands:
-      - npm --prefix packages/client install
-      - npm --prefix packages/client test
+      - pnpm install --frozen-lockfile
+      - pnpm --filter @pyxis-llm/client test
+      environment:
+        CI: "true"
       description: Run the @pyxis-llm/client vitest unit tests
     - name: react-test
       commands:
-      - npm --prefix packages/react/e2e install
-      - npm --prefix packages/react/e2e test
+      - pnpm install --frozen-lockfile
+      - pnpm --filter @pyxis-llm/react-e2e test
+      environment:
+        CI: "true"
       require_targets:
       - dist
       description: 'Run the @pyxis-llm/react vitest suite (packages/react/e2e: jsdom
         component tests + real-llmd tests)'
     - name: client-typecheck
       commands:
-      - npm --prefix packages/client install
-      - npm --prefix packages/client run typecheck
+      - pnpm install --frozen-lockfile
+      - pnpm exec tsc -p tsconfig.json --noEmit
+      root: packages/client
+      environment:
+        CI: "true"
       description: Type-check @pyxis-llm/client with tsc --noEmit
     - name: react-unit-test
       commands:
-      - npm --prefix packages/react/e2e install
-      - npm --prefix packages/react/e2e run test:unit
+      - pnpm install --frozen-lockfile
+      - pnpm --filter @pyxis-llm/react-e2e run test:unit
+      environment:
+        CI: "true"
+      require_targets:
+      - dist
       description: 'Run @pyxis-llm/react''s unit suite (packages/react/e2e test:unit:
-        charts, display cards, plugins, chat driver). Tests the built dist/: build
-        packages/{client,core,react} first (konstruct''s konstruct-app:llmd-packages
-        does it)'
+        charts, display cards, plugins, chat driver), against the built dist/'
     - name: test-pkg
       commands:
       - go test {{pkg+}}
@@ -124,7 +145,10 @@ packages:
       description: Go unit tests for one or more package patterns (default all)
     - name: ts-test
       commands:
-      - npm test --prefix {{dir}}
+      - pnpm install --frozen-lockfile
+      - pnpm --dir {{dir}} test
+      environment:
+        CI: "true"
       description: Run vitest for one TypeScript package directory
     - name: proto-go
       commands:
@@ -132,10 +156,11 @@ packages:
       description: Regenerate Go protobuf/gRPC code in gen/ from proto/ (make generate)
     - name: proto-ts
       commands:
-      - npm --prefix packages/client install
-      - npm --prefix packages/client run proto:gen
-      description: Regenerate @pyxis-llm/client TypeScript protobuf code (npm run
-        proto:gen)
+      - pnpm install --frozen-lockfile
+      - pnpm --filter @pyxis-llm/client run proto:gen
+      environment:
+        CI: "true"
+      description: Regenerate @pyxis-llm/client TypeScript protobuf code (proto:gen)
     - name: build-modules
       commands:
       - go build -C cmd/llmd -o /dev/null .
@@ -167,6 +192,14 @@ params:
     description: Package directory, e.g. packages/client
     multi: false
     default: packages/react
+  fake_bin:
+    type: string
+    required: false
+    pattern: ""
+    description: Path to an llmd-fake binary (repo-relative); empty skips the smoke
+      test
+    multi: false
+    default: ""
   pkg:
     type: string
     required: false
@@ -181,3 +214,27 @@ params:
     pattern: ^v\d+\.\d+\.\d+.*$
     description: Release tag, e.g. v1.2.3
     multi: false
+  tests:
+    type: string
+    required: false
+    pattern: ""
+    description: Test path or node id, e.g. tests/test_helpers.py
+    multi: false
+    default: tests
+pipelines:
+  setup:
+    description: Build the @pyxis-llm packages' dist/, which apps that link them import
+    steps:
+    - pyxisd:dist
+  test:
+    description: Every Go test and the client's unit tests, run at the end of each
+      story
+    steps:
+    - pyxisd:test-go
+    - pyxisd:client-test
+  merge:
+    description: Everything, before work is merged
+    steps:
+    - pyxisd:test-go
+    - pyxisd:client-test
+    - pyxisd:build-modules

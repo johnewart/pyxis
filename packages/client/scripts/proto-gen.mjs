@@ -13,8 +13,9 @@
  * Keeping the four protos listed here in one place is what stops the two
  * transports from drifting.
  *
- * Uses @protobuf-ts/protoc (bundled protoc download) so CI/dev machines do
- * not need protoc on PATH. Override with PROTOC=/path/to/protoc if needed.
+ * protoc resolution: PROTOC=/path/to/protoc if set, else a protoc on PATH
+ * (the same one `make generate` uses), else @protobuf-ts/protoc, which
+ * downloads protoc on first use and so needs network access.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -46,11 +47,22 @@ fs.mkdirSync(genDir, { recursive: true });
 
 const pluginName =
   process.platform === 'win32' ? 'protoc-gen-es.cmd' : 'protoc-gen-es';
-const plugin = path.join(pkgRoot, 'node_modules', '.bin', pluginName);
 
-if (!fs.existsSync(plugin)) {
-  console.error(`[proto-gen] Missing protoc-gen-es plugin: ${plugin}`);
-  console.error('[proto-gen] Run npm install in llmd/packages/client first.');
+// node_modules/<rel> in this package or any folder above it, as Node resolves
+// a package: in the pnpm workspace, dependencies are hoisted to its root.
+function findInNodeModules(rel) {
+  for (let dir = pkgRoot; ; dir = path.dirname(dir)) {
+    const p = path.join(dir, 'node_modules', rel);
+    if (fs.existsSync(p)) return p;
+    if (path.dirname(dir) === dir) return undefined;
+  }
+}
+
+const plugin = findInNodeModules(path.join('.bin', pluginName));
+
+if (!plugin) {
+  console.error(`[proto-gen] Missing protoc-gen-es plugin (${pluginName}).`);
+  console.error('[proto-gen] Run pnpm install at the pyxis root first.');
   process.exit(1);
 }
 
@@ -61,24 +73,34 @@ for (const protoFile of protoFiles) {
   }
 }
 
+function findOnPath(name) {
+  for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
+    // npm run prepends node_modules/.bin, where @protobuf-ts/protoc installs
+    // a `protoc` shim that downloads on first use; skip it to find a real one.
+    if (!dir || dir.split(path.sep).includes('node_modules')) continue;
+    const candidate = path.join(dir, name);
+    try {
+      fs.accessSync(candidate, fs.constants.X_OK);
+      return candidate;
+    } catch {
+      // not here; keep looking
+    }
+  }
+  return null;
+}
+
 function resolveProtocCommand() {
   if (process.env.PROTOC) {
     return { command: process.env.PROTOC, prefixArgs: [] };
   }
 
-  const bundled = path.join(
-    pkgRoot,
-    'node_modules',
-    '@protobuf-ts',
-    'protoc',
-    'protoc.js',
-  );
-  if (fs.existsSync(bundled)) {
+  const bundled = findInNodeModules(path.join('@protobuf-ts', 'protoc', 'protoc.js'));
+  if (bundled) {
     return { command: process.execPath, prefixArgs: [bundled] };
   }
 
   console.error('[proto-gen] Missing @protobuf-ts/protoc (bundled protoc).');
-  console.error('[proto-gen] Run npm install in llmd/packages/client first.');
+  console.error('[proto-gen] Run pnpm install at the pyxis root first.');
   console.error('[proto-gen] Or set PROTOC to a protoc binary on PATH.');
   process.exit(1);
 }
