@@ -26,6 +26,7 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/common/memctx"
 	"github.com/johnewart/pyxis/internal/llm/common/suffixwire"
 	"github.com/johnewart/pyxis/internal/llm/common/toolcapture"
+	"github.com/johnewart/pyxis/internal/llm/llmerr"
 	"github.com/johnewart/pyxis/llmdlog"
 	"github.com/johnewart/pyxis/systemprompt"
 	"google.golang.org/protobuf/proto"
@@ -506,7 +507,7 @@ func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt 
 	var stderr stderrBuffer
 	cmd.Stderr = &stderr
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("cursor-cli: start: %w", err)
+		return llmerr.StartFailed("the Cursor CLI", cmd.Path, fmt.Errorf("cursor-cli: start: %w", err))
 	}
 	defer func() {
 		if cmd.Process == nil {

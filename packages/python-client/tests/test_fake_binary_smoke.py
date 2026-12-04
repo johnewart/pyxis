@@ -12,6 +12,7 @@ No real provider or external network is used; everything stays on loopback.
 import json
 import os
 import subprocess
+import tempfile
 import urllib.request
 
 import pytest
@@ -28,17 +29,22 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture(scope="module")
 def fake():
+    # llmd-fake logs to stderr; a file (not a pipe nobody drains) keeps it
+    # from blocking once the pipe buffer fills.
+    errlog = tempfile.TemporaryFile(mode="w+")
     proc = subprocess.Popen(
         [BIN],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        stderr=errlog,
         text=True,
     )
     try:
         line = proc.stdout.readline()
         if not line:
-            raise RuntimeError("llmd-fake exited before ready line: " + proc.stderr.read())
+            proc.wait(timeout=10)
+            errlog.seek(0)
+            raise RuntimeError("llmd-fake exited before ready line: " + errlog.read())
         yield json.loads(line)
     finally:
         # Closing stdin makes llmd-fake shut down; terminate as a fallback.
@@ -51,7 +57,7 @@ def fake():
             proc.kill()
             proc.wait()
         proc.stdout.close()
-        proc.stderr.close()
+        errlog.close()
 
 
 def _post_json(url, body):
