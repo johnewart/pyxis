@@ -3,6 +3,7 @@ package store
 import (
 	"errors"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -114,6 +115,37 @@ func TestOuterHandleInsideTransactionFailsInsteadOfHanging(t *testing.T) {
 	})
 	if !errors.Is(err, ErrWriterWait) {
 		t.Fatalf("err = %v, want ErrWriterWait", err)
+	}
+}
+
+// Every transaction's hold of the writer reaches the hook, with how long it
+// held it and the code that opened it.
+func TestWriterHoldHookGetsHoldAndCaller(t *testing.T) {
+	db := openPoolStore(t)
+	type hold struct {
+		held   time.Duration
+		caller string
+	}
+	got := make(chan hold, 4)
+	SetWriterHoldHook(func(held time.Duration, caller string) { got <- hold{held, caller} })
+	t.Cleanup(func() { SetWriterHoldHook(nil) })
+
+	if err := db.Transaction(func(tx *gorm.DB) error {
+		time.Sleep(30 * time.Millisecond)
+		return tx.Create(&poolProbe{ID: 5, N: 5}).Error
+	}); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case h := <-got:
+		if h.held < 30*time.Millisecond {
+			t.Errorf("held = %v, want >= 30ms", h.held)
+		}
+		if !strings.Contains(h.caller, "pools_test.go") {
+			t.Errorf("caller = %q, want this test file", h.caller)
+		}
+	default:
+		t.Fatal("hook not called")
 	}
 }
 

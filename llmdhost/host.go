@@ -734,6 +734,29 @@ func (h *Host) SQLDatabases() (agent, knowledge *sql.DB) {
 // single writer connection.
 func (h *Host) SQLReadPool() *sql.DB { return store.ReadPool(h.db) }
 
+// InstrumentDB lets the host install gorm callbacks (statement timing) on
+// the agent database. fn must only register callbacks or plugins: it must
+// not read or write through the handle, which bypasses llmd's models. It is
+// for diagnostics, like SQLDatabases.
+func (h *Host) InstrumentDB(fn func(*gorm.DB) error) error {
+	if h.db == nil || fn == nil {
+		return nil
+	}
+	return fn(h.db)
+}
+
+// SetWriterHoldHook tells fn how long every transaction held the agent
+// database's single writer connection and which code opened it (file:line);
+// every other write waited behind it. nil removes it. It runs on every
+// commit, so fn must be cheap. Process-wide.
+func SetWriterHoldHook(fn func(held time.Duration, caller string)) {
+	if fn == nil {
+		store.SetWriterHoldHook(nil)
+		return
+	}
+	store.SetWriterHoldHook(fn)
+}
+
 // Close stops background work and releases the Host's resources. Safe to call
 // more than once. It does not stop a server passed to Register — that one
 // belongs to the caller.

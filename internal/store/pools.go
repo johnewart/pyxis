@@ -5,14 +5,68 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	gormsqlite "gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/plugin/dbresolver"
 )
+
+// WriterHoldFunc receives how long a transaction held the single writer and
+// the code that opened it (file:line). Every other write waited behind it.
+type WriterHoldFunc func(held time.Duration, caller string)
+
+var writerHoldHook atomic.Pointer[WriterHoldFunc]
+
+// SetWriterHoldHook sets the function told about every transaction's hold of
+// the writer (nil: none). The host decides what to do with it - konstructd
+// records it in its SQL metrics. It must be cheap: it runs on every commit.
+func SetWriterHoldHook(fn WriterHoldFunc) {
+	if fn == nil {
+		writerHoldHook.Store(nil)
+		return
+	}
+	writerHoldHook.Store(&fn)
+}
+
+// writerTx is a transaction on the writer: *sql.Tx, plus when it took the
+// writer and who opened it, so its hold can be reported when it ends.
+type writerTx struct {
+	*sql.Tx
+	start  time.Time
+	caller string
+	once   sync.Once
+}
+
+var (
+	_ gorm.ConnPool         = (*writerTx)(nil)
+	_ gorm.TxCommitter      = (*writerTx)(nil)
+	_ gorm.ConnPoolBeginner = (*writerPool)(nil)
+)
+
+func (t *writerTx) Commit() error {
+	err := t.Tx.Commit()
+	t.released()
+	return err
+}
+
+func (t *writerTx) Rollback() error {
+	err := t.Tx.Rollback()
+	t.released()
+	return err
+}
+
+func (t *writerTx) released() {
+	t.once.Do(func() {
+		if fn := writerHoldHook.Load(); fn != nil {
+			(*fn)(time.Since(t.start), t.caller)
+		}
+	})
+}
 
 // A file database gets ONE writer connection and a separate read-only pool.
 //
@@ -58,7 +112,6 @@ type writerPool struct{ db *sql.DB }
 
 var (
 	_ gorm.ConnPool       = (*writerPool)(nil)
-	_ gorm.TxBeginner     = (*writerPool)(nil)
 	_ gorm.GetDBConnector = (*writerPool)(nil)
 )
 
@@ -112,11 +165,38 @@ func (p *writerPool) QueryRowContext(ctx context.Context, query string, args ...
 	return p.db.QueryRowContext(ctx, query, args...)
 }
 
-func (p *writerPool) BeginTx(ctx context.Context, opts *sql.TxOptions) (*sql.Tx, error) {
+// BeginTx is gorm.ConnPoolBeginner (not TxBeginner) so it can return a
+// writerTx, which reports its hold of the writer when it ends.
+func (p *writerPool) BeginTx(ctx context.Context, opts *sql.TxOptions) (gorm.ConnPool, error) {
 	if err := p.await(ctx); err != nil {
 		return nil, err
 	}
-	return p.db.BeginTx(ctx, opts)
+	tx, err := p.db.BeginTx(ctx, opts)
+	if err != nil {
+		return nil, err
+	}
+	return &writerTx{Tx: tx, start: time.Now(), caller: txCaller()}, nil
+}
+
+// txCaller is file:line of the code that called db.Transaction: the first
+// frame outside gorm, database/sql and this pool.
+func txCaller() string {
+	pcs := make([]uintptr, 32)
+	n := runtime.Callers(2, pcs)
+	frames := runtime.CallersFrames(pcs[:n])
+	for {
+		f, more := frames.Next()
+		skip := strings.Contains(f.File, "gorm.io/") ||
+			strings.HasPrefix(f.Function, "database/sql.") ||
+			strings.Contains(f.Function, "internal/store.(*writerPool)") ||
+			strings.HasSuffix(f.Function, "internal/store.txCaller")
+		if !skip && f.File != "" {
+			return fmt.Sprintf("%s:%d", f.File, f.Line)
+		}
+		if !more {
+			return ""
+		}
+	}
 }
 
 // pinRawToWriter keeps raw SQL (Exec, Raw, Row, and Query with hand-written
