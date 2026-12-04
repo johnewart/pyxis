@@ -16,6 +16,12 @@ type OverlayRecord struct {
 	BasePartitionID string
 	BaseCommit      string
 	TargetCommit    string
+	// SyncedFingerprint is the caller's fingerprint of the content the
+	// partition was last fully synced to (MarkOverlaySynced); "" until a sync
+	// completes. DeclareOverlay clears it: a sync in progress is not a
+	// completed one. Kept here, not in memory, so "already current" survives
+	// a restart. Records written before it existed read "".
+	SyncedFingerprint string
 }
 
 type overlayRec struct {
@@ -66,6 +72,29 @@ func (s *Store) DeclareOverlay(ctx context.Context, space, sourceID string, rec 
 			BaseCommit: strings.TrimSpace(rec.BaseCommit), TargetCommit: strings.TrimSpace(rec.TargetCommit)},
 		LastUsed: time.Now().Unix(),
 	})
+}
+
+// MarkOverlaySynced records that partitionID is fully synced to the content
+// fingerprint names. Unknown partitions are an error: a sync declares its
+// overlay before writing rows.
+func (s *Store) MarkOverlaySynced(ctx context.Context, space, sourceID, partitionID, fingerprint string) error {
+	if err := requireSpace(space); err != nil {
+		return err
+	}
+	partitionID = normalizePartitionID(partitionID)
+	sourceID = NormalizeSourceID(sourceID)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r, err := s.readOverlayRec(space, sourceID, partitionID)
+	if err != nil {
+		return err
+	}
+	if r == nil {
+		return fmt.Errorf("overlay %q is not declared", partitionID)
+	}
+	r.SyncedFingerprint = strings.TrimSpace(fingerprint)
+	r.LastUsed = time.Now().Unix()
+	return s.writeOverlayRec(space, sourceID, partitionID, r)
 }
 
 // ReadOverlay returns partitionID's overlay record, or nil when it is live
