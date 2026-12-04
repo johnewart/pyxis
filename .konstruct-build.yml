@@ -30,9 +30,9 @@ packages:
       - pnpm --filter @pyxis-llm/react run build
       environment:
         CI: "true"
-      reuse: false
       description: 'Build packages/{client,core,react}/dist, in dependency order,
         for apps that link them (always re-run: dist is git-ignored)'
+      reuse: false
     - name: lock
       commands:
       - pnpm install --lockfile-only --no-frozen-lockfile
@@ -168,14 +168,19 @@ packages:
       description: 'Build the nested Go modules go test ./... never compiles: cmd/llmd
         (the binary) and examples/embed (the public-API boundary check), as go-ci.yml
         does'
+    - name: get
+      commands:
+      - go -C {{dir}} get {{module}}
+      description: Add or upgrade a Go dependency (go get) in the root module or a
+        nested one (dir=cmd/llmd, examples/embed)
 params:
   dir:
     type: string
     required: false
     pattern: ""
-    description: Package directory, e.g. packages/client
+    description: 'Module directory: . (root), cmd/llmd or examples/embed'
     multi: false
-    default: packages/react
+    default: .
   fake_bin:
     type: string
     required: false
@@ -184,6 +189,12 @@ params:
       test
     multi: false
     default: ""
+  module:
+    type: string
+    required: false
+    pattern: ""
+    description: module@version, e.g. gorm.io/plugin/dbresolver@v1.6.2
+    multi: false
   pkg:
     type: string
     required: false

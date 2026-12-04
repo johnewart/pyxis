@@ -20,10 +20,8 @@ func openFileStore(t *testing.T) *gorm.DB {
 		t.Fatalf("open: %v", err)
 	}
 	t.Cleanup(func() {
-		if sqlDB, err := db.DB(); err == nil {
-			if err := sqlDB.Close(); err != nil {
-				t.Errorf("close: %v", err)
-			}
+		if err := Close(db); err != nil {
+			t.Errorf("close: %v", err)
 		}
 	})
 	if err := AutoMigrate(db); err != nil {

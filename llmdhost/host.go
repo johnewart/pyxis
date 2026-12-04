@@ -729,6 +729,11 @@ func (h *Host) SQLDatabases() (agent, knowledge *sql.DB) {
 	return agent, nil
 }
 
+// SQLReadPool is the agent database's read-only pool (nil for Postgres or an
+// in-memory database), for diagnostics; SQLDatabases' agent handle is the
+// single writer connection.
+func (h *Host) SQLReadPool() *sql.DB { return store.ReadPool(h.db) }
+
 // Close stops background work and releases the Host's resources. Safe to call
 // more than once. It does not stop a server passed to Register — that one
 // belongs to the caller.
@@ -781,8 +786,9 @@ func (h *Host) closeDatabases() {
 		}
 	}
 	if h.db != nil {
-		if sdb, err := h.db.DB(); err == nil {
-			_ = sdb.Close()
+		// store.Close: the writer and its read pool.
+		if err := store.Close(h.db); err != nil {
+			llmdlog.Stdout("llmdhost", llmdlog.LevelWarn, "close llmd database: %v", err)
 		}
 	}
 	if h.knowledge != nil {

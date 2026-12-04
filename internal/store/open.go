@@ -64,6 +64,12 @@ func registerStoreDriver() {
 		if _, err := conn.Exec("PRAGMA synchronous=NORMAL;", nil); err != nil {
 			return fmt.Errorf("pragma synchronous: %w", err)
 		}
+		// The WAL file never shrinks on its own: after a burst it stays at its
+		// largest size, and every later write appends into that. With a limit
+		// SQLite truncates it back whenever a checkpoint resets the log.
+		if _, err := conn.Exec("PRAGMA journal_size_limit=67108864;", nil); err != nil {
+			return fmt.Errorf("pragma journal_size_limit: %w", err)
+		}
 		return nil
 	}
 	sql.Register(storeDriverName, &sqlite3.SQLiteDriver{ConnectHook: hook})
@@ -138,6 +144,16 @@ func openSQLite(dsn string) (*gorm.DB, error) {
 	sqlDB.SetMaxIdleConns(sqlitePoolSize)
 	sqlDB.SetConnMaxIdleTime(0)
 	sqlDB.SetConnMaxLifetime(0)
+	// A file database: one writer and a read pool (pools.go). An in-memory
+	// one keeps its single shared pool.
+	if !strings.Contains(dsn, ":memory:") && !strings.Contains(dsn, "mode=memory") {
+		if err := splitPools(db, dsn); err != nil {
+			if cerr := sqlDB.Close(); cerr != nil {
+				err = fmt.Errorf("%w (closing database: %v)", err, cerr)
+			}
+			return nil, fmt.Errorf("sqlite %q: %w", dsn, err)
+		}
+	}
 	return db, nil
 }
 

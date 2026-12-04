@@ -18,8 +18,8 @@ func TestAutoMigrate_DropsRawChunksAndDuplicateEventIndex(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if sqlDB, err := db.DB(); err == nil {
-			_ = sqlDB.Close()
+		if err := Close(db); err != nil {
+			t.Errorf("close: %v", err)
 		}
 	})
 

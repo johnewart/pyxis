@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/johnewart/pyxis/internal/store"
 	"gorm.io/gorm"
 )
 
@@ -163,12 +164,5 @@ func sqliteFilePath(dsn string) string {
 }
 
 func closeGorm(db *gorm.DB) error {
-	if db == nil {
-		return nil
-	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		return err
-	}
-	return sqlDB.Close()
+	return store.Close(db)
 }

@@ -25,12 +25,7 @@ func NewTestSQLite(t *testing.T) *gorm.DB {
 		t.Fatalf("migrate test sqlite: %v", err)
 	}
 	t.Cleanup(func() {
-		sqlDB, err := db.DB()
-		if err != nil {
-			t.Errorf("test sqlite handle: %v", err)
-			return
-		}
-		if err := sqlDB.Close(); err != nil {
+		if err := Close(db); err != nil {
 			t.Errorf("close test sqlite: %v", err)
 		}
 	})
