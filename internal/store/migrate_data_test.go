@@ -29,6 +29,7 @@ func TestAutoMigrateSteps_namesEachPendingMigration(t *testing.T) {
 		"data migration 13: backfill session last_message_at",
 		"data migration 14: drop raw chunks table",
 		"data migration 15: backfill ask_open, drop stale indexes",
+		"data migration 16: index sessions by recency",
 	}
 	if !reflect.DeepEqual(names, want) {
 		t.Fatalf("first run steps = %q, want %q", names, want)
@@ -60,8 +61,8 @@ func TestAutoMigrate_idempotentFreshSchema(t *testing.T) {
 	if err := db.Model(&SchemaMigrationRow{}).Pluck("version", &versions).Error; err != nil {
 		t.Fatal(err)
 	}
-	want := []int{schemaMigrationBackfillSessionLastMessageAt, schemaMigrationDropRawChunksAndEventLookupIndex, schemaMigrationAskOpenAndDropStaleIndexes}
-	if len(versions) != len(want) || versions[0] != want[0] || versions[1] != want[1] || versions[2] != want[2] {
+	want := []int{schemaMigrationBackfillSessionLastMessageAt, schemaMigrationDropRawChunksAndEventLookupIndex, schemaMigrationAskOpenAndDropStaleIndexes, schemaMigrationSessionRecentIndex}
+	if !reflect.DeepEqual(versions, want) {
 		t.Fatalf("schema migration versions=%v want only %v (no legacy versions recorded)", versions, want)
 	}
 }

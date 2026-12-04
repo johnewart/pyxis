@@ -31,6 +31,7 @@ const (
 	schemaMigrationBackfillSessionLastMessageAt     = 13
 	schemaMigrationDropRawChunksAndEventLookupIndex = 14
 	schemaMigrationAskOpenAndDropStaleIndexes       = 15
+	schemaMigrationSessionRecentIndex               = 16
 )
 
 // staleAgentSessionFilter matches chat rows that should use agent_id = session_id.
@@ -52,6 +53,7 @@ func runDataMigrations(db *gorm.DB, trace StepFunc) error {
 		{schemaMigrationBackfillSessionLastMessageAt, "backfill session last_message_at", migrateBackfillSessionLastMessageAt},
 		{schemaMigrationDropRawChunksAndEventLookupIndex, "drop raw chunks table", migrateDropRawChunksAndEventLookupIndex},
 		{schemaMigrationAskOpenAndDropStaleIndexes, "backfill ask_open, drop stale indexes", migrateAskOpenAndDropStaleIndexes},
+		{schemaMigrationSessionRecentIndex, "index sessions by recency", migrateSessionRecentIndex},
 	}
 	for _, step := range steps {
 		applied, err := isSchemaMigrationApplied(db, step.version)
@@ -109,6 +111,33 @@ func migrateBackfillSessionLastMessageAt(db *gorm.DB) error {
     AND m.scope_id = llmd_sessions.scope_id
     AND m.session_id = llmd_sessions.session_id)
 WHERE last_message_at IS NULL`).Error
+}
+
+// sessionRecentIndex serves ListSessions' default order,
+// COALESCE(last_message_at, created_at) DESC, session_id ASC (sessionOrderClause),
+// with and without a chat_surface filter. Without it every list sorted all of a
+// scope's sessions before applying LIMIT. The ORDER BY must keep exactly this
+// expression for the index to be used.
+const (
+	sessionRecentIndex        = "idx_sessions_scope_recent"
+	sessionSurfaceRecentIndex = "idx_sessions_scope_surface_recent"
+)
+
+// migrateSessionRecentIndex (data migration id 16) creates the recency
+// indexes. An expression index cannot be declared in a GORM tag, so it lives
+// here. The expression is parenthesized, which both SQLite and Postgres accept.
+func migrateSessionRecentIndex(db *gorm.DB) error {
+	for _, stmt := range []string{
+		`CREATE INDEX IF NOT EXISTS ` + sessionRecentIndex + ` ON llmd_sessions
+  (tenant_id, scope_id, (COALESCE(last_message_at, created_at)) DESC, session_id)`,
+		`CREATE INDEX IF NOT EXISTS ` + sessionSurfaceRecentIndex + ` ON llmd_sessions
+  (tenant_id, scope_id, chat_surface, (COALESCE(last_message_at, created_at)) DESC, session_id)`,
+	} {
+		if err := db.Exec(stmt).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // migrateDropRawChunksAndEventLookupIndex (data migration id 14) drops

@@ -1,6 +1,7 @@
 package store
 
 import (
+	"database/sql"
 	"strings"
 	"testing"
 
@@ -38,23 +39,17 @@ func TestSchemaGuard_noLegacyWorkspaceNames(t *testing.T) {
 				}
 			}
 		}
-		idxs, err := m.GetIndexes(model)
-		if err != nil {
-			t.Fatalf("%s: get indexes: %v", stmtTable, err)
-		}
-		for _, ix := range idxs {
-			n := strings.ToLower(ix.Name())
+		for _, ix := range sqliteIndexes(t, db, stmtTable) {
+			n := strings.ToLower(ix.name)
 			if strings.Contains(n, "ws_") || strings.Contains(n, "workspace") {
-				t.Errorf("%s: legacy index name %q", stmtTable, ix.Name())
+				t.Errorf("%s: legacy index name %q", stmtTable, ix.name)
 			}
-			for _, col := range ix.Columns() {
-				if strings.EqualFold(col, "agent_id") {
-					if u, ok := ix.Unique(); ok && u {
-						t.Errorf("%s: agent_id is part of unique key %q", stmtTable, ix.Name())
-					}
+			for _, col := range ix.columns {
+				if strings.EqualFold(col, "agent_id") && ix.unique {
+					t.Errorf("%s: agent_id is part of unique key %q", stmtTable, ix.name)
 				}
 			}
-			indexes[ix.Name()] = idxInfo{table: stmtTable, columns: ix.Columns()}
+			indexes[ix.name] = idxInfo{table: stmtTable, columns: ix.columns}
 		}
 	}
 
@@ -76,6 +71,43 @@ func TestSchemaGuard_noLegacyWorkspaceNames(t *testing.T) {
 			t.Errorf("index %q columns=%v want %v", name, got.columns, cols)
 		}
 	}
+}
+
+type sqliteIndex struct {
+	name    string
+	unique  bool
+	columns []string // "<expr>" for an expression column
+}
+
+// sqliteIndexes lists table's indexes from SQLite's PRAGMAs. Not
+// Migrator().GetIndexes: it fails on an expression index (whose column name
+// is NULL), such as idx_sessions_scope_recent.
+func sqliteIndexes(t *testing.T, db *gorm.DB, table string) []sqliteIndex {
+	t.Helper()
+	var list []struct {
+		Name   string
+		Unique bool
+	}
+	if err := db.Raw("SELECT name, \"unique\" FROM pragma_index_list(?)", table).Scan(&list).Error; err != nil {
+		t.Fatalf("%s: index list: %v", table, err)
+	}
+	out := make([]sqliteIndex, 0, len(list))
+	for _, l := range list {
+		var cols []sql.NullString
+		if err := db.Raw("SELECT name FROM pragma_index_info(?) ORDER BY seqno", l.Name).Pluck("name", &cols).Error; err != nil {
+			t.Fatalf("%s: index %s info: %v", table, l.Name, err)
+		}
+		ix := sqliteIndex{name: l.Name, unique: l.Unique}
+		for _, c := range cols {
+			if c.Valid {
+				ix.columns = append(ix.columns, c.String)
+			} else {
+				ix.columns = append(ix.columns, "<expr>")
+			}
+		}
+		out = append(out, ix)
+	}
+	return out
 }
 
 func tableNameOf(t *testing.T, db *gorm.DB, model any) string {
