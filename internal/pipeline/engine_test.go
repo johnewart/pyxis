@@ -259,3 +259,26 @@ func TestEngine_CancelStopsInFlightTurn(t *testing.T) {
 		t.Fatalf("status = %s", row.Status)
 	}
 }
+
+func TestRunStepStopsAtTotalLimitWhenReasonsKeepChanging(t *testing.T) {
+	repo := newRepo(t)
+	fr := &fakeRunner{fn: func(_ context.Context, req StepRequest) (StepResult, error) {
+		return StepResult{Reasons: []string{"reason " + strings.Repeat("x", req.Attempt)}}, nil
+	}}
+	e := New(repo, fr, Options{MaxNoProgress: 2, MaxTotalAttempts: 4})
+	def := Definition{Steps: []Step{{Name: "a", Prompt: "p"}}}
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, ""); err != nil {
+		t.Fatal(err)
+	}
+	waitRun(t, e, "r1")
+	if n := len(fr.requests()); n != 4 {
+		t.Fatalf("attempts = %d, want 4", n)
+	}
+	row, err := repo.GetRun(context.Background(), testScope, "r1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.Status != store.PipelineRunFailed {
+		t.Fatalf("status = %s", row.Status)
+	}
+}
