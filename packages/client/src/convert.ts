@@ -164,6 +164,9 @@ export function assistantReplyToAssistantMessage(
   if (reply.finishReason?.trim()) msg.finishReason = reply.finishReason;
   const think = reply.thinkingContent?.trim();
   if (think) msg.metadata = { ...msg.metadata, thinking: think };
+  if (reply.conforms !== undefined) {
+    msg.metadata = { ...msg.metadata, conforms: reply.conforms };
+  }
   return msg;
 }
 

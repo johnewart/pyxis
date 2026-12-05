@@ -309,6 +309,11 @@ export type LLMOptions = {
    */
   initialSeed?: string;
   /**
+   * Require the turn to end with a schema-valid result (submit_result tool).
+   * The outcome arrives as a `TurnResult` event.
+   */
+  resultSpec?: { jsonSchema: string; name?: string; maxCorrections?: number };
+  /**
    * Let llmd decide whether this message runs now or waits in the session
    * queue: it runs only if the session is idle and its queue is empty and not
    * paused. When queued, `chatStreamEvents` yields a single `TurnQueued` event
@@ -542,6 +547,15 @@ export class LlmdClient {
         : {}),
       ...((options?.initialSeed ?? "").trim()
         ? { initialSeed: grpcSafeString(options!.initialSeed!.trim()) }
+        : {}),
+      ...(options?.resultSpec
+        ? {
+            resultSpec: {
+              jsonSchema: options.resultSpec.jsonSchema,
+              name: options.resultSpec.name ?? "",
+              maxCorrections: options.resultSpec.maxCorrections ?? 0,
+            },
+          }
         : {}),
       ...(options?.queueIfBusy ? { turnOptions: { queueIfBusy: true } } : {}),
     };

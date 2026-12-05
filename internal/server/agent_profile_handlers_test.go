@@ -691,6 +691,28 @@ func assertRuntimeDisables(t *testing.T, f *agentProfileFixture, sid, tool strin
 	}
 }
 
+// tool_context set on CreateSessionFromAgentProfile (including the story key)
+// lands on the created session next to the profile's disabled tools.
+func TestCreateSessionFromAgentProfileCarriesToolContext(t *testing.T) {
+	f := newAgentProfileFixture(t, staticDisableProfile())
+	ctx := agentProfileCtx()
+
+	createSessionFromProfile(t, f, ctx, &llmv1.CreateSessionFromAgentProfileRequest{
+		AgentProfileId: "static-disable",
+		SessionId:      "tc1",
+		ToolContext:    map[string]string{"story": "S-42"},
+	})
+
+	rt, ok := f.mgr.Get(agentProfileTestScope, "tc1")
+	if !ok {
+		t.Fatal("session tc1 not in manager")
+	}
+	if got := rt.ToolContextCopy(); got["story"] != "S-42" {
+		t.Errorf("ToolContext = %v, want story=S-42", got)
+	}
+	assertRuntimeDisables(t, f, "tc1", "probe_tool")
+}
+
 // A static profile that maps probe_tool as disabled produces a session that
 // does not advertise probe_tool — on the client-facing ListSessionTools AND
 // on the provider-facing mergedToolDefinitions — while every core tool is

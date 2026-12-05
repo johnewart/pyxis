@@ -31,6 +31,7 @@ const PROTOS = [
   'llamacpp/v1/llamacpp.proto',
   'llmv1/llm.proto',
   'mcpproxy/v1/mcpproxy.proto',
+  'pipeline/v1/pipeline.proto',
 ];
 
 /** Keep in lockstep with the proto-plugins target in llmd/Makefile. */

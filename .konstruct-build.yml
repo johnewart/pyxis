@@ -20,6 +20,8 @@ packages:
       build:
       - go:1.25.5
       - node:20.19.5
+      - uv:0.6.14
+      - python:3.12.8
       - pnpm:10.18.3
     build_targets:
     - name: dist

@@ -16,6 +16,7 @@ import type {
   ConversationStreamFrame,
   QueuedMessage as QueuedMessageFrame,
 } from "./gen/llmv1/llm_pb.js";
+import { TurnResultFailure } from "./gen/llmv1/llm_pb.js";
 import type { QueuedMessage } from "./sessionQueue.js";
 import {
   CONVERSATION_EVENT_SCHEMA_VERSION,
@@ -248,6 +249,28 @@ export function conversationStreamFrameToEvent(
           ...(f.value.afterToolCallId ? { afterToolCallId: f.value.afterToolCallId } : {}),
         },
       };
+    case "turnResult": {
+      const o = f.value.outcome;
+      const lastErrors = f.value.lastErrors?.errors;
+      const base = {
+        type: ConversationEventType.TurnResult as const,
+        schemaVersion: sv,
+        ...(lastErrors && lastErrors.length > 0 ? { lastErrors: [...lastErrors] } : {}),
+      };
+      if (o.case === "json") return { ...base, json: o.value };
+      if (o.case === "failure") {
+        const failure =
+          o.value === TurnResultFailure.NOT_SUBMITTED
+            ? "not_submitted"
+            : o.value === TurnResultFailure.INVALID
+              ? "invalid"
+              : o.value === TurnResultFailure.CANCELED
+                ? "canceled"
+                : "unspecified";
+        return { ...base, failure };
+      }
+      return { ...base, failure: "unspecified" };
+    }
     case "attachmentDeleted":
       return {
         type: ConversationEventType.AttachmentDeleted,

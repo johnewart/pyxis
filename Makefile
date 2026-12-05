@@ -25,7 +25,8 @@ LLMD_PROTOS := \
 	llamacpp/v1/llamacpp.proto \
 	llmv1/llm.proto \
 	llmv1/policy.proto \
-	mcpproxy/v1/mcpproxy.proto
+	mcpproxy/v1/mcpproxy.proto \
+	pipeline/v1/pipeline.proto
 
 PROTOC_BUNDLED := $(firstword $(wildcard $(CURDIR)/packages/client/node_modules/@protobuf-ts/protoc/installed/protoc-*/bin/protoc))
 # go install destination: prefer GOBIN (buildpacks), else GOPATH/bin.

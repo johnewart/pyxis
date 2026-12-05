@@ -39,6 +39,8 @@ var CoreModels = []any{
 	&AgentProfileOverlayRow{},
 	&UsageRecordRow{},
 	&ToolUsageRow{},
+	&PipelineRunRow{},
+	&PipelineStepAttemptRow{},
 }
 
 // StepFunc runs fn as one named, timed step (a host's startup tracing) and
