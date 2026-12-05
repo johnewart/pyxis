@@ -37,6 +37,14 @@ type ProfileSessionCreator interface {
 
 var _ StepRunner = (*AgentRunner)(nil)
 
+// ConfigError is a configuration failure (unknown profile, unknown provider,
+// no provider) that retrying cannot fix; the engine fails the step once.
+type ConfigError struct {
+	Msg string
+}
+
+func (e *ConfigError) Error() string { return e.Msg }
+
 // RunStep implements StepRunner.
 func (a *AgentRunner) RunStep(ctx context.Context, req StepRequest) (StepResult, error) {
 	if a == nil || a.LLM == nil {
@@ -68,7 +76,9 @@ func (a *AgentRunner) RunStep(ctx context.Context, req StepRequest) (StepResult,
 			case err == nil:
 				created = true
 			case status.Code(err) == codes.NotFound:
-				return StepResult{Reasons: []string{fmt.Sprintf("agent profile %q is not registered", req.AgentProfile)}}, nil
+				return StepResult{}, &ConfigError{Msg: fmt.Sprintf("agent profile %q is not registered", req.AgentProfile)}
+			case status.Code(err) == codes.FailedPrecondition:
+				return StepResult{}, &ConfigError{Msg: status.Convert(err).Message()}
 			default:
 				return StepResult{}, fmt.Errorf("agent runner: step %q: create session from profile %q: %w", req.StepName, req.AgentProfile, err)
 			}
@@ -79,6 +89,9 @@ func (a *AgentRunner) RunStep(ctx context.Context, req StepRequest) (StepResult,
 				ens.ChatSurface = &req.AgentProfile
 			}
 			if _, err := a.Sessions.EnsureSession(ctx, ens); err != nil {
+				if status.Code(err) == codes.NotFound {
+					return StepResult{}, &ConfigError{Msg: fmt.Sprintf("step %q: %s", req.StepName, status.Convert(err).Message())}
+				}
 				return StepResult{}, fmt.Errorf("agent runner: step %q: ensure session: %w", req.StepName, err)
 			}
 		}

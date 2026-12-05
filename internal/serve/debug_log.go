@@ -9,7 +9,7 @@ import (
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/grpcauth"
 	"github.com/johnewart/pyxis/internal/serverutil"
-	"github.com/johnewart/pyxis/internal/toolmerge"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
@@ -253,7 +253,7 @@ func mutationToolNamesFiltered(all, kept []*llmv1.ToolDefinition) []string {
 		if _, ok := keptSet[n]; ok {
 			continue
 		}
-		if toolmerge.IsMutationTool(d) {
+		if toolsurface.IsMutationTool(d) {
 			out = append(out, n)
 		}
 	}

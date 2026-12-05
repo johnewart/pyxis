@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
 )
 
@@ -94,8 +95,8 @@ func (c *V2Client) buildStreamArgsV2(ctx context.Context, opt *llmv1.CallOptions
 }
 
 // Chat runs a single non-streaming CLI invocation with resume support.
-func (c *V2Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
-	out, err := c.runStreamV2(ctx, messages, opt, tools, nil)
+func (c *V2Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
+	out, err := c.runStreamV2(ctx, messages, opt, tools.ProviderDefinitions(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +104,7 @@ func (c *V2Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llm
 }
 
 // Generate maps system + user into one prompt and runs the CLI.
-func (c *V2Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *V2Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	if strings.TrimSpace(prompt) == "" {
 		return nil, fmt.Errorf("claude-code-cli-v2: prompt must be non-empty")
 	}
@@ -116,14 +117,10 @@ func (c *V2Client) Generate(ctx context.Context, systemPrompt, prompt string, op
 }
 
 // ChatStream runs the CLI with native stream-json output and structured stdin user frames.
-func (c *V2Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, toolsFn func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (c *V2Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	if emit == nil {
 		return fmt.Errorf("claude-code-cli-v2: emit callback is required")
 	}
-	var tools []*llmv1.ToolDefinition
-	if toolsFn != nil {
-		tools = toolsFn()
-	}
-	_, err := c.runStreamV2(ctx, messages, opt, tools, emit)
+	_, err := c.runStreamV2(ctx, messages, opt, tools.ProviderDefinitions(), emit)
 	return err
 }

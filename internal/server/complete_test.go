@@ -10,6 +10,7 @@ import (
 	"time"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	conversationevents "github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/store"
 	"google.golang.org/grpc"
@@ -129,11 +130,11 @@ type completeBackend struct {
 	tools []*llmv1.ToolDefinition
 }
 
-func (b *completeBackend) Chat(_ context.Context, msgs []*llmv1.Message, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (b *completeBackend) Chat(_ context.Context, msgs []*llmv1.Message, opt *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.calls++
-	b.msgs, b.opt, b.tools = msgs, opt, tools
+	b.msgs, b.opt, b.tools = msgs, opt, tools.Definitions()
 	if b.chatErr != nil {
 		return nil, b.chatErr
 	}
@@ -145,7 +146,7 @@ func (b *completeBackend) Chat(_ context.Context, msgs []*llmv1.Message, opt *ll
 	}, nil
 }
 
-func (b *completeBackend) ChatStream(_ context.Context, msgs []*llmv1.Message, opt *llmv1.CallOptions, _ func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *completeBackend) ChatStream(_ context.Context, msgs []*llmv1.Message, opt *llmv1.CallOptions, _ toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	b.mu.Lock()
 	b.calls++
 	b.msgs, b.opt = msgs, opt

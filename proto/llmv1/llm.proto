@@ -2196,6 +2196,8 @@ message TurnResult {
   }
   // Last validation errors (set with INVALID, may be set otherwise).
   ResultValidationErrors last_errors = 3;
+  // True when the JSON came from the final assistant text, not a submit_result call.
+  bool recovered_from_text = 4;
 }
 
 // One logical block of the assistant system prompt (stable id + provider-neutral content).

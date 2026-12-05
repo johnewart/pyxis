@@ -10,6 +10,8 @@ import (
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/llm/backend"
+	"github.com/johnewart/pyxis/internal/toolsurface"
+	"github.com/johnewart/pyxis/internal/toolsurface/toolsurfacetest"
 	"github.com/johnewart/pyxis/llmdlog"
 )
 
@@ -18,15 +20,15 @@ type stubBackend struct {
 	frames []*llmv1.ConversationStreamFrame
 }
 
-func (s *stubBackend) Chat(context.Context, []*llmv1.Message, *llmv1.CallOptions, []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (s *stubBackend) Chat(context.Context, []*llmv1.Message, *llmv1.CallOptions, toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	return s.reply, nil
 }
 
-func (s *stubBackend) Generate(context.Context, string, string, *llmv1.CallOptions, []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (s *stubBackend) Generate(context.Context, string, string, *llmv1.CallOptions, toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	return s.reply, nil
 }
 
-func (s *stubBackend) ChatStream(_ context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (s *stubBackend) ChatStream(_ context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	for _, f := range s.frames {
 		if err := emit(f); err != nil {
 			return err
@@ -96,11 +98,9 @@ func TestChatStreamRecordsPromptAndReply(t *testing.T) {
 		{Role: "user", Content: "Capital of France?"},
 	}
 	opt := &llmv1.CallOptions{Model: "claude-x", MaxTokens: 1024}
-	tools := func() []*llmv1.ToolDefinition {
-		return []*llmv1.ToolDefinition{
-			{Name: "read_code", Description: "read a file", ParametersSchemaJson: `{"type":"object"}`},
-		}
-	}
+	tools := toolsurfacetest.Set(t,
+		&llmv1.ToolDefinition{Name: "read_code", Description: "read a file", ParametersSchemaJson: `{"type":"object"}`},
+	)
 
 	if err := be.ChatStream(context.Background(), messages, opt, tools, func(*llmv1.ConversationStreamFrame) error { return nil }); err != nil {
 		t.Fatalf("ChatStream: %v", err)
@@ -169,7 +169,7 @@ func TestRecordsProviderFacingAttachmentContentOnly(t *testing.T) {
 			{Id: "a1", Kind: "ask_card", PayloadJson: `{"secret":"ui-only"}`, Content: "The user answered: yes"},
 			{Id: "a2", Kind: "ask_card", PayloadJson: `{"secret":"display-only"}`},
 		},
-	}}, &llmv1.CallOptions{Model: "gpt-x"}, nil)
+	}}, &llmv1.CallOptions{Model: "gpt-x"}, toolsurface.ToolSet{})
 	if err != nil {
 		t.Fatalf("Chat: %v", err)
 	}

@@ -10,6 +10,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/packages/param"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/llm/tools"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 const defaultMaxTokens int64 = 8192
@@ -60,7 +61,8 @@ func (c *Client) applyCallOptions(body anthropic.MessageNewParams, opt *llmv1.Ca
 }
 
 // Chat runs a single non-streaming Messages call (maps to TS AnthropicLLM.chat).
-func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, toolSet toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
+	tools := toolSet.ProviderDefinitions()
 	system, msgParams, err := ProtoMessagesToParams(messages, opt)
 	if err != nil {
 		return nil, err
@@ -104,7 +106,7 @@ func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1
 }
 
 // Generate maps to TS AnthropicLLM.generate: system prompt + single user message.
-func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	if strings.TrimSpace(prompt) == "" {
 		return nil, fmt.Errorf("prompt must be non-empty")
 	}
@@ -117,7 +119,7 @@ func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt 
 
 // GenerateParts is Generate with the user message split into one text block
 // per part; breakpoint parts get cache_control within the 4-marker limit.
-func (c *Client) GenerateParts(ctx context.Context, systemPrompt string, parts []*llmv1.PromptPart, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) GenerateParts(ctx context.Context, systemPrompt string, parts []*llmv1.PromptPart, opt *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	if len(parts) == 0 {
 		return nil, fmt.Errorf("prompt parts must be non-empty")
 	}
@@ -137,7 +139,8 @@ func (c *Client) GenerateParts(ctx context.Context, systemPrompt string, parts [
 	return c.generateMessages(ctx, systemPrompt, msgs, opt, tools)
 }
 
-func (c *Client) generateMessages(ctx context.Context, systemPrompt string, msgs []anthropic.MessageParam, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) generateMessages(ctx context.Context, systemPrompt string, msgs []anthropic.MessageParam, opt *llmv1.CallOptions, toolSet toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
+	tools := toolSet.ProviderDefinitions()
 	var system []anthropic.TextBlockParam
 	if t := strings.TrimSpace(systemPrompt); t != "" {
 		b := anthropic.TextBlockParam{Text: t}

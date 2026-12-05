@@ -9,6 +9,7 @@ import (
 	"time"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/assistant/session"
 	"github.com/johnewart/pyxis/internal/llm/backend"
@@ -37,7 +38,7 @@ type cancelSilentBackend struct {
 	started chan struct{}
 }
 
-func (b *cancelSilentBackend) ChatStream(ctx context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *cancelSilentBackend) ChatStream(ctx context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	fireCaptureStatefulSessionSink(ctx)
 	if err := emit(&llmv1.ConversationStreamFrame{
 		SchemaVersion: conversationevents.SchemaVersion,
@@ -309,7 +310,7 @@ type finishAfterReleaseBackend struct {
 	returnNilOnCancel bool
 }
 
-func (b *finishAfterReleaseBackend) ChatStream(ctx context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *finishAfterReleaseBackend) ChatStream(ctx context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	fireCaptureStatefulSessionSink(ctx)
 	frames := []*llmv1.ConversationStreamFrame{
 		{SchemaVersion: conversationevents.SchemaVersion, Frame: &llmv1.ConversationStreamFrame_AssistantTurnStarted{

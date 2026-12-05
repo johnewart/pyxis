@@ -10,6 +10,7 @@ import (
 
 	"github.com/aws/smithy-go"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/internal/llm/backend"
 	bedrockllm "github.com/johnewart/pyxis/internal/llm/bedrock"
 	"github.com/johnewart/pyxis/internal/llm/providers"
@@ -106,7 +107,7 @@ type fakeCheckBackend struct {
 	err   error
 }
 
-func (f *fakeCheckBackend) Generate(context.Context, string, string, *llmv1.CallOptions, []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (f *fakeCheckBackend) Generate(context.Context, string, string, *llmv1.CallOptions, toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	f.calls++
 	return &llmv1.AssistantReply{}, f.err
 }

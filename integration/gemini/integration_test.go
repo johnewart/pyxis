@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
+	"github.com/johnewart/pyxis/internal/toolsurface/toolsurfacetest"
 	geminillm "github.com/johnewart/pyxis/internal/llm/gemini"
 )
 
@@ -18,7 +20,7 @@ func TestIntegrationGeminiGenerate(t *testing.T) {
 	c := geminillm.NewIntegrationClient(t)
 	ctx := geminillm.IntegrationChatContext(t)
 
-	reply, err := c.Generate(ctx, "You reply tersely.", "Reply exactly: pong", nil, nil)
+	reply, err := c.Generate(ctx, "You reply tersely.", "Reply exactly: pong", nil, toolsurface.ToolSet{})
 	geminillm.AssertContextActive(t, ctx, "Generate")
 	if err != nil {
 		t.Fatal(err)
@@ -32,7 +34,7 @@ func TestIntegrationGeminiChat(t *testing.T) {
 	c := geminillm.NewIntegrationClient(t)
 	ctx := geminillm.IntegrationChatContext(t)
 
-	reply, err := c.Chat(ctx, []*llmv1.Message{{Role: "user", Content: "Say hello in one word."}}, nil, nil)
+	reply, err := c.Chat(ctx, []*llmv1.Message{{Role: "user", Content: "Say hello in one word."}}, nil, toolsurface.ToolSet{})
 	geminillm.AssertContextActive(t, ctx, "Chat")
 	if err != nil {
 		t.Fatal(err)
@@ -52,7 +54,7 @@ func TestIntegrationGeminiChatMultiTurn(t *testing.T) {
 		{Role: "assistant", Content: "Nice to meet you, Ada."},
 		{Role: "user", Content: "What is my name? Reply with just the name."},
 	}
-	reply, err := c.Chat(ctx, msgs, nil, nil)
+	reply, err := c.Chat(ctx, msgs, nil, toolsurface.ToolSet{})
 	geminillm.AssertContextActive(t, ctx, "Chat multi-turn")
 	if err != nil {
 		t.Fatal(err)
@@ -68,7 +70,7 @@ func TestIntegrationGeminiChatStream(t *testing.T) {
 
 	var text strings.Builder
 	var sawStarted, sawDone bool
-	err := c.ChatStream(ctx, []*llmv1.Message{{Role: "user", Content: "Reply with exactly: stream-ok"}}, nil, nil, func(f *llmv1.ConversationStreamFrame) error {
+	err := c.ChatStream(ctx, []*llmv1.Message{{Role: "user", Content: "Reply with exactly: stream-ok"}}, nil, toolsurface.ToolSet{}, func(f *llmv1.ConversationStreamFrame) error {
 		if err := geminillm.CheckStreamFrameContext(ctx); err != nil {
 			return err
 		}
@@ -102,7 +104,7 @@ func TestIntegrationGeminiChatWithTools(t *testing.T) {
 		Description:          "Echo the message field back as JSON.",
 		ParametersSchemaJson: `{"type":"object","properties":{"message":{"type":"string"}},"required":["message"]}`,
 	}}
-	reply, err := c.Chat(ctx, []*llmv1.Message{{Role: "user", Content: "Call echo with message set to hi."}}, nil, tools)
+	reply, err := c.Chat(ctx, []*llmv1.Message{{Role: "user", Content: "Call echo with message set to hi."}}, nil, toolsurfacetest.Set(t, tools...))
 	geminillm.AssertContextActive(t, ctx, "Chat with tools")
 	if err != nil {
 		t.Fatal(err)
@@ -129,7 +131,7 @@ func TestIntegrationGeminiToolRoundTrip(t *testing.T) {
 		Description:          "Echo the message.",
 		ParametersSchemaJson: `{"type":"object","properties":{"message":{"type":"string"}},"required":["message"]}`,
 	}}
-	first, err := c.Chat(ctx, []*llmv1.Message{{Role: "user", Content: "Call echo once with message=roundtrip."}}, nil, tools)
+	first, err := c.Chat(ctx, []*llmv1.Message{{Role: "user", Content: "Call echo once with message=roundtrip."}}, nil, toolsurfacetest.Set(t, tools...))
 	geminillm.AssertContextActive(t, ctx, "tool round-trip first chat")
 	if err != nil {
 		t.Fatal(err)
@@ -144,7 +146,7 @@ func TestIntegrationGeminiToolRoundTrip(t *testing.T) {
 		{Role: "tool", ToolCallId: tc.GetId(), Content: `{"message":"roundtrip"}`},
 		{Role: "user", Content: "What message did echo return? Reply with only that word."},
 	}
-	second, err := c.Chat(ctx, msgs, nil, nil)
+	second, err := c.Chat(ctx, msgs, nil, toolsurface.ToolSet{})
 	geminillm.AssertContextActive(t, ctx, "tool round-trip second chat")
 	if err != nil {
 		t.Fatalf("second chat: %v", err)
@@ -164,7 +166,7 @@ func TestIntegrationGeminiStreamWithTools(t *testing.T) {
 		ParametersSchemaJson: `{"type":"object","properties":{"message":{"type":"string"}},"required":["message"]}`,
 	}}
 	var sawToolStart bool
-	err := c.ChatStream(ctx, []*llmv1.Message{{Role: "user", Content: "Call echo with message=stream-tool."}}, nil, func() []*llmv1.ToolDefinition { return tools }, func(f *llmv1.ConversationStreamFrame) error {
+	err := c.ChatStream(ctx, []*llmv1.Message{{Role: "user", Content: "Call echo with message=stream-tool."}}, nil, toolsurfacetest.Set(t, tools...), func(f *llmv1.ConversationStreamFrame) error {
 		if err := geminillm.CheckStreamFrameContext(ctx); err != nil {
 			return err
 		}

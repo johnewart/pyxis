@@ -13,6 +13,7 @@ import (
 	"google.golang.org/genai"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 const geminiStreamSSE = "data: {\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"Hel\"}]}}],\"responseId\":\"stream1\"}\n\ndata: {\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{\"text\":\"lo\"}]}}],\"responseId\":\"stream1\",\"usageMetadata\":{\"promptTokenCount\":1,\"candidatesTokenCount\":2}}\n\n"
@@ -37,7 +38,7 @@ func TestClient_ChatStream_textFrames(t *testing.T) {
 	)
 	err := c.ChatStream(context.Background(), []*llmv1.Message{
 		{Role: "user", Content: "Hi"},
-	}, nil, nil, func(f *llmv1.ConversationStreamFrame) error {
+	}, nil, toolsurface.ToolSet{}, func(f *llmv1.ConversationStreamFrame) error {
 		switch {
 		case f.GetAssistantTurnStarted() != nil:
 			sawStarted = true
@@ -85,7 +86,7 @@ func TestClient_ChatStream_toolFrames(t *testing.T) {
 	)
 	err := c.ChatStream(context.Background(), []*llmv1.Message{
 		{Role: "user", Content: "tool"},
-	}, nil, nil, func(f *llmv1.ConversationStreamFrame) error {
+	}, nil, toolsurface.ToolSet{}, func(f *llmv1.ConversationStreamFrame) error {
 		if f.GetToolCallStreamStarted() != nil {
 			sawToolStart = true
 		}

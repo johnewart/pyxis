@@ -10,6 +10,7 @@ import (
 
 	"github.com/anthropics/anthropic-sdk-go"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 func partsOpt(mode llmv1.CacheOptions_PromptCacheMode) *llmv1.CallOptions {
@@ -123,7 +124,7 @@ func TestGenerateParts_SystemMarkerPlusUserMarkersWithinLimit(t *testing.T) {
 		parts = append(parts, &llmv1.PromptPart{Text: string(rune('a' + i)), CacheBreakpoint: true})
 	}
 	opt := partsOpt(llmv1.CacheOptions_PROMPT_CACHE_MODE_SHORT_TTL)
-	if _, err := c.GenerateParts(context.Background(), "system text", parts, opt, nil); err != nil {
+	if _, err := c.GenerateParts(context.Background(), "system text", parts, opt, toolsurface.ToolSet{}); err != nil {
 		t.Fatal(err)
 	}
 	var req struct {

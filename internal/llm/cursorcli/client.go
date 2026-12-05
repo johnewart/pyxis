@@ -27,6 +27,7 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/common/suffixwire"
 	"github.com/johnewart/pyxis/internal/llm/common/toolcapture"
 	"github.com/johnewart/pyxis/internal/llm/llmerr"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
 	"github.com/johnewart/pyxis/systemprompt"
 	"google.golang.org/protobuf/proto"
@@ -321,7 +322,7 @@ func parseJSONResult(stdout []byte, sessionSink func(string)) (*llmv1.AssistantR
 }
 
 // Chat runs a single non-streaming CLI invocation.
-func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, _ []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, _ toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	prompt, err := messagesToPrompt(messages)
 	if err != nil {
 		return nil, err
@@ -380,7 +381,7 @@ func (c *Client) registerAgentPID(ctx context.Context, cmd *exec.Cmd) {
 }
 
 // Generate maps system + user into one prompt and runs the CLI.
-func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, _ []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, _ toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	if strings.TrimSpace(prompt) == "" {
 		return nil, fmt.Errorf("cursor-cli: prompt must be non-empty")
 	}
@@ -389,7 +390,7 @@ func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt 
 		msgs = append(msgs, &llmv1.Message{Role: "system", Content: t})
 	}
 	msgs = append(msgs, &llmv1.Message{Role: "user", Content: prompt})
-	return c.Chat(ctx, msgs, opt, nil)
+	return c.Chat(ctx, msgs, opt, toolsurface.ToolSet{})
 }
 
 func thinkingDeltaFromMap(obj map[string]any) string {
@@ -475,7 +476,7 @@ func parseCursorToolCallEnvelope(toolCall any) (toolName string, payload map[str
 }
 
 // ChatStream consumes stream-json output (cursor-cli-agent.ts onStreamEvent shapes).
-func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, _ func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, _ toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	if emit == nil {
 		return fmt.Errorf("cursor-cli: emit callback is required")
 	}

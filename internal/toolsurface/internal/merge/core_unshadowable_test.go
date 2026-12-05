@@ -1,10 +1,10 @@
-package toolmerge
+package merge
 
 import (
 	"testing"
 
-	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/coretools"
+	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 )
 
 func inlineBuiltinDef(name string) *llmv1.ToolDefinition {
@@ -39,9 +39,7 @@ func defByName(t *testing.T, defs []*llmv1.ToolDefinition, name string) *llmv1.T
 }
 
 // An agent must not be able to replace llmd's own core tool with its own
-// definition: llmd's frame emission, ask-card persistence and forced turn end
-// all hang off the inline builtin, and a webhook impostor would silently
-// disable them.
+// definition.
 func TestMergeDefinitions_AgentCannotShadowCoreTools(t *testing.T) {
 	for _, name := range coretools.Names() {
 		t.Run(name, func(t *testing.T) {
@@ -64,9 +62,7 @@ func TestMergeDefinitions_AgentCannotShadowCoreTools(t *testing.T) {
 	}
 }
 
-// Core tools are session bookkeeping, not workspace mutation, so a read-only
-// agent keeps them — several are classified MUTATION and would otherwise be
-// stripped.
+// Core tools are session bookkeeping, not workspace mutation.
 func TestIsMutationTool_CoreToolsAreNeverWorkspaceMutations(t *testing.T) {
 	for _, name := range coretools.Names() {
 		def := &llmv1.ToolDefinition{
@@ -79,9 +75,7 @@ func TestIsMutationTool_CoreToolsAreNeverWorkspaceMutations(t *testing.T) {
 	}
 }
 
-// Advertisement and dispatch-time enforcement must agree: both go through
-// IsMutationTool, so a core tool offered to a read-only agent is also callable
-// by it.
+// Advertisement and dispatch-time enforcement must agree.
 func TestFilterForReadOnly_KeepsEveryCoreTool(t *testing.T) {
 	defs := []*llmv1.ToolDefinition{{
 		Name:           "write_file",
@@ -109,8 +103,7 @@ func TestFilterForReadOnly_KeepsEveryCoreTool(t *testing.T) {
 	}
 }
 
-// Non-core tools keep the original override semantics: a host/agent refining a
-// product tool (read_code, traverse_graph, ...) is legitimate and unchanged.
+// Non-core tools keep the original override semantics.
 func TestMergeDefinitions_AgentStillOverridesNonCoreTools(t *testing.T) {
 	merged := MergeDefinitions(
 		[]*llmv1.ToolDefinition{inlineBuiltinDef("read_code")},
@@ -123,9 +116,7 @@ func TestMergeDefinitions_AgentStillOverridesNonCoreTools(t *testing.T) {
 	}
 }
 
-// Protection is conditional on llmd having actually registered the tool. If
-// core registration were missing, dropping the agent's copy too would leave
-// the tool advertised by nobody — strictly worse than an impostor.
+// Protection is conditional on llmd having actually registered the tool.
 func TestMergeDefinitions_AgentCoreToolSurvivesWhenServerHasNone(t *testing.T) {
 	merged := MergeDefinitions(nil, []*llmv1.ToolDefinition{webhookDef(coretools.SetStatus)})
 
@@ -147,8 +138,7 @@ func TestMergeDefinitions_SimilarlyNamedToolIsNotProtected(t *testing.T) {
 	}
 }
 
-// The server's core definitions survive alongside an agent's own unrelated
-// tools — protection must not drop the rest of the agent's set.
+// Protection must not drop the rest of the agent's set.
 func TestMergeDefinitions_KeepsAgentToolsAlongsideProtectedCore(t *testing.T) {
 	server := make([]*llmv1.ToolDefinition, 0, coretools.Count())
 	for _, n := range coretools.Names() {

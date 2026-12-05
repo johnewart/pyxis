@@ -347,7 +347,7 @@ func (s *LlmServer) runQueuedEntry(ctx context.Context, sc serverutil.Scope, sid
 // firstClientOwnedTool returns the name of a delegate_to_client tool the model
 // would see on sid, or "" when there is none.
 func (s *LlmServer) firstClientOwnedTool(ctx context.Context, sid string) string {
-	for _, td := range s.mergedToolDefinitions(ctx, sid) {
+	for _, td := range s.toolSurface().Metadata(ctx, s.surfaceRef(ctx, sid)) {
 		if td.GetDelegateToClient() != nil {
 			return td.GetName()
 		}

@@ -12,6 +12,7 @@ import (
 
 	claudecode "github.com/johnewart/pyxis/internal/llm/claudecode"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -110,7 +111,7 @@ func TestIntegrationV2ClientChat(t *testing.T) {
 	msgs := []*llmv1.Message{
 		{Role: "user", Content: "Reply with exactly: pong"},
 	}
-	reply, err := cli.client.Chat(ctx, msgs, cli.opt, nil)
+	reply, err := cli.client.Chat(ctx, msgs, cli.opt, toolsurface.ToolSet{})
 	if err != nil {
 		t.Fatalf("Chat: %v", err)
 	}
@@ -136,7 +137,7 @@ func TestIntegrationV2ClientChatStream(t *testing.T) {
 		sawStarted bool
 		sawDone    bool
 	)
-	err := cli.client.ChatStream(ctx, msgs, cli.opt, nil, func(f *llmv1.ConversationStreamFrame) error {
+	err := cli.client.ChatStream(ctx, msgs, cli.opt, toolsurface.ToolSet{}, func(f *llmv1.ConversationStreamFrame) error {
 		if f.GetAssistantTurnStarted() != nil {
 			sawStarted = true
 		} else if d := f.GetAssistantTextDelta(); d != nil {
@@ -214,7 +215,7 @@ func chatUntilMCPWrite(
 	toolName, targetFile, wantContent, prompt string,
 ) (*llmv1.AssistantReply, error) {
 	msgs := []*llmv1.Message{{Role: "user", Content: prompt}}
-	reply, err := cli.client.Chat(ctx, msgs, cli.opt, nil)
+	reply, err := cli.client.Chat(ctx, msgs, cli.opt, toolsurface.ToolSet{})
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +232,7 @@ func chatUntilMCPWrite(
 		"No XML, no prose simulation.",
 	}, " ")
 	resumeCtx := claudecode.WithResumeSessionID(ctx, sessionID)
-	return cli.client.Chat(resumeCtx, []*llmv1.Message{{Role: "user", Content: followUp}}, cli.opt, nil)
+	return cli.client.Chat(resumeCtx, []*llmv1.Message{{Role: "user", Content: followUp}}, cli.opt, toolsurface.ToolSet{})
 }
 
 // TestIntegrationBuildTagActive confirms this package only compiles with -tags=integration.

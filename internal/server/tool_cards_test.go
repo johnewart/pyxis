@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	conversationevents "github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/assistant/session"
 	"github.com/johnewart/pyxis/internal/llm/providerkind"
@@ -33,7 +34,7 @@ type cardsBackend struct {
 	secondRound []*llmv1.Message
 }
 
-func (b *cardsBackend) ChatStream(_ context.Context, msgs []*llmv1.Message, _ *llmv1.CallOptions, _ func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *cardsBackend) ChatStream(_ context.Context, msgs []*llmv1.Message, _ *llmv1.CallOptions, _ toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	b.rounds++
 	const turnID = "turn_cards"
 	reply := &llmv1.AssistantReply{Id: "asst_done", Content: "Here is your budget.", FinishReason: "end_turn"}

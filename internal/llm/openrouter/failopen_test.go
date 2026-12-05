@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 // syncBuffer is a goroutine-safe buffer for capturing log output.
@@ -76,7 +77,7 @@ func TestGenerateFailsOpenAndLogsProbeFailure(t *testing.T) {
 			defer srv.Close()
 
 			c := New("k", srv.URL, "m", 0, nil)
-			reply, err := c.Generate(context.Background(), "", "hello", &llmv1.CallOptions{}, nil)
+			reply, err := c.Generate(context.Background(), "", "hello", &llmv1.CallOptions{}, toolsurface.ToolSet{})
 			if err != nil {
 				t.Fatalf("Generate must succeed when probe fails: %v", err)
 			}

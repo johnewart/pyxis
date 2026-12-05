@@ -15,6 +15,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sts"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/llm/common"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 const defaultMaxTokens int64 = 8192
@@ -198,7 +199,8 @@ func (c *Client) buildConverseInput(messages []*llmv1.Message, opt *llmv1.CallOp
 }
 
 // Chat runs Converse (non-streaming).
-func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, toolSet toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
+	tools := toolSet.ProviderDefinitions()
 	in, err := c.buildConverseInput(messages, opt, tools)
 	if err != nil {
 		return nil, err
@@ -223,7 +225,7 @@ func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1
 }
 
 // Generate maps system + user to Converse messages.
-func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	if strings.TrimSpace(prompt) == "" {
 		return nil, fmt.Errorf("bedrock: prompt must be non-empty")
 	}

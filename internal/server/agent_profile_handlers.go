@@ -12,6 +12,7 @@ import (
 	"github.com/johnewart/pyxis/llmdlog"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 	"gorm.io/gorm"
 )
 
@@ -356,6 +357,30 @@ func (s *LlmServer) CreateSessionFromAgentProfile(ctx context.Context, req *llmv
 		llmdlog.Stdout(agentProfileLogModule, llmdlog.LevelWarn,
 			"create session from profile: materialize failed: profile=%q session=%q err=%v", profile.ID, sid, err)
 		return nil, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if strings.TrimSpace(ensureReq.GetLlmProviderId()) == "" || strings.TrimSpace(ensureReq.GetDefaultModel()) == "" {
+		// Same resolution chat uses when a session has no provider: the
+		// registry default, and that entry's default model.
+		pid := strings.TrimSpace(ensureReq.GetLlmProviderId())
+		if pid == "" && s.Providers != nil {
+			pid = strings.TrimSpace(s.Providers.DefaultID())
+		}
+		if pid == "" {
+			llmdlog.Stdout(agentProfileLogModule, llmdlog.LevelWarn,
+				"create session from profile: no LLM provider: profile=%q session=%q", profile.ID, sid)
+			return nil, status.Errorf(codes.FailedPrecondition,
+				"agent profile %q has no LLM provider; set one in its settings", profile.ID)
+		}
+		if strings.TrimSpace(ensureReq.GetLlmProviderId()) == "" {
+			ensureReq.LlmProviderId = proto.String(pid)
+		}
+		if strings.TrimSpace(ensureReq.GetDefaultModel()) == "" && s.Providers != nil {
+			if e, ok := s.Providers.Get(ctx, s.scopeOrZero(ctx), pid); ok && e != nil {
+				if dm := strings.TrimSpace(e.DefaultModel); dm != "" {
+					ensureReq.DefaultModel = proto.String(dm)
+				}
+			}
+		}
 	}
 	if tc := req.GetToolContext(); len(tc) > 0 {
 		ensureReq.ToolContext = make(map[string]string, len(tc))

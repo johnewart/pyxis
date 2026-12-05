@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/internal/llm/backend"
 	"github.com/johnewart/pyxis/internal/serverutil"
 	"github.com/johnewart/pyxis/internal/store"
@@ -23,7 +24,7 @@ type countingBackend struct {
 	calls atomic.Int32
 }
 
-func (b *countingBackend) Chat(context.Context, []*llmv1.Message, *llmv1.CallOptions, []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (b *countingBackend) Chat(context.Context, []*llmv1.Message, *llmv1.CallOptions, toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	b.calls.Add(1)
 	return &llmv1.AssistantReply{Content: "pong"}, nil
 }

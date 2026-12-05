@@ -70,9 +70,10 @@ func TestAgentRunnerProfileErrors(t *testing.T) {
 
 	sess := &recordProfileSessions{profErr: status.Error(codes.NotFound, "no profile")}
 	a := &AgentRunner{LLM: &scopeProbeLLM{}, Sessions: sess}
-	res, err := a.RunStep(context.Background(), req)
-	if err != nil || len(res.Reasons) != 1 || !strings.Contains(res.Reasons[0], `"reviewer"`) {
-		t.Fatalf("res = %+v err = %v", res, err)
+	_, err := a.RunStep(context.Background(), req)
+	var ce *ConfigError
+	if !errors.As(err, &ce) || !strings.Contains(err.Error(), `"reviewer"`) {
+		t.Fatalf("err = %v", err)
 	}
 	if len(sess.reqs) != 0 {
 		t.Fatalf("ensure calls = %d", len(sess.reqs))
@@ -92,9 +93,10 @@ func TestAgentRunnerUnknownProfileFails(t *testing.T) {
 	sc := serverutil.Scope{TenantID: "t1", ScopeID: "s1"}
 	sess := &recordProfileSessions{profErr: status.Error(codes.NotFound, "no profile")}
 	a := &AgentRunner{LLM: &scopeProbeLLM{}, Sessions: sess}
-	res, err := a.RunStep(context.Background(), StepRequest{RunID: "r1", Scope: sc, StepName: "x", Attempt: 1, AgentProfile: "ghost", Prompt: "hi"})
-	if err != nil || len(res.Reasons) != 1 || !strings.Contains(res.Reasons[0], `"ghost"`) {
-		t.Fatalf("res = %+v err = %v", res, err)
+	_, err := a.RunStep(context.Background(), StepRequest{RunID: "r1", Scope: sc, StepName: "x", Attempt: 1, AgentProfile: "ghost", Prompt: "hi"})
+	var ce *ConfigError
+	if !errors.As(err, &ce) || !strings.Contains(err.Error(), `"ghost"`) {
+		t.Fatalf("err = %v", err)
 	}
 	if len(sess.reqs) != 0 {
 		t.Fatalf("ensure calls = %d", len(sess.reqs))

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	conversationevents "github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/assistant/session"
 	"github.com/johnewart/pyxis/internal/llm/providerkind"
@@ -28,7 +29,7 @@ type recordingTextBackend struct {
 	prompts [][]*llmv1.Message
 }
 
-func (b *recordingTextBackend) ChatStream(_ context.Context, msgs []*llmv1.Message, _ *llmv1.CallOptions, _ func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *recordingTextBackend) ChatStream(_ context.Context, msgs []*llmv1.Message, _ *llmv1.CallOptions, _ toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	b.prompts = append(b.prompts, msgs)
 	const turnID = "turn_rec"
 	reply := &llmv1.AssistantReply{Id: "asst_rec_" + string(rune('a'+len(b.prompts))), Content: "ok", FinishReason: "end_turn"}

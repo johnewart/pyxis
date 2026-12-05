@@ -90,7 +90,8 @@ func messageSchema(md protoreflect.MessageDescriptor, stack map[protoreflect.Ful
 			return nil, err
 		}
 		props[fd.JSONName()] = s
-		if !fd.HasPresence() && !fd.IsList() && !fd.IsMap() {
+		// recovered_from_text is set by the server, never written by a model.
+		if !fd.HasPresence() && !fd.IsList() && !fd.IsMap() && fd.FullName() != "llm.v1.TurnResult.recovered_from_text" {
 			required = append(required, fd.JSONName())
 		}
 	}

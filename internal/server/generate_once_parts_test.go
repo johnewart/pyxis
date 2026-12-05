@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -16,7 +17,7 @@ type generateCaptureBackend struct {
 	called int
 }
 
-func (b *generateCaptureBackend) Generate(_ context.Context, _ string, prompt string, _ *llmv1.CallOptions, _ []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (b *generateCaptureBackend) Generate(_ context.Context, _ string, prompt string, _ *llmv1.CallOptions, _ toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	b.called++
 	b.prompt = prompt
 	return &llmv1.AssistantReply{Content: "generated"}, nil

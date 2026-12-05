@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	conversationevents "github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/store"
 	"google.golang.org/grpc/codes"
@@ -32,8 +33,8 @@ type alwaysToolsBackend struct {
 	rounds   []roundRecord
 }
 
-func (b *alwaysToolsBackend) ChatStream(_ context.Context, msgs []*llmv1.Message, _ *llmv1.CallOptions, tools func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
-	rec := roundRecord{toolCount: len(tools())}
+func (b *alwaysToolsBackend) ChatStream(_ context.Context, msgs []*llmv1.Message, _ *llmv1.CallOptions, tools toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
+	rec := roundRecord{toolCount: len(tools.ProviderDefinitions())}
 	for _, m := range msgs {
 		if strings.Contains(m.GetContent(), testWrapUpInstruction) {
 			rec.hasInstr = true

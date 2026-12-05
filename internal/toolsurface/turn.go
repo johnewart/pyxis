@@ -1,0 +1,205 @@
+package toolsurface
+
+import (
+	"context"
+	"strings"
+	"sync"
+
+	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface/internal/merge"
+)
+
+// TurnOptions are the per-turn inputs to tool assembly.
+type TurnOptions struct {
+	// ResultSpec, when set, registers the turn-scoped submit_result tool and
+	// its validating handler on the Turn.
+	ResultSpec *llmv1.ResultSpec
+	// ReadOnly drops workspace-mutating tools.
+	ReadOnly bool
+	// DisableTools offers (and accepts) no tools on any round.
+	DisableTools bool
+	// FinalRound makes every round of this turn a tool-less wrap-up round.
+	// A single wrap-up round of a longer turn is marked with RoundInfo.Final.
+	FinalRound bool
+	// FilterTools is the policy hook applied to each provider round's tools
+	// (after read-only, before the turn-scoped tools are added). It must
+	// return a subset; names not in the input are ignored.
+	FilterTools func(ctx context.Context, round RoundInfo, tools []*llmv1.ToolDefinition) []*llmv1.ToolDefinition
+	// OnCorrection is called for each rejected submit_result submission.
+	OnCorrection func()
+}
+
+// RoundInfo describes one provider round of a turn.
+type RoundInfo struct {
+	Index int
+	// Final marks the tool-less wrap-up round.
+	Final bool
+}
+
+// Turn is one chat turn's tool state. Turn-scoped tools exist only here.
+type Turn struct {
+	s       *Surface
+	session SessionRef
+	opts    TurnOptions
+
+	mu      sync.Mutex
+	rs      *resultSubmission
+	final   bool
+	offered *ToolSet // set offered by the latest ForRound; nil before the first
+}
+
+// BeginTurn starts a turn for session and makes it the session's active turn,
+// so List and Call (including MCP) see its state. Call End when the turn
+// finishes. An invalid ResultSpec is an InvalidArgument error.
+func (s *Surface) BeginTurn(session SessionRef, opts TurnOptions) (*Turn, error) {
+	t := &Turn{s: s, session: session, opts: opts, final: opts.FinalRound}
+	if opts.ResultSpec != nil {
+		rs, err := newResultSubmission(opts.ResultSpec)
+		if err != nil {
+			return nil, err
+		}
+		t.rs = rs
+	}
+	s.mu.Lock()
+	s.turns[keyOf(session)] = t
+	s.mu.Unlock()
+	return t, nil
+}
+
+// End deregisters the turn. Safe to call more than once.
+func (t *Turn) End() {
+	id := keyOf(t.session)
+	t.s.mu.Lock()
+	defer t.s.mu.Unlock()
+	if t.s.turns[id] == t {
+		delete(t.s.turns, id)
+	}
+}
+
+// ForRound returns the tools offered to the provider for one round: the
+// effective set, read-only filtered, policy filtered, plus the turn-scoped
+// tools. A wrap-up round or a disabled-tools turn gets an empty set.
+func (t *Turn) ForRound(ctx context.Context, info RoundInfo) ToolSet {
+	t.mu.Lock()
+	t.final = t.opts.FinalRound || info.Final
+	t.mu.Unlock()
+	set := t.render(ctx, true, t.opts.ReadOnly, info)
+	t.mu.Lock()
+	t.offered = &set
+	t.mu.Unlock()
+	return set
+}
+
+// render assembles the turn's set. applyPolicy runs the FilterTools hook.
+func (t *Turn) render(ctx context.Context, applyPolicy, readOnly bool, rounds ...RoundInfo) ToolSet {
+	t.mu.Lock()
+	final := t.final
+	t.mu.Unlock()
+	if t.opts.DisableTools || final {
+		return ToolSet{}
+	}
+	defs := t.s.effective(ctx, t.session)
+	if readOnly || t.opts.ReadOnly {
+		defs = merge.FilterForReadOnly(defs)
+	}
+	if applyPolicy && t.opts.FilterTools != nil {
+		var info RoundInfo
+		if len(rounds) > 0 {
+			info = rounds[0]
+		}
+		defs = keepNamed(defs, t.opts.FilterTools(ctx, info, stripForProvider(defs)))
+	}
+	defs = merge.RedactSecretsForList(defs)
+	if t.rs != nil {
+		defs = append(defs, t.rs.def)
+	}
+	return newToolSet(defs)
+}
+
+// callable is the set Call accepts: what the latest round offered, or, before
+// any round, what the listing shows.
+func (t *Turn) callable(ctx context.Context) ToolSet {
+	t.mu.Lock()
+	offered := t.offered
+	t.mu.Unlock()
+	if offered != nil {
+		return *offered
+	}
+	return t.render(ctx, false, t.opts.ReadOnly)
+}
+
+// ResultAlreadyRecordedMessage answers a submit_result that arrives after the
+// turn's result was decided (accepted, or the correction limit exceeded).
+const ResultAlreadyRecordedMessage = "The result for this turn is already recorded; this submission was ignored."
+
+// submit runs the turn-scoped submit_result handler. Once the result is
+// decided, later submissions leave it unchanged.
+func (t *Turn) submit(args string) CallResult {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.rs.accepted || t.rs.invalid {
+		return CallResult{Content: ResultAlreadyRecordedMessage, TurnDone: true}
+	}
+	content := t.rs.submit(args, t.opts.OnCorrection)
+	return CallResult{Content: content, TurnDone: t.rs.accepted || t.rs.invalid}
+}
+
+// Done reports whether submit_result ended the turn (accepted, or the
+// correction limit was exceeded).
+func (t *Turn) Done() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.rs != nil && (t.rs.accepted || t.rs.invalid)
+}
+
+// RecoverFromText tries the final assistant text as the turn's result. It
+// reports whether the text was a valid result. False for a turn without a
+// ResultSpec or one already decided.
+func (t *Turn) RecoverFromText(text string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.rs == nil || t.rs.accepted || t.rs.invalid {
+		return false
+	}
+	return t.rs.recoverFromText(text)
+}
+
+// TakeNudge returns the one follow-up message that tells the model to call
+// submit_result, and true, the first time it is due. It returns "", false
+// after that, for a turn without a ResultSpec, or one already decided.
+func (t *Turn) TakeNudge() (string, bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.rs == nil || t.rs.accepted || t.rs.invalid || t.rs.nudged {
+		return "", false
+	}
+	t.rs.nudged = true
+	return ResultNudgeMessage, true
+}
+
+// Result builds the turn's TurnResult and its metrics outcome label. It
+// returns nil, "" for a turn started without a ResultSpec.
+func (t *Turn) Result(canceled bool) (*llmv1.TurnResult, string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.rs == nil {
+		return nil, ""
+	}
+	return t.rs.turnResult(canceled)
+}
+
+// keepNamed returns the entries of defs whose names appear in allowed.
+func keepNamed(defs, allowed []*llmv1.ToolDefinition) []*llmv1.ToolDefinition {
+	keep := make(map[string]struct{}, len(allowed))
+	for _, a := range allowed {
+		keep[strings.TrimSpace(a.GetName())] = struct{}{}
+	}
+	out := make([]*llmv1.ToolDefinition, 0, len(defs))
+	for _, d := range defs {
+		if _, ok := keep[strings.TrimSpace(d.GetName())]; ok {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+

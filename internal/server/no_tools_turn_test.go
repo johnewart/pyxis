@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	conversationevents "github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/toolexec"
 )
@@ -22,9 +23,9 @@ type noToolsProbeBackend struct {
 	disabledInRound []bool
 }
 
-func (b *noToolsProbeBackend) ChatStream(_ context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, tools func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *noToolsProbeBackend) ChatStream(_ context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, tools toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	b.rounds++
-	b.offered = append(b.offered, len(tools()))
+	b.offered = append(b.offered, len(tools.ProviderDefinitions()))
 	b.disabledInRound = append(b.disabledInRound, b.srv.ToolsDisabledForTurn(testScope, drainSessionID))
 	reply := &llmv1.AssistantReply{Id: "asst_text", Content: "ok", FinishReason: "end_turn"}
 	if b.rounds == 1 {

@@ -24,6 +24,7 @@ import (
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/llm/backend"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
 )
 
@@ -52,14 +53,14 @@ type recorder struct {
 	meta  Meta
 }
 
-func (r *recorder) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (r *recorder) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	r.request("chat_request", "Chat", messages, opt, tools)
 	reply, err := r.inner.Chat(ctx, messages, opt, tools)
 	r.reply("Chat", reply, err)
 	return reply, err
 }
 
-func (r *recorder) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (r *recorder) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	// Generate's two strings are the same conversation in a flattened shape;
 	// record them as the messages they stand for so one reader handles both.
 	r.request("chat_request", "Generate", []*llmv1.Message{
@@ -71,7 +72,7 @@ func (r *recorder) Generate(ctx context.Context, systemPrompt, prompt string, op
 	return reply, err
 }
 
-func (r *recorder) GenerateParts(ctx context.Context, systemPrompt string, parts []*llmv1.PromptPart, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (r *recorder) GenerateParts(ctx context.Context, systemPrompt string, parts []*llmv1.PromptPart, opt *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	r.request("chat_request", "Generate", []*llmv1.Message{
 		{Role: "system", Content: systemPrompt},
 		{Role: "user", Content: backend.JoinPromptParts(parts)},
@@ -81,15 +82,8 @@ func (r *recorder) GenerateParts(ctx context.Context, systemPrompt string, parts
 	return reply, err
 }
 
-func (r *recorder) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
-	// tools is resolved at send-time by the provider; resolve it here too so
-	// the record shows the surface the provider actually saw, not a snapshot
-	// taken earlier.
-	var defs []*llmv1.ToolDefinition
-	if tools != nil {
-		defs = tools()
-	}
-	r.request("chat_request", "ChatStream", messages, opt, defs)
+func (r *recorder) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
+	r.request("chat_request", "ChatStream", messages, opt, tools)
 
 	wrapped := func(f *llmv1.ConversationStreamFrame) error {
 		// stream_complete carries the final assembled AssistantReply, so the
@@ -108,7 +102,8 @@ func (r *recorder) ChatStream(ctx context.Context, messages []*llmv1.Message, op
 }
 
 // request records one outbound payload.
-func (r *recorder) request(event, call string, messages []*llmv1.Message, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) {
+func (r *recorder) request(event, call string, messages []*llmv1.Message, opt *llmv1.CallOptions, toolSet toolsurface.ToolSet) {
+	tools := toolSet.ProviderDefinitions()
 	fields := r.base()
 	fields["call"] = call
 	fields["model"] = opt.GetModel()

@@ -14,6 +14,7 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/common/assistanttext"
 	"github.com/johnewart/pyxis/internal/llm/common/memctx"
 	"github.com/johnewart/pyxis/internal/llm/common/suffixwire"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
 	"google.golang.org/protobuf/proto"
 )
@@ -50,14 +51,11 @@ func normalizeStreamedToolArgumentsJSON(toolName, raw string) string {
 }
 
 // ChatStream runs ConverseStream and maps events to ConversationStreamFrame.
-func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, toolsFn func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, toolSet toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	if emit == nil {
 		return fmt.Errorf("bedrock: emit callback is required")
 	}
-	var tools []*llmv1.ToolDefinition
-	if toolsFn != nil {
-		tools = toolsFn()
-	}
+	tools := toolSet.ProviderDefinitions()
 	in, err := c.buildConverseInput(messages, opt, tools)
 	if err != nil {
 		return err

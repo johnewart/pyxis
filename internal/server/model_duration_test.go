@@ -6,6 +6,7 @@ import (
 	"time"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	conversationevents "github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/store"
 )
@@ -19,7 +20,7 @@ type timedBackend struct {
 	finished *llmv1.EvAssistantTurnFinished
 }
 
-func (b *timedBackend) ChatStream(_ context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *timedBackend) ChatStream(_ context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	b.finished = &llmv1.EvAssistantTurnFinished{
 		TurnId:             "turn_timed",
 		AssistantMessageId: strPtr("asst_timed"),

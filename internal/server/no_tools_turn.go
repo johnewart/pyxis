@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/johnewart/pyxis/internal/serverutil"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 // noToolsTurns tracks sessions whose CURRENT turn runs with
@@ -66,6 +67,11 @@ func (s *LlmServer) BeginNoToolsTurn(sc serverutil.Scope, sessionID string) func
 func (s *LlmServer) ToolsDisabledForTurn(sc serverutil.Scope, sessionID string) bool {
 	if s == nil {
 		return false
+	}
+	// A ChatStream turn started with disable_tools is a Turn on the surface;
+	// the registry below only holds turns hosts mark with BeginNoToolsTurn.
+	if s.toolSurface().ToolsDisabled(toolsurface.SessionRef{ID: sessionID, TenantID: sc.TenantID}) {
+		return true
 	}
 	reg := s.noToolsRegistry()
 	reg.mu.Lock()

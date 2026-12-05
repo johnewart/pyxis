@@ -8,6 +8,7 @@ import (
 	"time"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/sashabaranov/go-openai"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -32,7 +33,7 @@ type failingStreamBackend struct {
 	streamErr error
 }
 
-func (b *failingStreamBackend) ChatStream(context.Context, []*llmv1.Message, *llmv1.CallOptions, func() []*llmv1.ToolDefinition, func(*llmv1.ConversationStreamFrame) error) error {
+func (b *failingStreamBackend) ChatStream(context.Context, []*llmv1.Message, *llmv1.CallOptions, toolsurface.ToolSet, func(*llmv1.ConversationStreamFrame) error) error {
 	return b.streamErr
 }
 
