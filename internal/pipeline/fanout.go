@@ -34,6 +34,9 @@ type FanOut struct {
 	ListField   string `json:"list_field,omitempty"`
 	MaxParallel int    `json:"max_parallel,omitempty"`
 	Child       *Step  `json:"child"`
+	// ProfileField names a string field in each list item that overrides
+	// the child's agent profile.
+	ProfileField string `json:"profile_field,omitempty"`
 }
 
 // ProgressFrame is fan-out progress: Completed of Total children finished.
@@ -264,6 +267,30 @@ loop:
 			crow.CurrentStep = ChildStepIndex(row.CurrentStep, i)
 			cs := child
 			cs.Name = fmt.Sprintf("%s[%d]", step.Name, i)
+			if fo.ProfileField != "" {
+				var obj map[string]json.RawMessage
+				var p string
+				bad := ""
+				if err := json.Unmarshal(items[i], &obj); err != nil {
+					bad = fmt.Sprintf("fan_out item %d is not a JSON object, cannot read profile_field %q", i, fo.ProfileField)
+				} else if raw, ok := obj[fo.ProfileField]; ok {
+					if err := json.Unmarshal(raw, &p); err != nil {
+						bad = fmt.Sprintf("profile_field %q of item %d is not a string", fo.ProfileField, i)
+					}
+				}
+				if bad != "" {
+					e.metrics.FanOutChildFinished("failed")
+					mu.Lock()
+					results[i] = FanOutItem{Index: i, Status: "failed", Reasons: []string{bad}}
+					completed++
+					progress()
+					mu.Unlock()
+					return
+				}
+				if p != "" {
+					cs.AgentProfile = p
+				}
+			}
 			out, reasons, canceled, cerr := e.runStep(ctx, ar, sc, &crow, cs, string(items[i]))
 			item := FanOutItem{Index: i, Status: "succeeded", Output: rawOrString(out)}
 			outcome := "succeeded"

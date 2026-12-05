@@ -26,7 +26,7 @@ func fillStepProto(ps *pipelinev1.PipelineStep, st *pipeline.Step) {
 	case pipeline.StepKindFanOut:
 		ps.Kind = pipelinev1.StepKind_STEP_KIND_FAN_OUT
 		if st.FanOut != nil {
-			fo := &pipelinev1.FanOutConfig{SourceStep: st.FanOut.SourceStep, ListField: st.FanOut.ListField, MaxParallel: int32(st.FanOut.MaxParallel)}
+			fo := &pipelinev1.FanOutConfig{SourceStep: st.FanOut.SourceStep, ListField: st.FanOut.ListField, MaxParallel: int32(st.FanOut.MaxParallel), ProfileField: st.FanOut.ProfileField}
 			if c := st.FanOut.Child; c != nil {
 				fo.Child = &pipelinev1.PipelineStep{
 					Name: c.Name, Prompt: c.Prompt, AgentProfile: c.AgentProfile, Story: c.Story,
@@ -75,7 +75,7 @@ func applyStepKind(ps *pipeline.Step, st *pipelinev1.PipelineStep, depth int) er
 			return err
 		}
 		ps.Kind = pipeline.StepKindFanOut
-		ps.FanOut = &pipeline.FanOut{SourceStep: fo.GetSourceStep(), ListField: fo.GetListField(), MaxParallel: int(fo.GetMaxParallel()), Child: &child}
+		ps.FanOut = &pipeline.FanOut{SourceStep: fo.GetSourceStep(), ListField: fo.GetListField(), MaxParallel: int(fo.GetMaxParallel()), ProfileField: fo.GetProfileField(), Child: &child}
 	}
 	return nil
 }

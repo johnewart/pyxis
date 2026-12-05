@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -181,5 +182,82 @@ loop:
 	}
 	if last := frames[len(frames)-1]; last.Completed != 3 {
 		t.Fatalf("last frame = %+v, want 3 of 3", last)
+	}
+}
+
+func TestFanOutProfileField(t *testing.T) {
+	var mu sync.Mutex
+	got := map[string]string{}
+	fr := &fakeRunner{fn: func(_ context.Context, req StepRequest) (StepResult, error) {
+		mu.Lock()
+		got[req.StepName] = req.AgentProfile
+		mu.Unlock()
+		return StepResult{OutputJSON: `{}`}, nil
+	}}
+	def := Definition{Steps: []Step{{
+		Name: "fan", Kind: StepKindFanOut,
+		FanOut: &FanOut{ListField: "items", ProfileField: "profile", Child: &Step{Name: "child", Prompt: "do", AgentProfile: "default", RetryLimit: 1}},
+	}}}
+	input := `{"items":[{"profile":"a"},{"profile":""},{"x":1},{"profile":"b"}]}`
+	_, _, row := runFanOutTest(t, fr, Options{}, def, input)
+	if row.Status != store.PipelineRunSucceeded {
+		t.Fatalf("run = %s %s", row.Status, row.FailureReason)
+	}
+	want := map[string]string{"fan[0]": "a", "fan[1]": "default", "fan[2]": "default", "fan[3]": "b"}
+	for k, v := range want {
+		if got[k] != v {
+			t.Fatalf("profile for %s = %q, want %q (all %v)", k, got[k], v, got)
+		}
+	}
+}
+
+func TestFanOutBadProfileFieldFailsItem(t *testing.T) {
+	fr := &fakeRunner{fn: func(_ context.Context, req StepRequest) (StepResult, error) {
+		return StepResult{OutputJSON: `{}`}, nil
+	}}
+	def := Definition{Steps: []Step{{
+		Name: "fan", Kind: StepKindFanOut,
+		FanOut: &FanOut{ListField: "items", ProfileField: "profile", Child: &Step{Name: "child", Prompt: "do", RetryLimit: 1}},
+	}}}
+	input := `{"items":[{"profile":"a"},{"profile":5},7]}`
+	_, _, row := runFanOutTest(t, fr, Options{}, def, input)
+	var res FanOutResult
+	if err := json.Unmarshal([]byte(row.OutputJSON), &res); err != nil {
+		t.Fatalf("output %q: %v", row.OutputJSON, err)
+	}
+	if len(res.Items) != 3 || res.Failed != 2 {
+		t.Fatalf("result = %+v", res)
+	}
+	if res.Items[0].Status != "succeeded" {
+		t.Fatalf("item 0 = %+v", res.Items[0])
+	}
+	for _, i := range []int{1, 2} {
+		if res.Items[i].Status != "failed" || len(res.Items[i].Reasons) != 1 || res.Items[i].Reasons[0] == "" {
+			t.Fatalf("item %d = %+v", i, res.Items[i])
+		}
+	}
+}
+
+func TestFanOutChildrenGetChildStory(t *testing.T) {
+	var mu sync.Mutex
+	stories := map[string]string{}
+	fr := &fakeRunner{fn: func(_ context.Context, req StepRequest) (StepResult, error) {
+		mu.Lock()
+		stories[req.StepName] = req.Story
+		mu.Unlock()
+		return StepResult{OutputJSON: `{}`}, nil
+	}}
+	def := Definition{Steps: []Step{{
+		Name: "fan", Kind: StepKindFanOut, Story: "PARENT",
+		FanOut: &FanOut{ListField: "items", Child: &Step{Name: "child", Prompt: "do", Story: "S-child", RetryLimit: 1}},
+	}}}
+	_, _, row := runFanOutTest(t, fr, Options{}, def, itemsInput(2))
+	if row.Status != store.PipelineRunSucceeded {
+		t.Fatalf("run = %s %s", row.Status, row.FailureReason)
+	}
+	for _, k := range []string{"fan[0]", "fan[1]"} {
+		if stories[k] != "S-child" {
+			t.Fatalf("story for %s = %q (all %v)", k, stories[k], stories)
+		}
 	}
 }

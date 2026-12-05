@@ -319,8 +319,11 @@ type FanOutConfig struct {
 	// Path of the list field in that output (e.g. "items").
 	ListField string `protobuf:"bytes,2,opt,name=list_field,json=listField,proto3" json:"list_field,omitempty"`
 	// Most children running at once. 0 means the server default.
-	MaxParallel   int32         `protobuf:"varint,3,opt,name=max_parallel,json=maxParallel,proto3" json:"max_parallel,omitempty"`
-	Child         *PipelineStep `protobuf:"bytes,4,opt,name=child,proto3" json:"child,omitempty"`
+	MaxParallel int32         `protobuf:"varint,3,opt,name=max_parallel,json=maxParallel,proto3" json:"max_parallel,omitempty"`
+	Child       *PipelineStep `protobuf:"bytes,4,opt,name=child,proto3" json:"child,omitempty"`
+	// Name of a string field in each list item; when set it overrides
+	// child.agent_profile.
+	ProfileField  string `protobuf:"bytes,5,opt,name=profile_field,json=profileField,proto3" json:"profile_field,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -381,6 +384,13 @@ func (x *FanOutConfig) GetChild() *PipelineStep {
 		return x.Child
 	}
 	return nil
+}
+
+func (x *FanOutConfig) GetProfileField() string {
+	if x != nil {
+		return x.ProfileField
+	}
+	return ""
 }
 
 // Calls a judge by name on the previous step's output.
@@ -1268,14 +1278,15 @@ const file_pipeline_v1_pipeline_proto_rawDesc = "" +
 	" \x01(\tR\x05storyB\n" +
 	"\n" +
 	"\b_fan_outB\b\n" +
-	"\x06_judge\"\xa2\x01\n" +
+	"\x06_judge\"\xc7\x01\n" +
 	"\fFanOutConfig\x12\x1f\n" +
 	"\vsource_step\x18\x01 \x01(\tR\n" +
 	"sourceStep\x12\x1d\n" +
 	"\n" +
 	"list_field\x18\x02 \x01(\tR\tlistField\x12!\n" +
 	"\fmax_parallel\x18\x03 \x01(\x05R\vmaxParallel\x12/\n" +
-	"\x05child\x18\x04 \x01(\v2\x19.pipeline.v1.PipelineStepR\x05child\"K\n" +
+	"\x05child\x18\x04 \x01(\v2\x19.pipeline.v1.PipelineStepR\x05child\x12#\n" +
+	"\rprofile_field\x18\x05 \x01(\tR\fprofileField\"K\n" +
 	"\vJudgeConfig\x12\x1d\n" +
 	"\n" +
 	"judge_name\x18\x01 \x01(\tR\tjudgeName\x12\x1d\n" +

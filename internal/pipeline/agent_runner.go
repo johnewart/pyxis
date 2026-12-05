@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -69,9 +68,7 @@ func (a *AgentRunner) RunStep(ctx context.Context, req StepRequest) (StepResult,
 			case err == nil:
 				created = true
 			case status.Code(err) == codes.NotFound:
-				// Unknown profile: treat agent_profile as a plain label.
-				slog.Warn("agent runner: agent profile not registered, using it as a surface label",
-					"step", req.StepName, "agent_profile", req.AgentProfile, "error", err)
+				return StepResult{Reasons: []string{fmt.Sprintf("agent profile %q is not registered", req.AgentProfile)}}, nil
 			default:
 				return StepResult{}, fmt.Errorf("agent runner: step %q: create session from profile %q: %w", req.StepName, req.AgentProfile, err)
 			}

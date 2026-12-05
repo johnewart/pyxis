@@ -68,6 +68,9 @@ message FanOutConfig {
   // Most children running at once. 0 means the server default.
   int32 max_parallel = 3;
   PipelineStep child = 4;
+  // Name of a string field in each list item; when set it overrides
+  // child.agent_profile.
+  string profile_field = 5;
 }
 
 // Calls a judge by name on the previous step's output.

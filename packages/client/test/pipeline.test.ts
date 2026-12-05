@@ -5,8 +5,18 @@
 
 import { describe, expect, it } from 'vitest';
 import { createRouterTransport } from '@connectrpc/connect';
-import { PipelineService, RunStatus } from '../src/gen/pipeline/v1/pipeline_pb.js';
+import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
+import { FanOutConfigSchema, PipelineService, RunStatus } from '../src/gen/pipeline/v1/pipeline_pb.js';
 import { createPipelineClient, pipelineCallOptions } from '../src/index.js';
+
+describe('FanOutConfig profileField', () => {
+  it('round-trips through binary', () => {
+    const cfg = create(FanOutConfigSchema, { profileField: 'agent' });
+    expect(cfg.profileField).toBe('agent');
+    const back = fromBinary(FanOutConfigSchema, toBinary(FanOutConfigSchema, cfg));
+    expect(back.profileField).toBe('agent');
+  });
+});
 
 describe('createPipelineClient', () => {
   it('issues StartRun over the transport with scope metadata', async () => {

@@ -3,6 +3,7 @@ package pipeline
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
@@ -69,12 +70,12 @@ func TestAgentRunnerProfileErrors(t *testing.T) {
 
 	sess := &recordProfileSessions{profErr: status.Error(codes.NotFound, "no profile")}
 	a := &AgentRunner{LLM: &scopeProbeLLM{}, Sessions: sess}
-	_, _ = a.RunStep(context.Background(), req)
-	if len(sess.reqs) != 1 {
-		t.Fatalf("ensure calls = %d", len(sess.reqs))
+	res, err := a.RunStep(context.Background(), req)
+	if err != nil || len(res.Reasons) != 1 || !strings.Contains(res.Reasons[0], `"reviewer"`) {
+		t.Fatalf("res = %+v err = %v", res, err)
 	}
-	if sess.reqs[0].GetChatSurface() != "reviewer" || sess.reqs[0].GetToolContext()["story"] != "S-9" {
-		t.Fatalf("ensure req = %v", sess.reqs[0])
+	if len(sess.reqs) != 0 {
+		t.Fatalf("ensure calls = %d", len(sess.reqs))
 	}
 
 	sess = &recordProfileSessions{profErr: status.Error(codes.Internal, "boom")}
@@ -84,6 +85,24 @@ func TestAgentRunnerProfileErrors(t *testing.T) {
 	}
 	if len(sess.reqs) != 0 {
 		t.Fatalf("ensure calls = %d", len(sess.reqs))
+	}
+}
+
+func TestAgentRunnerUnknownProfileFails(t *testing.T) {
+	sc := serverutil.Scope{TenantID: "t1", ScopeID: "s1"}
+	sess := &recordProfileSessions{profErr: status.Error(codes.NotFound, "no profile")}
+	a := &AgentRunner{LLM: &scopeProbeLLM{}, Sessions: sess}
+	res, err := a.RunStep(context.Background(), StepRequest{RunID: "r1", Scope: sc, StepName: "x", Attempt: 1, AgentProfile: "ghost", Prompt: "hi"})
+	if err != nil || len(res.Reasons) != 1 || !strings.Contains(res.Reasons[0], `"ghost"`) {
+		t.Fatalf("res = %+v err = %v", res, err)
+	}
+	if len(sess.reqs) != 0 {
+		t.Fatalf("ensure calls = %d", len(sess.reqs))
+	}
+	// No profile: EnsureSession is used.
+	_, _ = a.RunStep(context.Background(), StepRequest{RunID: "r2", Scope: sc, StepName: "x", Attempt: 1, Prompt: "hi"})
+	if len(sess.reqs) != 1 {
+		t.Fatalf("ensure calls = %d, want 1", len(sess.reqs))
 	}
 }
 
