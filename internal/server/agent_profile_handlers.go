@@ -357,6 +357,12 @@ func (s *LlmServer) CreateSessionFromAgentProfile(ctx context.Context, req *llmv
 			"create session from profile: materialize failed: profile=%q session=%q err=%v", profile.ID, sid, err)
 		return nil, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
+	if tc := req.GetToolContext(); len(tc) > 0 {
+		ensureReq.ToolContext = make(map[string]string, len(tc))
+		for k, v := range tc {
+			ensureReq.ToolContext[k] = v
+		}
+	}
 	if _, err := s.EnsureSession(ctx, ensureReq); err != nil {
 		llmdlog.Stdout(agentProfileLogModule, llmdlog.LevelWarn,
 			"create session from profile: EnsureSession failed: profile=%q session=%q err=%v", profile.ID, sid, err)

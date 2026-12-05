@@ -756,6 +756,8 @@ message CreateSessionFromAgentProfileRequest {
   // (explicit session registration wins).
   repeated ToolDefinition additional_tools = 6;
   optional string chat_surface = 7;
+  // Session tool context, copied onto the built EnsureSessionRequest.
+  map<string, string> tool_context = 8;
 }
 
 message CreateSessionFromAgentProfileResponse {

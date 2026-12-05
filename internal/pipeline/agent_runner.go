@@ -4,6 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/pipeline/runner"
@@ -26,6 +30,12 @@ type SessionEnsurer interface {
 	EnsureSession(ctx context.Context, req *llmv1.EnsureSessionRequest) (*llmv1.EnsureSessionResponse, error)
 }
 
+// ProfileSessionCreator creates a session from an agent profile;
+// *server.LlmServer implements it.
+type ProfileSessionCreator interface {
+	CreateSessionFromAgentProfile(ctx context.Context, req *llmv1.CreateSessionFromAgentProfileRequest) (*llmv1.CreateSessionFromAgentProfileResponse, error)
+}
+
 var _ StepRunner = (*AgentRunner)(nil)
 
 // RunStep implements StepRunner.
@@ -42,12 +52,38 @@ func (a *AgentRunner) RunStep(ctx context.Context, req StepRequest) (StepResult,
 	// The in-process ChatStream reads the scope from incoming metadata.
 	ctx = req.Scope.IncomingContext(ctx)
 	if a.Sessions != nil {
-		ens := &llmv1.EnsureSessionRequest{SessionId: sid}
-		if req.AgentProfile != "" {
-			ens.ChatSurface = &req.AgentProfile
+		var toolCtx map[string]string
+		if req.Story != "" {
+			toolCtx = map[string]string{"story": req.Story}
 		}
-		if _, err := a.Sessions.EnsureSession(ctx, ens); err != nil {
-			return StepResult{}, fmt.Errorf("agent runner: step %q: ensure session: %w", req.StepName, err)
+		pc, ok := a.Sessions.(ProfileSessionCreator)
+		created := false
+		if ok && req.AgentProfile != "" {
+			_, err := pc.CreateSessionFromAgentProfile(ctx, &llmv1.CreateSessionFromAgentProfileRequest{
+				AgentProfileId: req.AgentProfile,
+				SessionId:      sid,
+				ChatSurface:    &req.AgentProfile,
+				ToolContext:    toolCtx,
+			})
+			switch {
+			case err == nil:
+				created = true
+			case status.Code(err) == codes.NotFound:
+				// Unknown profile: treat agent_profile as a plain label.
+				slog.Warn("agent runner: agent profile not registered, using it as a surface label",
+					"step", req.StepName, "agent_profile", req.AgentProfile, "error", err)
+			default:
+				return StepResult{}, fmt.Errorf("agent runner: step %q: create session from profile %q: %w", req.StepName, req.AgentProfile, err)
+			}
+		}
+		if !created {
+			ens := &llmv1.EnsureSessionRequest{SessionId: sid, ToolContext: toolCtx}
+			if req.AgentProfile != "" {
+				ens.ChatSurface = &req.AgentProfile
+			}
+			if _, err := a.Sessions.EnsureSession(ctx, ens); err != nil {
+				return StepResult{}, fmt.Errorf("agent runner: step %q: ensure session: %w", req.StepName, err)
+			}
 		}
 	}
 	chat := &llmv1.ChatStreamRequest{

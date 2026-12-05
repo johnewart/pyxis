@@ -48,6 +48,8 @@ message PipelineStep {
   optional FanOutConfig fan_out = 8;
   // Set when kind is STEP_KIND_JUDGE.
   optional JudgeConfig judge = 9;
+  // Story key carried to the step's session tool context under "story".
+  string story = 10;
 }
 
 enum StepKind {

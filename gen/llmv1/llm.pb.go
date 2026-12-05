@@ -5022,8 +5022,10 @@ type CreateSessionFromAgentProfileRequest struct {
 	// (explicit session registration wins).
 	AdditionalTools []*ToolDefinition `protobuf:"bytes,6,rep,name=additional_tools,json=additionalTools,proto3" json:"additional_tools,omitempty"`
 	ChatSurface     *string           `protobuf:"bytes,7,opt,name=chat_surface,json=chatSurface,proto3,oneof" json:"chat_surface,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Session tool context, copied onto the built EnsureSessionRequest.
+	ToolContext   map[string]string `protobuf:"bytes,8,rep,name=tool_context,json=toolContext,proto3" json:"tool_context,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateSessionFromAgentProfileRequest) Reset() {
@@ -5103,6 +5105,13 @@ func (x *CreateSessionFromAgentProfileRequest) GetChatSurface() string {
 		return *x.ChatSurface
 	}
 	return ""
+}
+
+func (x *CreateSessionFromAgentProfileRequest) GetToolContext() map[string]string {
+	if x != nil {
+		return x.ToolContext
+	}
+	return nil
 }
 
 type CreateSessionFromAgentProfileResponse struct {
@@ -20663,7 +20672,7 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"\aprofile\x18\x01 \x01(\v2\x14.llm.v1.AgentProfileR\aprofile\"\x1a\n" +
 	"\x18ListAgentProfilesRequest\"M\n" +
 	"\x19ListAgentProfilesResponse\x120\n" +
-	"\bprofiles\x18\x01 \x03(\v2\x14.llm.v1.AgentProfileR\bprofiles\"\xd5\x03\n" +
+	"\bprofiles\x18\x01 \x03(\v2\x14.llm.v1.AgentProfileR\bprofiles\"\xf7\x04\n" +
 	"$CreateSessionFromAgentProfileRequest\x12(\n" +
 	"\x10agent_profile_id\x18\x01 \x01(\tR\x0eagentProfileId\x12\x1d\n" +
 	"\n" +
@@ -20672,7 +20681,11 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"\x18llm_provider_id_override\x18\x04 \x01(\tH\x01R\x15llmProviderIdOverride\x88\x01\x01\x129\n" +
 	"\x16default_model_override\x18\x05 \x01(\tH\x02R\x14defaultModelOverride\x88\x01\x01\x12A\n" +
 	"\x10additional_tools\x18\x06 \x03(\v2\x16.llm.v1.ToolDefinitionR\x0fadditionalTools\x12&\n" +
-	"\fchat_surface\x18\a \x01(\tH\x03R\vchatSurface\x88\x01\x01B\x0f\n" +
+	"\fchat_surface\x18\a \x01(\tH\x03R\vchatSurface\x88\x01\x01\x12`\n" +
+	"\ftool_context\x18\b \x03(\v2=.llm.v1.CreateSessionFromAgentProfileRequest.ToolContextEntryR\vtoolContext\x1a>\n" +
+	"\x10ToolContextEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x0f\n" +
 	"\r_display_nameB\x1b\n" +
 	"\x19_llm_provider_id_overrideB\x19\n" +
 	"\x17_default_model_overrideB\x0f\n" +
@@ -22183,7 +22196,7 @@ func file_llmv1_llm_proto_rawDescGZIP() []byte {
 }
 
 var file_llmv1_llm_proto_enumTypes = make([]protoimpl.EnumInfo, 21)
-var file_llmv1_llm_proto_msgTypes = make([]protoimpl.MessageInfo, 283)
+var file_llmv1_llm_proto_msgTypes = make([]protoimpl.MessageInfo, 284)
 var file_llmv1_llm_proto_goTypes = []any{
 	(AskCardType)(0),                                 // 0: llm.v1.AskCardType
 	(TextToolCallMode)(0),                            // 1: llm.v1.TextToolCallMode
@@ -22482,14 +22495,15 @@ var file_llmv1_llm_proto_goTypes = []any{
 	(*SessionCacheDeleteResponse)(nil),               // 294: llm.v1.SessionCacheDeleteResponse
 	(*LlmError)(nil),                                 // 295: llm.v1.LlmError
 	nil,                                              // 296: llm.v1.EnsureSessionRequest.ToolContextEntry
-	nil,                                              // 297: llm.v1.ChatStreamRequest.ToolContextEntry
-	nil,                                              // 298: llm.v1.SessionMeta.TagsEntry
-	nil,                                              // 299: llm.v1.SessionSummary.TagsEntry
-	nil,                                              // 300: llm.v1.ListSessionsRequest.TagFiltersEntry
-	nil,                                              // 301: llm.v1.UpdateSessionTagsRequest.TagsEntry
-	nil,                                              // 302: llm.v1.UpdateSessionTagsResponse.TagsEntry
-	nil,                                              // 303: llm.v1.ExecutorToolCall.ToolContextEntry
-	(*durationpb.Duration)(nil),                      // 304: google.protobuf.Duration
+	nil,                                              // 297: llm.v1.CreateSessionFromAgentProfileRequest.ToolContextEntry
+	nil,                                              // 298: llm.v1.ChatStreamRequest.ToolContextEntry
+	nil,                                              // 299: llm.v1.SessionMeta.TagsEntry
+	nil,                                              // 300: llm.v1.SessionSummary.TagsEntry
+	nil,                                              // 301: llm.v1.ListSessionsRequest.TagFiltersEntry
+	nil,                                              // 302: llm.v1.UpdateSessionTagsRequest.TagsEntry
+	nil,                                              // 303: llm.v1.UpdateSessionTagsResponse.TagsEntry
+	nil,                                              // 304: llm.v1.ExecutorToolCall.ToolContextEntry
+	(*durationpb.Duration)(nil),                      // 305: google.protobuf.Duration
 }
 var file_llmv1_llm_proto_depIdxs = []int32{
 	24,  // 0: llm.v1.AskChoiceCard.options:type_name -> llm.v1.AskChoiceOption
@@ -22556,339 +22570,340 @@ var file_llmv1_llm_proto_depIdxs = []int32{
 	53,  // 61: llm.v1.GetAgentProfileResponse.profile:type_name -> llm.v1.AgentProfile
 	53,  // 62: llm.v1.ListAgentProfilesResponse.profiles:type_name -> llm.v1.AgentProfile
 	48,  // 63: llm.v1.CreateSessionFromAgentProfileRequest.additional_tools:type_name -> llm.v1.ToolDefinition
-	48,  // 64: llm.v1.RegisterSessionToolRequest.tool:type_name -> llm.v1.ToolDefinition
-	48,  // 65: llm.v1.ListSessionToolsResponse.tools:type_name -> llm.v1.ToolDefinition
-	48,  // 66: llm.v1.ListToolsResponse.tools:type_name -> llm.v1.ToolDefinition
-	31,  // 67: llm.v1.GetSessionHistoryResponse.messages:type_name -> llm.v1.Message
-	86,  // 68: llm.v1.GetSessionHistoryResponse.attachment_rows:type_name -> llm.v1.SessionAttachmentRow
-	87,  // 69: llm.v1.GetSessionHistoryResponse.tracked_documents:type_name -> llm.v1.TrackedDocumentRef
-	31,  // 70: llm.v1.ReplaceSessionHistoryRequest.messages:type_name -> llm.v1.Message
-	22,  // 71: llm.v1.UpsertSessionAttachmentRequest.attachment:type_name -> llm.v1.MessageAttachment
-	5,   // 72: llm.v1.LlmProviderInfo.type:type_name -> llm.v1.LlmProviderType
-	100, // 73: llm.v1.ListLlmProvidersResponse.providers:type_name -> llm.v1.LlmProviderInfo
-	5,   // 74: llm.v1.SupportedLlmProviderType.type:type_name -> llm.v1.LlmProviderType
-	104, // 75: llm.v1.ListSupportedLlmProviderTypesResponse.types:type_name -> llm.v1.SupportedLlmProviderType
-	101, // 76: llm.v1.ListLlmCatalogModelsResponse.models:type_name -> llm.v1.CatalogLlmModel
-	6,   // 77: llm.v1.CursorCliLlmConfig.cli_mode:type_name -> llm.v1.CursorCliMode
-	34,  // 78: llm.v1.OpenRouterLlmConfig.default_call_options:type_name -> llm.v1.OpenRouterCallOptions
-	5,   // 79: llm.v1.RegisterLlmProviderRequest.type:type_name -> llm.v1.LlmProviderType
-	111, // 80: llm.v1.RegisterLlmProviderRequest.anthropic:type_name -> llm.v1.AnthropicLlmConfig
-	112, // 81: llm.v1.RegisterLlmProviderRequest.openai:type_name -> llm.v1.OpenAiLlmConfig
-	113, // 82: llm.v1.RegisterLlmProviderRequest.ollama:type_name -> llm.v1.OllamaLlmConfig
-	114, // 83: llm.v1.RegisterLlmProviderRequest.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
-	115, // 84: llm.v1.RegisterLlmProviderRequest.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
-	118, // 85: llm.v1.RegisterLlmProviderRequest.bedrock:type_name -> llm.v1.BedrockLlmConfig
-	116, // 86: llm.v1.RegisterLlmProviderRequest.gemini:type_name -> llm.v1.GeminiLlmConfig
-	117, // 87: llm.v1.RegisterLlmProviderRequest.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
-	5,   // 88: llm.v1.GetLlmProviderConfigResponse.type:type_name -> llm.v1.LlmProviderType
-	111, // 89: llm.v1.GetLlmProviderConfigResponse.anthropic:type_name -> llm.v1.AnthropicLlmConfig
-	112, // 90: llm.v1.GetLlmProviderConfigResponse.openai:type_name -> llm.v1.OpenAiLlmConfig
-	113, // 91: llm.v1.GetLlmProviderConfigResponse.ollama:type_name -> llm.v1.OllamaLlmConfig
-	114, // 92: llm.v1.GetLlmProviderConfigResponse.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
-	115, // 93: llm.v1.GetLlmProviderConfigResponse.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
-	118, // 94: llm.v1.GetLlmProviderConfigResponse.bedrock:type_name -> llm.v1.BedrockLlmConfig
-	116, // 95: llm.v1.GetLlmProviderConfigResponse.gemini:type_name -> llm.v1.GeminiLlmConfig
-	117, // 96: llm.v1.GetLlmProviderConfigResponse.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
-	5,   // 97: llm.v1.UpdateLlmProviderConfigRequest.type:type_name -> llm.v1.LlmProviderType
-	111, // 98: llm.v1.UpdateLlmProviderConfigRequest.anthropic:type_name -> llm.v1.AnthropicLlmConfig
-	112, // 99: llm.v1.UpdateLlmProviderConfigRequest.openai:type_name -> llm.v1.OpenAiLlmConfig
-	113, // 100: llm.v1.UpdateLlmProviderConfigRequest.ollama:type_name -> llm.v1.OllamaLlmConfig
-	114, // 101: llm.v1.UpdateLlmProviderConfigRequest.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
-	115, // 102: llm.v1.UpdateLlmProviderConfigRequest.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
-	118, // 103: llm.v1.UpdateLlmProviderConfigRequest.bedrock:type_name -> llm.v1.BedrockLlmConfig
-	116, // 104: llm.v1.UpdateLlmProviderConfigRequest.gemini:type_name -> llm.v1.GeminiLlmConfig
-	117, // 105: llm.v1.UpdateLlmProviderConfigRequest.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
-	5,   // 106: llm.v1.DiscoverProviderBinariesRequest.provider_type:type_name -> llm.v1.LlmProviderType
-	128, // 107: llm.v1.DiscoverProviderBinariesResponse.binaries:type_name -> llm.v1.DiscoveredProviderBinary
-	5,   // 108: llm.v1.CheckProviderConnectionRequest.provider_type:type_name -> llm.v1.LlmProviderType
-	111, // 109: llm.v1.CheckProviderConnectionRequest.anthropic:type_name -> llm.v1.AnthropicLlmConfig
-	112, // 110: llm.v1.CheckProviderConnectionRequest.openai:type_name -> llm.v1.OpenAiLlmConfig
-	113, // 111: llm.v1.CheckProviderConnectionRequest.ollama:type_name -> llm.v1.OllamaLlmConfig
-	114, // 112: llm.v1.CheckProviderConnectionRequest.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
-	115, // 113: llm.v1.CheckProviderConnectionRequest.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
-	118, // 114: llm.v1.CheckProviderConnectionRequest.bedrock:type_name -> llm.v1.BedrockLlmConfig
-	116, // 115: llm.v1.CheckProviderConnectionRequest.gemini:type_name -> llm.v1.GeminiLlmConfig
-	117, // 116: llm.v1.CheckProviderConnectionRequest.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
-	7,   // 117: llm.v1.CheckProviderConnectionResponse.status:type_name -> llm.v1.ProviderConnectionStatus
-	295, // 118: llm.v1.CheckProviderConnectionResponse.error:type_name -> llm.v1.LlmError
-	8,   // 119: llm.v1.CheckProviderConnectionResponse.credential_source:type_name -> llm.v1.CredentialSource
-	131, // 120: llm.v1.CheckProviderConnectionResponse.caller_identity:type_name -> llm.v1.CallerIdentity
-	5,   // 121: llm.v1.ProviderAuthCommandStart.provider_type:type_name -> llm.v1.LlmProviderType
-	5,   // 122: llm.v1.StartProviderAuthSessionRequest.provider_type:type_name -> llm.v1.LlmProviderType
-	134, // 123: llm.v1.SendProviderAuthInputRequest.resize:type_name -> llm.v1.ProviderAuthCommandResize
-	133, // 124: llm.v1.ProviderAuthCommandInput.start:type_name -> llm.v1.ProviderAuthCommandStart
-	134, // 125: llm.v1.ProviderAuthCommandInput.resize:type_name -> llm.v1.ProviderAuthCommandResize
-	144, // 126: llm.v1.RegisterUserEmbeddingProviderRequest.ollama:type_name -> llm.v1.UserOllamaEmbeddingConfig
-	145, // 127: llm.v1.RegisterUserEmbeddingProviderRequest.openai_compat:type_name -> llm.v1.UserOpenAiCompatEmbeddingConfig
-	146, // 128: llm.v1.RegisterUserEmbeddingProviderRequest.bedrock:type_name -> llm.v1.UserBedrockEmbeddingConfig
-	9,   // 129: llm.v1.QueryUsageRequest.group_by:type_name -> llm.v1.UsageGroupBy
-	155, // 130: llm.v1.QueryUsageResponse.rows:type_name -> llm.v1.UsageRow
-	156, // 131: llm.v1.QueryUsageResponse.totals:type_name -> llm.v1.UsageTotal
-	159, // 132: llm.v1.QueryToolUsageResponse.stats:type_name -> llm.v1.ToolUsageStat
-	153, // 133: llm.v1.EvAssistantTurnFinished.usage:type_name -> llm.v1.TokenUsage
-	22,  // 134: llm.v1.QueuedMessage.attachments:type_name -> llm.v1.MessageAttachment
-	178, // 135: llm.v1.QueuedMessage.turn_options:type_name -> llm.v1.TurnOptions
-	177, // 136: llm.v1.EvTurnQueued.entry:type_name -> llm.v1.QueuedMessage
-	177, // 137: llm.v1.EvQueueChanged.queue:type_name -> llm.v1.QueuedMessage
-	161, // 138: llm.v1.ConversationStreamFrame.user_turn_committed:type_name -> llm.v1.EvUserTurnCommitted
-	162, // 139: llm.v1.ConversationStreamFrame.assistant_turn_started:type_name -> llm.v1.EvAssistantTurnStarted
-	163, // 140: llm.v1.ConversationStreamFrame.assistant_thinking_delta:type_name -> llm.v1.EvAssistantThinkingDelta
-	165, // 141: llm.v1.ConversationStreamFrame.assistant_text_delta:type_name -> llm.v1.EvAssistantTextDelta
-	166, // 142: llm.v1.ConversationStreamFrame.tool_call_stream_started:type_name -> llm.v1.EvToolCallStreamStarted
-	167, // 143: llm.v1.ConversationStreamFrame.tool_call_args_delta:type_name -> llm.v1.EvToolCallArgsDelta
-	168, // 144: llm.v1.ConversationStreamFrame.tool_call_stream_finished:type_name -> llm.v1.EvToolCallStreamFinished
-	169, // 145: llm.v1.ConversationStreamFrame.tool_execution_started:type_name -> llm.v1.EvToolExecutionStarted
-	170, // 146: llm.v1.ConversationStreamFrame.tool_execution_finished:type_name -> llm.v1.EvToolExecutionFinished
-	171, // 147: llm.v1.ConversationStreamFrame.assistant_turn_finished:type_name -> llm.v1.EvAssistantTurnFinished
-	172, // 148: llm.v1.ConversationStreamFrame.assistant_turn_failed:type_name -> llm.v1.EvAssistantTurnFailed
-	173, // 149: llm.v1.ConversationStreamFrame.conversation_aborted:type_name -> llm.v1.EvConversationAborted
-	44,  // 150: llm.v1.ConversationStreamFrame.stream_complete:type_name -> llm.v1.AssistantReply
-	164, // 151: llm.v1.ConversationStreamFrame.assistant_activity_snapshot:type_name -> llm.v1.EvAssistantActivitySnapshot
-	174, // 152: llm.v1.ConversationStreamFrame.session_status:type_name -> llm.v1.EvSessionStatus
-	175, // 153: llm.v1.ConversationStreamFrame.session_title_changed:type_name -> llm.v1.EvSessionTitleChanged
-	176, // 154: llm.v1.ConversationStreamFrame.todos_updated:type_name -> llm.v1.EvTodosUpdated
-	180, // 155: llm.v1.ConversationStreamFrame.queue_changed:type_name -> llm.v1.EvQueueChanged
-	181, // 156: llm.v1.ConversationStreamFrame.attachment_upserted:type_name -> llm.v1.EvAttachmentUpserted
-	182, // 157: llm.v1.ConversationStreamFrame.attachment_deleted:type_name -> llm.v1.EvAttachmentDeleted
-	179, // 158: llm.v1.ConversationStreamFrame.turn_queued:type_name -> llm.v1.EvTurnQueued
-	222, // 159: llm.v1.ConversationStreamFrame.turn_result:type_name -> llm.v1.TurnResult
-	22,  // 160: llm.v1.EnqueueMessageRequest.attachments:type_name -> llm.v1.MessageAttachment
-	178, // 161: llm.v1.EnqueueMessageRequest.turn_options:type_name -> llm.v1.TurnOptions
-	177, // 162: llm.v1.EnqueueMessageResponse.entry:type_name -> llm.v1.QueuedMessage
-	177, // 163: llm.v1.AnswerAskCardResponse.entry:type_name -> llm.v1.QueuedMessage
-	194, // 164: llm.v1.ListOpenAskCardsResponse.cards:type_name -> llm.v1.OpenAskCard
-	194, // 165: llm.v1.AskCardChange.card:type_name -> llm.v1.OpenAskCard
-	177, // 166: llm.v1.ListQueueResponse.queue:type_name -> llm.v1.QueuedMessage
-	177, // 167: llm.v1.ReorderQueueResponse.queue:type_name -> llm.v1.QueuedMessage
-	177, // 168: llm.v1.ClaimNextQueuedMessageResponse.entry:type_name -> llm.v1.QueuedMessage
-	31,  // 169: llm.v1.ChatStreamRequest.messages:type_name -> llm.v1.Message
-	36,  // 170: llm.v1.ChatStreamRequest.options:type_name -> llm.v1.CallOptions
-	223, // 171: llm.v1.ChatStreamRequest.system_prompt_sections:type_name -> llm.v1.SystemPromptSection
-	30,  // 172: llm.v1.ChatStreamRequest.tracked_documents:type_name -> llm.v1.TrackedDocument
-	178, // 173: llm.v1.ChatStreamRequest.turn_options:type_name -> llm.v1.TurnOptions
-	297, // 174: llm.v1.ChatStreamRequest.tool_context:type_name -> llm.v1.ChatStreamRequest.ToolContextEntry
-	218, // 175: llm.v1.ChatStreamRequest.result_spec:type_name -> llm.v1.ResultSpec
-	10,  // 176: llm.v1.HookRequest.kind:type_name -> llm.v1.HookKind
-	11,  // 177: llm.v1.HookVerdict.verdict:type_name -> llm.v1.HookVerdictKind
-	12,  // 178: llm.v1.TurnResult.failure:type_name -> llm.v1.TurnResultFailure
-	221, // 179: llm.v1.TurnResult.last_errors:type_name -> llm.v1.ResultValidationErrors
-	228, // 180: llm.v1.ListTurnDecorationsResponse.decorations:type_name -> llm.v1.TurnDecoration
-	231, // 181: llm.v1.GetSessionTurnBreakdownResponse.turns:type_name -> llm.v1.TurnUsageEntry
-	236, // 182: llm.v1.GetTokenUsageTimelineResponse.buckets:type_name -> llm.v1.TokenUsageBucket
-	239, // 183: llm.v1.GetTokenSavingsTimelineResponse.buckets:type_name -> llm.v1.TokenSavingsBucket
-	298, // 184: llm.v1.SessionMeta.tags:type_name -> llm.v1.SessionMeta.TagsEntry
-	299, // 185: llm.v1.SessionSummary.tags:type_name -> llm.v1.SessionSummary.TagsEntry
-	247, // 186: llm.v1.GetSessionResponse.meta:type_name -> llm.v1.SessionMeta
-	247, // 187: llm.v1.SetSessionMetaRequest.meta:type_name -> llm.v1.SessionMeta
-	13,  // 188: llm.v1.ListSessionsRequest.sort_by:type_name -> llm.v1.SessionSortField
-	14,  // 189: llm.v1.ListSessionsRequest.order:type_name -> llm.v1.SessionSortOrder
-	300, // 190: llm.v1.ListSessionsRequest.tag_filters:type_name -> llm.v1.ListSessionsRequest.TagFiltersEntry
-	248, // 191: llm.v1.ListSessionsResponse.sessions:type_name -> llm.v1.SessionSummary
-	301, // 192: llm.v1.UpdateSessionTagsRequest.tags:type_name -> llm.v1.UpdateSessionTagsRequest.TagsEntry
-	302, // 193: llm.v1.UpdateSessionTagsResponse.tags:type_name -> llm.v1.UpdateSessionTagsResponse.TagsEntry
-	258, // 194: llm.v1.GetStorageStatsResponse.tables:type_name -> llm.v1.StorageTableStat
-	259, // 195: llm.v1.GetStorageStatsResponse.largest_sessions:type_name -> llm.v1.StorageSessionStat
-	275, // 196: llm.v1.ToolExecutionResult.attachments:type_name -> llm.v1.ToolResultAttachment
-	48,  // 197: llm.v1.ExecutorHello.tools:type_name -> llm.v1.ToolDefinition
-	278, // 198: llm.v1.ExecutorHelloAck.rejected_tools:type_name -> llm.v1.RejectedTool
-	15,  // 199: llm.v1.ExecutorToolCall.origin:type_name -> llm.v1.ToolCallOrigin
-	303, // 200: llm.v1.ExecutorToolCall.tool_context:type_name -> llm.v1.ExecutorToolCall.ToolContextEntry
-	275, // 201: llm.v1.ToolCallOutput.attachments:type_name -> llm.v1.ToolResultAttachment
-	22,  // 202: llm.v1.ToolCallOutput.cards:type_name -> llm.v1.MessageAttachment
-	282, // 203: llm.v1.ToolCallResult.output:type_name -> llm.v1.ToolCallOutput
-	283, // 204: llm.v1.ToolCallResult.failure:type_name -> llm.v1.ToolCallFailure
-	273, // 205: llm.v1.ToolProviderToServer.hello:type_name -> llm.v1.ToolProviderHello
-	276, // 206: llm.v1.ToolProviderToServer.result:type_name -> llm.v1.ToolExecutionResult
-	277, // 207: llm.v1.ToolProviderToServer.executor_hello:type_name -> llm.v1.ExecutorHello
-	284, // 208: llm.v1.ToolProviderToServer.tool_call_result:type_name -> llm.v1.ToolCallResult
-	274, // 209: llm.v1.ToolServerToProvider.invoke:type_name -> llm.v1.ToolExecutionInvoke
-	279, // 210: llm.v1.ToolServerToProvider.executor_hello_ack:type_name -> llm.v1.ExecutorHelloAck
-	280, // 211: llm.v1.ToolServerToProvider.tool_call:type_name -> llm.v1.ExecutorToolCall
-	281, // 212: llm.v1.ToolServerToProvider.tool_call_cancel:type_name -> llm.v1.ToolCallCancel
-	16,  // 213: llm.v1.LlmError.kind:type_name -> llm.v1.LlmErrorKind
-	5,   // 214: llm.v1.LlmError.provider_type:type_name -> llm.v1.LlmProviderType
-	304, // 215: llm.v1.LlmError.retry_after:type_name -> google.protobuf.Duration
-	285, // 216: llm.v1.ToolProviderService.Connect:input_type -> llm.v1.ToolProviderToServer
-	39,  // 217: llm.v1.LlmService.GenerateOnce:input_type -> llm.v1.GenerateOnceRequest
-	41,  // 218: llm.v1.LlmService.Complete:input_type -> llm.v1.CompleteRequest
-	41,  // 219: llm.v1.LlmService.CompleteStream:input_type -> llm.v1.CompleteRequest
-	217, // 220: llm.v1.LlmService.ChatStream:input_type -> llm.v1.ChatStreamRequest
-	90,  // 221: llm.v1.LlmService.CancelTurn:input_type -> llm.v1.CancelTurnRequest
-	287, // 222: llm.v1.LlmService.InvokeTool:input_type -> llm.v1.InvokeToolRequest
-	89,  // 223: llm.v1.LlmService.SubscribeSessionEvents:input_type -> llm.v1.SubscribeSessionEventsRequest
-	224, // 224: llm.v1.LlmService.SubmitToolResults:input_type -> llm.v1.SubmitToolResultsRequest
-	85,  // 225: llm.v1.LlmService.GetSessionHistory:input_type -> llm.v1.GetSessionHistoryRequest
-	92,  // 226: llm.v1.LlmService.ReplaceSessionHistory:input_type -> llm.v1.ReplaceSessionHistoryRequest
-	94,  // 227: llm.v1.LlmService.UpsertSessionAttachment:input_type -> llm.v1.UpsertSessionAttachmentRequest
-	96,  // 228: llm.v1.LlmService.DeleteSessionAttachment:input_type -> llm.v1.DeleteSessionAttachmentRequest
-	98,  // 229: llm.v1.LlmService.PatchAssistantMessageContent:input_type -> llm.v1.PatchAssistantMessageContentRequest
-	192, // 230: llm.v1.LlmService.AnswerAskCard:input_type -> llm.v1.AnswerAskCardRequest
-	195, // 231: llm.v1.LlmService.ListOpenAskCards:input_type -> llm.v1.ListOpenAskCardsRequest
-	197, // 232: llm.v1.LlmService.SubscribeAskCards:input_type -> llm.v1.SubscribeAskCardsRequest
-	50,  // 233: llm.v1.LlmService.EnsureSession:input_type -> llm.v1.EnsureSessionRequest
-	73,  // 234: llm.v1.LlmService.UpdateSessionLlm:input_type -> llm.v1.UpdateSessionLlmRequest
-	75,  // 235: llm.v1.LlmService.DestroySession:input_type -> llm.v1.DestroySessionRequest
-	77,  // 236: llm.v1.LlmService.RegisterSessionTool:input_type -> llm.v1.RegisterSessionToolRequest
-	79,  // 237: llm.v1.LlmService.UnregisterSessionTool:input_type -> llm.v1.UnregisterSessionToolRequest
-	81,  // 238: llm.v1.LlmService.ListSessionTools:input_type -> llm.v1.ListSessionToolsRequest
-	83,  // 239: llm.v1.LlmService.ListTools:input_type -> llm.v1.ListToolsRequest
-	61,  // 240: llm.v1.LlmService.CreateAgentProfile:input_type -> llm.v1.CreateAgentProfileRequest
-	63,  // 241: llm.v1.LlmService.UpdateAgentProfile:input_type -> llm.v1.UpdateAgentProfileRequest
-	65,  // 242: llm.v1.LlmService.DeleteAgentProfile:input_type -> llm.v1.DeleteAgentProfileRequest
-	67,  // 243: llm.v1.LlmService.GetAgentProfile:input_type -> llm.v1.GetAgentProfileRequest
-	69,  // 244: llm.v1.LlmService.ListAgentProfiles:input_type -> llm.v1.ListAgentProfilesRequest
-	55,  // 245: llm.v1.LlmService.GetAgentProfileOverlay:input_type -> llm.v1.GetAgentProfileOverlayRequest
-	57,  // 246: llm.v1.LlmService.SetAgentProfileOverlay:input_type -> llm.v1.SetAgentProfileOverlayRequest
-	59,  // 247: llm.v1.LlmService.ResetAgentProfileOverlay:input_type -> llm.v1.ResetAgentProfileOverlayRequest
-	71,  // 248: llm.v1.LlmService.CreateSessionFromAgentProfile:input_type -> llm.v1.CreateSessionFromAgentProfileRequest
-	102, // 249: llm.v1.LlmService.ListLlmProviders:input_type -> llm.v1.ListLlmProvidersRequest
-	105, // 250: llm.v1.LlmService.ListSupportedLlmProviderTypes:input_type -> llm.v1.ListSupportedLlmProviderTypesRequest
-	107, // 251: llm.v1.LlmService.RefreshLlmProviderModels:input_type -> llm.v1.RefreshLlmProviderModelsRequest
-	109, // 252: llm.v1.LlmService.ListLlmCatalogModels:input_type -> llm.v1.ListLlmCatalogModelsRequest
-	119, // 253: llm.v1.LlmService.RegisterLlmProvider:input_type -> llm.v1.RegisterLlmProviderRequest
-	121, // 254: llm.v1.LlmService.UnregisterLlmProvider:input_type -> llm.v1.UnregisterLlmProviderRequest
-	123, // 255: llm.v1.LlmService.GetLlmProviderConfig:input_type -> llm.v1.GetLlmProviderConfigRequest
-	125, // 256: llm.v1.LlmService.UpdateLlmProviderConfig:input_type -> llm.v1.UpdateLlmProviderConfigRequest
-	142, // 257: llm.v1.LlmService.RunProviderAuthCommand:input_type -> llm.v1.ProviderAuthCommandInput
-	127, // 258: llm.v1.LlmService.DiscoverProviderBinaries:input_type -> llm.v1.DiscoverProviderBinariesRequest
-	130, // 259: llm.v1.LlmService.CheckProviderConnection:input_type -> llm.v1.CheckProviderConnectionRequest
-	135, // 260: llm.v1.LlmService.StartProviderAuthSession:input_type -> llm.v1.StartProviderAuthSessionRequest
-	137, // 261: llm.v1.LlmService.StreamProviderAuthOutput:input_type -> llm.v1.StreamProviderAuthOutputRequest
-	138, // 262: llm.v1.LlmService.SendProviderAuthInput:input_type -> llm.v1.SendProviderAuthInputRequest
-	140, // 263: llm.v1.LlmService.EndProviderAuthSession:input_type -> llm.v1.EndProviderAuthSessionRequest
-	147, // 264: llm.v1.LlmService.RegisterUserEmbeddingProvider:input_type -> llm.v1.RegisterUserEmbeddingProviderRequest
-	149, // 265: llm.v1.LlmService.UnregisterUserEmbeddingProvider:input_type -> llm.v1.UnregisterUserEmbeddingProviderRequest
-	151, // 266: llm.v1.LlmService.ListEmbeddingProviders:input_type -> llm.v1.ListEmbeddingProvidersRequest
-	226, // 267: llm.v1.LlmService.GetSessionTokenUsage:input_type -> llm.v1.GetSessionTokenUsageRequest
-	229, // 268: llm.v1.LlmService.ListTurnDecorations:input_type -> llm.v1.ListTurnDecorationsRequest
-	232, // 269: llm.v1.LlmService.GetSessionTurnBreakdown:input_type -> llm.v1.GetSessionTurnBreakdownRequest
-	234, // 270: llm.v1.LlmService.GetScopeTokenMetrics:input_type -> llm.v1.GetScopeTokenMetricsRequest
-	240, // 271: llm.v1.LlmService.GetTokenSavingsTimeline:input_type -> llm.v1.GetTokenSavingsTimelineRequest
-	237, // 272: llm.v1.LlmService.GetTokenUsageTimeline:input_type -> llm.v1.GetTokenUsageTimelineRequest
-	154, // 273: llm.v1.LlmService.QueryUsage:input_type -> llm.v1.QueryUsageRequest
-	158, // 274: llm.v1.LlmService.QueryToolUsage:input_type -> llm.v1.QueryToolUsageRequest
-	242, // 275: llm.v1.LlmService.GetToolResultOriginal:input_type -> llm.v1.GetToolResultOriginalRequest
-	244, // 276: llm.v1.LlmService.UpdateSessionCompressionSettings:input_type -> llm.v1.UpdateSessionCompressionSettingsRequest
-	184, // 277: llm.v1.LlmService.UpsertSessionDraft:input_type -> llm.v1.UpsertSessionDraftRequest
-	186, // 278: llm.v1.LlmService.GetSessionDraft:input_type -> llm.v1.GetSessionDraftRequest
-	188, // 279: llm.v1.LlmService.ClearSessionDraft:input_type -> llm.v1.ClearSessionDraftRequest
-	190, // 280: llm.v1.LlmService.EnqueueMessage:input_type -> llm.v1.EnqueueMessageRequest
-	199, // 281: llm.v1.LlmService.ListQueue:input_type -> llm.v1.ListQueueRequest
-	201, // 282: llm.v1.LlmService.RemoveQueuedMessage:input_type -> llm.v1.RemoveQueuedMessageRequest
-	203, // 283: llm.v1.LlmService.ReorderQueue:input_type -> llm.v1.ReorderQueueRequest
-	205, // 284: llm.v1.LlmService.SetQueuePaused:input_type -> llm.v1.SetQueuePausedRequest
-	207, // 285: llm.v1.LlmService.ClaimNextQueuedMessage:input_type -> llm.v1.ClaimNextQueuedMessageRequest
-	209, // 286: llm.v1.LlmService.HeartbeatQueuedMessage:input_type -> llm.v1.HeartbeatQueuedMessageRequest
-	211, // 287: llm.v1.LlmService.MarkQueuedMessageStarted:input_type -> llm.v1.MarkQueuedMessageStartedRequest
-	213, // 288: llm.v1.LlmService.RetireQueuedMessage:input_type -> llm.v1.RetireQueuedMessageRequest
-	215, // 289: llm.v1.LlmService.ReleaseQueuedMessage:input_type -> llm.v1.ReleaseQueuedMessageRequest
-	249, // 290: llm.v1.LlmService.GetSession:input_type -> llm.v1.GetSessionRequest
-	251, // 291: llm.v1.LlmService.SetSessionMeta:input_type -> llm.v1.SetSessionMetaRequest
-	253, // 292: llm.v1.LlmService.ListSessions:input_type -> llm.v1.ListSessionsRequest
-	255, // 293: llm.v1.LlmService.UpdateSessionTags:input_type -> llm.v1.UpdateSessionTagsRequest
-	269, // 294: llm.v1.LlmService.SetSessionCursor:input_type -> llm.v1.SetSessionCursorRequest
-	271, // 295: llm.v1.LlmService.AdvanceSessionCursor:input_type -> llm.v1.AdvanceSessionCursorRequest
-	265, // 296: llm.v1.LlmService.DeleteSession:input_type -> llm.v1.DeleteSessionRequest
-	257, // 297: llm.v1.LlmService.GetStorageStats:input_type -> llm.v1.GetStorageStatsRequest
-	261, // 298: llm.v1.LlmService.DeleteSessions:input_type -> llm.v1.DeleteSessionsRequest
-	263, // 299: llm.v1.LlmService.Compact:input_type -> llm.v1.CompactRequest
-	267, // 300: llm.v1.LlmService.ForkSession:input_type -> llm.v1.ForkSessionRequest
-	289, // 301: llm.v1.SessionCacheService.Get:input_type -> llm.v1.SessionCacheGetRequest
-	291, // 302: llm.v1.SessionCacheService.Set:input_type -> llm.v1.SessionCacheSetRequest
-	293, // 303: llm.v1.SessionCacheService.Delete:input_type -> llm.v1.SessionCacheDeleteRequest
-	286, // 304: llm.v1.ToolProviderService.Connect:output_type -> llm.v1.ToolServerToProvider
-	44,  // 305: llm.v1.LlmService.GenerateOnce:output_type -> llm.v1.AssistantReply
-	42,  // 306: llm.v1.LlmService.Complete:output_type -> llm.v1.CompleteResponse
-	43,  // 307: llm.v1.LlmService.CompleteStream:output_type -> llm.v1.CompleteStreamResponse
-	183, // 308: llm.v1.LlmService.ChatStream:output_type -> llm.v1.ConversationStreamFrame
-	91,  // 309: llm.v1.LlmService.CancelTurn:output_type -> llm.v1.CancelTurnResponse
-	288, // 310: llm.v1.LlmService.InvokeTool:output_type -> llm.v1.InvokeToolResponse
-	183, // 311: llm.v1.LlmService.SubscribeSessionEvents:output_type -> llm.v1.ConversationStreamFrame
-	225, // 312: llm.v1.LlmService.SubmitToolResults:output_type -> llm.v1.SubmitToolResultsResponse
-	88,  // 313: llm.v1.LlmService.GetSessionHistory:output_type -> llm.v1.GetSessionHistoryResponse
-	93,  // 314: llm.v1.LlmService.ReplaceSessionHistory:output_type -> llm.v1.ReplaceSessionHistoryResponse
-	95,  // 315: llm.v1.LlmService.UpsertSessionAttachment:output_type -> llm.v1.UpsertSessionAttachmentResponse
-	97,  // 316: llm.v1.LlmService.DeleteSessionAttachment:output_type -> llm.v1.DeleteSessionAttachmentResponse
-	99,  // 317: llm.v1.LlmService.PatchAssistantMessageContent:output_type -> llm.v1.PatchAssistantMessageContentResponse
-	193, // 318: llm.v1.LlmService.AnswerAskCard:output_type -> llm.v1.AnswerAskCardResponse
-	196, // 319: llm.v1.LlmService.ListOpenAskCards:output_type -> llm.v1.ListOpenAskCardsResponse
-	198, // 320: llm.v1.LlmService.SubscribeAskCards:output_type -> llm.v1.AskCardChange
-	51,  // 321: llm.v1.LlmService.EnsureSession:output_type -> llm.v1.EnsureSessionResponse
-	74,  // 322: llm.v1.LlmService.UpdateSessionLlm:output_type -> llm.v1.UpdateSessionLlmResponse
-	76,  // 323: llm.v1.LlmService.DestroySession:output_type -> llm.v1.DestroySessionResponse
-	78,  // 324: llm.v1.LlmService.RegisterSessionTool:output_type -> llm.v1.RegisterSessionToolResponse
-	80,  // 325: llm.v1.LlmService.UnregisterSessionTool:output_type -> llm.v1.UnregisterSessionToolResponse
-	82,  // 326: llm.v1.LlmService.ListSessionTools:output_type -> llm.v1.ListSessionToolsResponse
-	84,  // 327: llm.v1.LlmService.ListTools:output_type -> llm.v1.ListToolsResponse
-	62,  // 328: llm.v1.LlmService.CreateAgentProfile:output_type -> llm.v1.CreateAgentProfileResponse
-	64,  // 329: llm.v1.LlmService.UpdateAgentProfile:output_type -> llm.v1.UpdateAgentProfileResponse
-	66,  // 330: llm.v1.LlmService.DeleteAgentProfile:output_type -> llm.v1.DeleteAgentProfileResponse
-	68,  // 331: llm.v1.LlmService.GetAgentProfile:output_type -> llm.v1.GetAgentProfileResponse
-	70,  // 332: llm.v1.LlmService.ListAgentProfiles:output_type -> llm.v1.ListAgentProfilesResponse
-	56,  // 333: llm.v1.LlmService.GetAgentProfileOverlay:output_type -> llm.v1.GetAgentProfileOverlayResponse
-	58,  // 334: llm.v1.LlmService.SetAgentProfileOverlay:output_type -> llm.v1.SetAgentProfileOverlayResponse
-	60,  // 335: llm.v1.LlmService.ResetAgentProfileOverlay:output_type -> llm.v1.ResetAgentProfileOverlayResponse
-	72,  // 336: llm.v1.LlmService.CreateSessionFromAgentProfile:output_type -> llm.v1.CreateSessionFromAgentProfileResponse
-	103, // 337: llm.v1.LlmService.ListLlmProviders:output_type -> llm.v1.ListLlmProvidersResponse
-	106, // 338: llm.v1.LlmService.ListSupportedLlmProviderTypes:output_type -> llm.v1.ListSupportedLlmProviderTypesResponse
-	108, // 339: llm.v1.LlmService.RefreshLlmProviderModels:output_type -> llm.v1.RefreshLlmProviderModelsResponse
-	110, // 340: llm.v1.LlmService.ListLlmCatalogModels:output_type -> llm.v1.ListLlmCatalogModelsResponse
-	120, // 341: llm.v1.LlmService.RegisterLlmProvider:output_type -> llm.v1.RegisterLlmProviderResponse
-	122, // 342: llm.v1.LlmService.UnregisterLlmProvider:output_type -> llm.v1.UnregisterLlmProviderResponse
-	124, // 343: llm.v1.LlmService.GetLlmProviderConfig:output_type -> llm.v1.GetLlmProviderConfigResponse
-	126, // 344: llm.v1.LlmService.UpdateLlmProviderConfig:output_type -> llm.v1.UpdateLlmProviderConfigResponse
-	143, // 345: llm.v1.LlmService.RunProviderAuthCommand:output_type -> llm.v1.ProviderAuthCommandOutput
-	129, // 346: llm.v1.LlmService.DiscoverProviderBinaries:output_type -> llm.v1.DiscoverProviderBinariesResponse
-	132, // 347: llm.v1.LlmService.CheckProviderConnection:output_type -> llm.v1.CheckProviderConnectionResponse
-	136, // 348: llm.v1.LlmService.StartProviderAuthSession:output_type -> llm.v1.StartProviderAuthSessionResponse
-	143, // 349: llm.v1.LlmService.StreamProviderAuthOutput:output_type -> llm.v1.ProviderAuthCommandOutput
-	139, // 350: llm.v1.LlmService.SendProviderAuthInput:output_type -> llm.v1.SendProviderAuthInputResponse
-	141, // 351: llm.v1.LlmService.EndProviderAuthSession:output_type -> llm.v1.EndProviderAuthSessionResponse
-	148, // 352: llm.v1.LlmService.RegisterUserEmbeddingProvider:output_type -> llm.v1.RegisterUserEmbeddingProviderResponse
-	150, // 353: llm.v1.LlmService.UnregisterUserEmbeddingProvider:output_type -> llm.v1.UnregisterUserEmbeddingProviderResponse
-	152, // 354: llm.v1.LlmService.ListEmbeddingProviders:output_type -> llm.v1.ListEmbeddingProvidersResponse
-	227, // 355: llm.v1.LlmService.GetSessionTokenUsage:output_type -> llm.v1.GetSessionTokenUsageResponse
-	230, // 356: llm.v1.LlmService.ListTurnDecorations:output_type -> llm.v1.ListTurnDecorationsResponse
-	233, // 357: llm.v1.LlmService.GetSessionTurnBreakdown:output_type -> llm.v1.GetSessionTurnBreakdownResponse
-	235, // 358: llm.v1.LlmService.GetScopeTokenMetrics:output_type -> llm.v1.GetScopeTokenMetricsResponse
-	241, // 359: llm.v1.LlmService.GetTokenSavingsTimeline:output_type -> llm.v1.GetTokenSavingsTimelineResponse
-	238, // 360: llm.v1.LlmService.GetTokenUsageTimeline:output_type -> llm.v1.GetTokenUsageTimelineResponse
-	157, // 361: llm.v1.LlmService.QueryUsage:output_type -> llm.v1.QueryUsageResponse
-	160, // 362: llm.v1.LlmService.QueryToolUsage:output_type -> llm.v1.QueryToolUsageResponse
-	243, // 363: llm.v1.LlmService.GetToolResultOriginal:output_type -> llm.v1.GetToolResultOriginalResponse
-	245, // 364: llm.v1.LlmService.UpdateSessionCompressionSettings:output_type -> llm.v1.UpdateSessionCompressionSettingsResponse
-	185, // 365: llm.v1.LlmService.UpsertSessionDraft:output_type -> llm.v1.UpsertSessionDraftResponse
-	187, // 366: llm.v1.LlmService.GetSessionDraft:output_type -> llm.v1.GetSessionDraftResponse
-	189, // 367: llm.v1.LlmService.ClearSessionDraft:output_type -> llm.v1.ClearSessionDraftResponse
-	191, // 368: llm.v1.LlmService.EnqueueMessage:output_type -> llm.v1.EnqueueMessageResponse
-	200, // 369: llm.v1.LlmService.ListQueue:output_type -> llm.v1.ListQueueResponse
-	202, // 370: llm.v1.LlmService.RemoveQueuedMessage:output_type -> llm.v1.RemoveQueuedMessageResponse
-	204, // 371: llm.v1.LlmService.ReorderQueue:output_type -> llm.v1.ReorderQueueResponse
-	206, // 372: llm.v1.LlmService.SetQueuePaused:output_type -> llm.v1.SetQueuePausedResponse
-	208, // 373: llm.v1.LlmService.ClaimNextQueuedMessage:output_type -> llm.v1.ClaimNextQueuedMessageResponse
-	210, // 374: llm.v1.LlmService.HeartbeatQueuedMessage:output_type -> llm.v1.HeartbeatQueuedMessageResponse
-	212, // 375: llm.v1.LlmService.MarkQueuedMessageStarted:output_type -> llm.v1.MarkQueuedMessageStartedResponse
-	214, // 376: llm.v1.LlmService.RetireQueuedMessage:output_type -> llm.v1.RetireQueuedMessageResponse
-	216, // 377: llm.v1.LlmService.ReleaseQueuedMessage:output_type -> llm.v1.ReleaseQueuedMessageResponse
-	250, // 378: llm.v1.LlmService.GetSession:output_type -> llm.v1.GetSessionResponse
-	252, // 379: llm.v1.LlmService.SetSessionMeta:output_type -> llm.v1.SetSessionMetaResponse
-	254, // 380: llm.v1.LlmService.ListSessions:output_type -> llm.v1.ListSessionsResponse
-	256, // 381: llm.v1.LlmService.UpdateSessionTags:output_type -> llm.v1.UpdateSessionTagsResponse
-	270, // 382: llm.v1.LlmService.SetSessionCursor:output_type -> llm.v1.SetSessionCursorResponse
-	272, // 383: llm.v1.LlmService.AdvanceSessionCursor:output_type -> llm.v1.AdvanceSessionCursorResponse
-	266, // 384: llm.v1.LlmService.DeleteSession:output_type -> llm.v1.DeleteSessionResponse
-	260, // 385: llm.v1.LlmService.GetStorageStats:output_type -> llm.v1.GetStorageStatsResponse
-	262, // 386: llm.v1.LlmService.DeleteSessions:output_type -> llm.v1.DeleteSessionsResponse
-	264, // 387: llm.v1.LlmService.Compact:output_type -> llm.v1.CompactResponse
-	268, // 388: llm.v1.LlmService.ForkSession:output_type -> llm.v1.ForkSessionResponse
-	290, // 389: llm.v1.SessionCacheService.Get:output_type -> llm.v1.SessionCacheGetResponse
-	292, // 390: llm.v1.SessionCacheService.Set:output_type -> llm.v1.SessionCacheSetResponse
-	294, // 391: llm.v1.SessionCacheService.Delete:output_type -> llm.v1.SessionCacheDeleteResponse
-	304, // [304:392] is the sub-list for method output_type
-	216, // [216:304] is the sub-list for method input_type
-	216, // [216:216] is the sub-list for extension type_name
-	216, // [216:216] is the sub-list for extension extendee
-	0,   // [0:216] is the sub-list for field type_name
+	297, // 64: llm.v1.CreateSessionFromAgentProfileRequest.tool_context:type_name -> llm.v1.CreateSessionFromAgentProfileRequest.ToolContextEntry
+	48,  // 65: llm.v1.RegisterSessionToolRequest.tool:type_name -> llm.v1.ToolDefinition
+	48,  // 66: llm.v1.ListSessionToolsResponse.tools:type_name -> llm.v1.ToolDefinition
+	48,  // 67: llm.v1.ListToolsResponse.tools:type_name -> llm.v1.ToolDefinition
+	31,  // 68: llm.v1.GetSessionHistoryResponse.messages:type_name -> llm.v1.Message
+	86,  // 69: llm.v1.GetSessionHistoryResponse.attachment_rows:type_name -> llm.v1.SessionAttachmentRow
+	87,  // 70: llm.v1.GetSessionHistoryResponse.tracked_documents:type_name -> llm.v1.TrackedDocumentRef
+	31,  // 71: llm.v1.ReplaceSessionHistoryRequest.messages:type_name -> llm.v1.Message
+	22,  // 72: llm.v1.UpsertSessionAttachmentRequest.attachment:type_name -> llm.v1.MessageAttachment
+	5,   // 73: llm.v1.LlmProviderInfo.type:type_name -> llm.v1.LlmProviderType
+	100, // 74: llm.v1.ListLlmProvidersResponse.providers:type_name -> llm.v1.LlmProviderInfo
+	5,   // 75: llm.v1.SupportedLlmProviderType.type:type_name -> llm.v1.LlmProviderType
+	104, // 76: llm.v1.ListSupportedLlmProviderTypesResponse.types:type_name -> llm.v1.SupportedLlmProviderType
+	101, // 77: llm.v1.ListLlmCatalogModelsResponse.models:type_name -> llm.v1.CatalogLlmModel
+	6,   // 78: llm.v1.CursorCliLlmConfig.cli_mode:type_name -> llm.v1.CursorCliMode
+	34,  // 79: llm.v1.OpenRouterLlmConfig.default_call_options:type_name -> llm.v1.OpenRouterCallOptions
+	5,   // 80: llm.v1.RegisterLlmProviderRequest.type:type_name -> llm.v1.LlmProviderType
+	111, // 81: llm.v1.RegisterLlmProviderRequest.anthropic:type_name -> llm.v1.AnthropicLlmConfig
+	112, // 82: llm.v1.RegisterLlmProviderRequest.openai:type_name -> llm.v1.OpenAiLlmConfig
+	113, // 83: llm.v1.RegisterLlmProviderRequest.ollama:type_name -> llm.v1.OllamaLlmConfig
+	114, // 84: llm.v1.RegisterLlmProviderRequest.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
+	115, // 85: llm.v1.RegisterLlmProviderRequest.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
+	118, // 86: llm.v1.RegisterLlmProviderRequest.bedrock:type_name -> llm.v1.BedrockLlmConfig
+	116, // 87: llm.v1.RegisterLlmProviderRequest.gemini:type_name -> llm.v1.GeminiLlmConfig
+	117, // 88: llm.v1.RegisterLlmProviderRequest.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
+	5,   // 89: llm.v1.GetLlmProviderConfigResponse.type:type_name -> llm.v1.LlmProviderType
+	111, // 90: llm.v1.GetLlmProviderConfigResponse.anthropic:type_name -> llm.v1.AnthropicLlmConfig
+	112, // 91: llm.v1.GetLlmProviderConfigResponse.openai:type_name -> llm.v1.OpenAiLlmConfig
+	113, // 92: llm.v1.GetLlmProviderConfigResponse.ollama:type_name -> llm.v1.OllamaLlmConfig
+	114, // 93: llm.v1.GetLlmProviderConfigResponse.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
+	115, // 94: llm.v1.GetLlmProviderConfigResponse.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
+	118, // 95: llm.v1.GetLlmProviderConfigResponse.bedrock:type_name -> llm.v1.BedrockLlmConfig
+	116, // 96: llm.v1.GetLlmProviderConfigResponse.gemini:type_name -> llm.v1.GeminiLlmConfig
+	117, // 97: llm.v1.GetLlmProviderConfigResponse.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
+	5,   // 98: llm.v1.UpdateLlmProviderConfigRequest.type:type_name -> llm.v1.LlmProviderType
+	111, // 99: llm.v1.UpdateLlmProviderConfigRequest.anthropic:type_name -> llm.v1.AnthropicLlmConfig
+	112, // 100: llm.v1.UpdateLlmProviderConfigRequest.openai:type_name -> llm.v1.OpenAiLlmConfig
+	113, // 101: llm.v1.UpdateLlmProviderConfigRequest.ollama:type_name -> llm.v1.OllamaLlmConfig
+	114, // 102: llm.v1.UpdateLlmProviderConfigRequest.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
+	115, // 103: llm.v1.UpdateLlmProviderConfigRequest.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
+	118, // 104: llm.v1.UpdateLlmProviderConfigRequest.bedrock:type_name -> llm.v1.BedrockLlmConfig
+	116, // 105: llm.v1.UpdateLlmProviderConfigRequest.gemini:type_name -> llm.v1.GeminiLlmConfig
+	117, // 106: llm.v1.UpdateLlmProviderConfigRequest.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
+	5,   // 107: llm.v1.DiscoverProviderBinariesRequest.provider_type:type_name -> llm.v1.LlmProviderType
+	128, // 108: llm.v1.DiscoverProviderBinariesResponse.binaries:type_name -> llm.v1.DiscoveredProviderBinary
+	5,   // 109: llm.v1.CheckProviderConnectionRequest.provider_type:type_name -> llm.v1.LlmProviderType
+	111, // 110: llm.v1.CheckProviderConnectionRequest.anthropic:type_name -> llm.v1.AnthropicLlmConfig
+	112, // 111: llm.v1.CheckProviderConnectionRequest.openai:type_name -> llm.v1.OpenAiLlmConfig
+	113, // 112: llm.v1.CheckProviderConnectionRequest.ollama:type_name -> llm.v1.OllamaLlmConfig
+	114, // 113: llm.v1.CheckProviderConnectionRequest.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
+	115, // 114: llm.v1.CheckProviderConnectionRequest.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
+	118, // 115: llm.v1.CheckProviderConnectionRequest.bedrock:type_name -> llm.v1.BedrockLlmConfig
+	116, // 116: llm.v1.CheckProviderConnectionRequest.gemini:type_name -> llm.v1.GeminiLlmConfig
+	117, // 117: llm.v1.CheckProviderConnectionRequest.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
+	7,   // 118: llm.v1.CheckProviderConnectionResponse.status:type_name -> llm.v1.ProviderConnectionStatus
+	295, // 119: llm.v1.CheckProviderConnectionResponse.error:type_name -> llm.v1.LlmError
+	8,   // 120: llm.v1.CheckProviderConnectionResponse.credential_source:type_name -> llm.v1.CredentialSource
+	131, // 121: llm.v1.CheckProviderConnectionResponse.caller_identity:type_name -> llm.v1.CallerIdentity
+	5,   // 122: llm.v1.ProviderAuthCommandStart.provider_type:type_name -> llm.v1.LlmProviderType
+	5,   // 123: llm.v1.StartProviderAuthSessionRequest.provider_type:type_name -> llm.v1.LlmProviderType
+	134, // 124: llm.v1.SendProviderAuthInputRequest.resize:type_name -> llm.v1.ProviderAuthCommandResize
+	133, // 125: llm.v1.ProviderAuthCommandInput.start:type_name -> llm.v1.ProviderAuthCommandStart
+	134, // 126: llm.v1.ProviderAuthCommandInput.resize:type_name -> llm.v1.ProviderAuthCommandResize
+	144, // 127: llm.v1.RegisterUserEmbeddingProviderRequest.ollama:type_name -> llm.v1.UserOllamaEmbeddingConfig
+	145, // 128: llm.v1.RegisterUserEmbeddingProviderRequest.openai_compat:type_name -> llm.v1.UserOpenAiCompatEmbeddingConfig
+	146, // 129: llm.v1.RegisterUserEmbeddingProviderRequest.bedrock:type_name -> llm.v1.UserBedrockEmbeddingConfig
+	9,   // 130: llm.v1.QueryUsageRequest.group_by:type_name -> llm.v1.UsageGroupBy
+	155, // 131: llm.v1.QueryUsageResponse.rows:type_name -> llm.v1.UsageRow
+	156, // 132: llm.v1.QueryUsageResponse.totals:type_name -> llm.v1.UsageTotal
+	159, // 133: llm.v1.QueryToolUsageResponse.stats:type_name -> llm.v1.ToolUsageStat
+	153, // 134: llm.v1.EvAssistantTurnFinished.usage:type_name -> llm.v1.TokenUsage
+	22,  // 135: llm.v1.QueuedMessage.attachments:type_name -> llm.v1.MessageAttachment
+	178, // 136: llm.v1.QueuedMessage.turn_options:type_name -> llm.v1.TurnOptions
+	177, // 137: llm.v1.EvTurnQueued.entry:type_name -> llm.v1.QueuedMessage
+	177, // 138: llm.v1.EvQueueChanged.queue:type_name -> llm.v1.QueuedMessage
+	161, // 139: llm.v1.ConversationStreamFrame.user_turn_committed:type_name -> llm.v1.EvUserTurnCommitted
+	162, // 140: llm.v1.ConversationStreamFrame.assistant_turn_started:type_name -> llm.v1.EvAssistantTurnStarted
+	163, // 141: llm.v1.ConversationStreamFrame.assistant_thinking_delta:type_name -> llm.v1.EvAssistantThinkingDelta
+	165, // 142: llm.v1.ConversationStreamFrame.assistant_text_delta:type_name -> llm.v1.EvAssistantTextDelta
+	166, // 143: llm.v1.ConversationStreamFrame.tool_call_stream_started:type_name -> llm.v1.EvToolCallStreamStarted
+	167, // 144: llm.v1.ConversationStreamFrame.tool_call_args_delta:type_name -> llm.v1.EvToolCallArgsDelta
+	168, // 145: llm.v1.ConversationStreamFrame.tool_call_stream_finished:type_name -> llm.v1.EvToolCallStreamFinished
+	169, // 146: llm.v1.ConversationStreamFrame.tool_execution_started:type_name -> llm.v1.EvToolExecutionStarted
+	170, // 147: llm.v1.ConversationStreamFrame.tool_execution_finished:type_name -> llm.v1.EvToolExecutionFinished
+	171, // 148: llm.v1.ConversationStreamFrame.assistant_turn_finished:type_name -> llm.v1.EvAssistantTurnFinished
+	172, // 149: llm.v1.ConversationStreamFrame.assistant_turn_failed:type_name -> llm.v1.EvAssistantTurnFailed
+	173, // 150: llm.v1.ConversationStreamFrame.conversation_aborted:type_name -> llm.v1.EvConversationAborted
+	44,  // 151: llm.v1.ConversationStreamFrame.stream_complete:type_name -> llm.v1.AssistantReply
+	164, // 152: llm.v1.ConversationStreamFrame.assistant_activity_snapshot:type_name -> llm.v1.EvAssistantActivitySnapshot
+	174, // 153: llm.v1.ConversationStreamFrame.session_status:type_name -> llm.v1.EvSessionStatus
+	175, // 154: llm.v1.ConversationStreamFrame.session_title_changed:type_name -> llm.v1.EvSessionTitleChanged
+	176, // 155: llm.v1.ConversationStreamFrame.todos_updated:type_name -> llm.v1.EvTodosUpdated
+	180, // 156: llm.v1.ConversationStreamFrame.queue_changed:type_name -> llm.v1.EvQueueChanged
+	181, // 157: llm.v1.ConversationStreamFrame.attachment_upserted:type_name -> llm.v1.EvAttachmentUpserted
+	182, // 158: llm.v1.ConversationStreamFrame.attachment_deleted:type_name -> llm.v1.EvAttachmentDeleted
+	179, // 159: llm.v1.ConversationStreamFrame.turn_queued:type_name -> llm.v1.EvTurnQueued
+	222, // 160: llm.v1.ConversationStreamFrame.turn_result:type_name -> llm.v1.TurnResult
+	22,  // 161: llm.v1.EnqueueMessageRequest.attachments:type_name -> llm.v1.MessageAttachment
+	178, // 162: llm.v1.EnqueueMessageRequest.turn_options:type_name -> llm.v1.TurnOptions
+	177, // 163: llm.v1.EnqueueMessageResponse.entry:type_name -> llm.v1.QueuedMessage
+	177, // 164: llm.v1.AnswerAskCardResponse.entry:type_name -> llm.v1.QueuedMessage
+	194, // 165: llm.v1.ListOpenAskCardsResponse.cards:type_name -> llm.v1.OpenAskCard
+	194, // 166: llm.v1.AskCardChange.card:type_name -> llm.v1.OpenAskCard
+	177, // 167: llm.v1.ListQueueResponse.queue:type_name -> llm.v1.QueuedMessage
+	177, // 168: llm.v1.ReorderQueueResponse.queue:type_name -> llm.v1.QueuedMessage
+	177, // 169: llm.v1.ClaimNextQueuedMessageResponse.entry:type_name -> llm.v1.QueuedMessage
+	31,  // 170: llm.v1.ChatStreamRequest.messages:type_name -> llm.v1.Message
+	36,  // 171: llm.v1.ChatStreamRequest.options:type_name -> llm.v1.CallOptions
+	223, // 172: llm.v1.ChatStreamRequest.system_prompt_sections:type_name -> llm.v1.SystemPromptSection
+	30,  // 173: llm.v1.ChatStreamRequest.tracked_documents:type_name -> llm.v1.TrackedDocument
+	178, // 174: llm.v1.ChatStreamRequest.turn_options:type_name -> llm.v1.TurnOptions
+	298, // 175: llm.v1.ChatStreamRequest.tool_context:type_name -> llm.v1.ChatStreamRequest.ToolContextEntry
+	218, // 176: llm.v1.ChatStreamRequest.result_spec:type_name -> llm.v1.ResultSpec
+	10,  // 177: llm.v1.HookRequest.kind:type_name -> llm.v1.HookKind
+	11,  // 178: llm.v1.HookVerdict.verdict:type_name -> llm.v1.HookVerdictKind
+	12,  // 179: llm.v1.TurnResult.failure:type_name -> llm.v1.TurnResultFailure
+	221, // 180: llm.v1.TurnResult.last_errors:type_name -> llm.v1.ResultValidationErrors
+	228, // 181: llm.v1.ListTurnDecorationsResponse.decorations:type_name -> llm.v1.TurnDecoration
+	231, // 182: llm.v1.GetSessionTurnBreakdownResponse.turns:type_name -> llm.v1.TurnUsageEntry
+	236, // 183: llm.v1.GetTokenUsageTimelineResponse.buckets:type_name -> llm.v1.TokenUsageBucket
+	239, // 184: llm.v1.GetTokenSavingsTimelineResponse.buckets:type_name -> llm.v1.TokenSavingsBucket
+	299, // 185: llm.v1.SessionMeta.tags:type_name -> llm.v1.SessionMeta.TagsEntry
+	300, // 186: llm.v1.SessionSummary.tags:type_name -> llm.v1.SessionSummary.TagsEntry
+	247, // 187: llm.v1.GetSessionResponse.meta:type_name -> llm.v1.SessionMeta
+	247, // 188: llm.v1.SetSessionMetaRequest.meta:type_name -> llm.v1.SessionMeta
+	13,  // 189: llm.v1.ListSessionsRequest.sort_by:type_name -> llm.v1.SessionSortField
+	14,  // 190: llm.v1.ListSessionsRequest.order:type_name -> llm.v1.SessionSortOrder
+	301, // 191: llm.v1.ListSessionsRequest.tag_filters:type_name -> llm.v1.ListSessionsRequest.TagFiltersEntry
+	248, // 192: llm.v1.ListSessionsResponse.sessions:type_name -> llm.v1.SessionSummary
+	302, // 193: llm.v1.UpdateSessionTagsRequest.tags:type_name -> llm.v1.UpdateSessionTagsRequest.TagsEntry
+	303, // 194: llm.v1.UpdateSessionTagsResponse.tags:type_name -> llm.v1.UpdateSessionTagsResponse.TagsEntry
+	258, // 195: llm.v1.GetStorageStatsResponse.tables:type_name -> llm.v1.StorageTableStat
+	259, // 196: llm.v1.GetStorageStatsResponse.largest_sessions:type_name -> llm.v1.StorageSessionStat
+	275, // 197: llm.v1.ToolExecutionResult.attachments:type_name -> llm.v1.ToolResultAttachment
+	48,  // 198: llm.v1.ExecutorHello.tools:type_name -> llm.v1.ToolDefinition
+	278, // 199: llm.v1.ExecutorHelloAck.rejected_tools:type_name -> llm.v1.RejectedTool
+	15,  // 200: llm.v1.ExecutorToolCall.origin:type_name -> llm.v1.ToolCallOrigin
+	304, // 201: llm.v1.ExecutorToolCall.tool_context:type_name -> llm.v1.ExecutorToolCall.ToolContextEntry
+	275, // 202: llm.v1.ToolCallOutput.attachments:type_name -> llm.v1.ToolResultAttachment
+	22,  // 203: llm.v1.ToolCallOutput.cards:type_name -> llm.v1.MessageAttachment
+	282, // 204: llm.v1.ToolCallResult.output:type_name -> llm.v1.ToolCallOutput
+	283, // 205: llm.v1.ToolCallResult.failure:type_name -> llm.v1.ToolCallFailure
+	273, // 206: llm.v1.ToolProviderToServer.hello:type_name -> llm.v1.ToolProviderHello
+	276, // 207: llm.v1.ToolProviderToServer.result:type_name -> llm.v1.ToolExecutionResult
+	277, // 208: llm.v1.ToolProviderToServer.executor_hello:type_name -> llm.v1.ExecutorHello
+	284, // 209: llm.v1.ToolProviderToServer.tool_call_result:type_name -> llm.v1.ToolCallResult
+	274, // 210: llm.v1.ToolServerToProvider.invoke:type_name -> llm.v1.ToolExecutionInvoke
+	279, // 211: llm.v1.ToolServerToProvider.executor_hello_ack:type_name -> llm.v1.ExecutorHelloAck
+	280, // 212: llm.v1.ToolServerToProvider.tool_call:type_name -> llm.v1.ExecutorToolCall
+	281, // 213: llm.v1.ToolServerToProvider.tool_call_cancel:type_name -> llm.v1.ToolCallCancel
+	16,  // 214: llm.v1.LlmError.kind:type_name -> llm.v1.LlmErrorKind
+	5,   // 215: llm.v1.LlmError.provider_type:type_name -> llm.v1.LlmProviderType
+	305, // 216: llm.v1.LlmError.retry_after:type_name -> google.protobuf.Duration
+	285, // 217: llm.v1.ToolProviderService.Connect:input_type -> llm.v1.ToolProviderToServer
+	39,  // 218: llm.v1.LlmService.GenerateOnce:input_type -> llm.v1.GenerateOnceRequest
+	41,  // 219: llm.v1.LlmService.Complete:input_type -> llm.v1.CompleteRequest
+	41,  // 220: llm.v1.LlmService.CompleteStream:input_type -> llm.v1.CompleteRequest
+	217, // 221: llm.v1.LlmService.ChatStream:input_type -> llm.v1.ChatStreamRequest
+	90,  // 222: llm.v1.LlmService.CancelTurn:input_type -> llm.v1.CancelTurnRequest
+	287, // 223: llm.v1.LlmService.InvokeTool:input_type -> llm.v1.InvokeToolRequest
+	89,  // 224: llm.v1.LlmService.SubscribeSessionEvents:input_type -> llm.v1.SubscribeSessionEventsRequest
+	224, // 225: llm.v1.LlmService.SubmitToolResults:input_type -> llm.v1.SubmitToolResultsRequest
+	85,  // 226: llm.v1.LlmService.GetSessionHistory:input_type -> llm.v1.GetSessionHistoryRequest
+	92,  // 227: llm.v1.LlmService.ReplaceSessionHistory:input_type -> llm.v1.ReplaceSessionHistoryRequest
+	94,  // 228: llm.v1.LlmService.UpsertSessionAttachment:input_type -> llm.v1.UpsertSessionAttachmentRequest
+	96,  // 229: llm.v1.LlmService.DeleteSessionAttachment:input_type -> llm.v1.DeleteSessionAttachmentRequest
+	98,  // 230: llm.v1.LlmService.PatchAssistantMessageContent:input_type -> llm.v1.PatchAssistantMessageContentRequest
+	192, // 231: llm.v1.LlmService.AnswerAskCard:input_type -> llm.v1.AnswerAskCardRequest
+	195, // 232: llm.v1.LlmService.ListOpenAskCards:input_type -> llm.v1.ListOpenAskCardsRequest
+	197, // 233: llm.v1.LlmService.SubscribeAskCards:input_type -> llm.v1.SubscribeAskCardsRequest
+	50,  // 234: llm.v1.LlmService.EnsureSession:input_type -> llm.v1.EnsureSessionRequest
+	73,  // 235: llm.v1.LlmService.UpdateSessionLlm:input_type -> llm.v1.UpdateSessionLlmRequest
+	75,  // 236: llm.v1.LlmService.DestroySession:input_type -> llm.v1.DestroySessionRequest
+	77,  // 237: llm.v1.LlmService.RegisterSessionTool:input_type -> llm.v1.RegisterSessionToolRequest
+	79,  // 238: llm.v1.LlmService.UnregisterSessionTool:input_type -> llm.v1.UnregisterSessionToolRequest
+	81,  // 239: llm.v1.LlmService.ListSessionTools:input_type -> llm.v1.ListSessionToolsRequest
+	83,  // 240: llm.v1.LlmService.ListTools:input_type -> llm.v1.ListToolsRequest
+	61,  // 241: llm.v1.LlmService.CreateAgentProfile:input_type -> llm.v1.CreateAgentProfileRequest
+	63,  // 242: llm.v1.LlmService.UpdateAgentProfile:input_type -> llm.v1.UpdateAgentProfileRequest
+	65,  // 243: llm.v1.LlmService.DeleteAgentProfile:input_type -> llm.v1.DeleteAgentProfileRequest
+	67,  // 244: llm.v1.LlmService.GetAgentProfile:input_type -> llm.v1.GetAgentProfileRequest
+	69,  // 245: llm.v1.LlmService.ListAgentProfiles:input_type -> llm.v1.ListAgentProfilesRequest
+	55,  // 246: llm.v1.LlmService.GetAgentProfileOverlay:input_type -> llm.v1.GetAgentProfileOverlayRequest
+	57,  // 247: llm.v1.LlmService.SetAgentProfileOverlay:input_type -> llm.v1.SetAgentProfileOverlayRequest
+	59,  // 248: llm.v1.LlmService.ResetAgentProfileOverlay:input_type -> llm.v1.ResetAgentProfileOverlayRequest
+	71,  // 249: llm.v1.LlmService.CreateSessionFromAgentProfile:input_type -> llm.v1.CreateSessionFromAgentProfileRequest
+	102, // 250: llm.v1.LlmService.ListLlmProviders:input_type -> llm.v1.ListLlmProvidersRequest
+	105, // 251: llm.v1.LlmService.ListSupportedLlmProviderTypes:input_type -> llm.v1.ListSupportedLlmProviderTypesRequest
+	107, // 252: llm.v1.LlmService.RefreshLlmProviderModels:input_type -> llm.v1.RefreshLlmProviderModelsRequest
+	109, // 253: llm.v1.LlmService.ListLlmCatalogModels:input_type -> llm.v1.ListLlmCatalogModelsRequest
+	119, // 254: llm.v1.LlmService.RegisterLlmProvider:input_type -> llm.v1.RegisterLlmProviderRequest
+	121, // 255: llm.v1.LlmService.UnregisterLlmProvider:input_type -> llm.v1.UnregisterLlmProviderRequest
+	123, // 256: llm.v1.LlmService.GetLlmProviderConfig:input_type -> llm.v1.GetLlmProviderConfigRequest
+	125, // 257: llm.v1.LlmService.UpdateLlmProviderConfig:input_type -> llm.v1.UpdateLlmProviderConfigRequest
+	142, // 258: llm.v1.LlmService.RunProviderAuthCommand:input_type -> llm.v1.ProviderAuthCommandInput
+	127, // 259: llm.v1.LlmService.DiscoverProviderBinaries:input_type -> llm.v1.DiscoverProviderBinariesRequest
+	130, // 260: llm.v1.LlmService.CheckProviderConnection:input_type -> llm.v1.CheckProviderConnectionRequest
+	135, // 261: llm.v1.LlmService.StartProviderAuthSession:input_type -> llm.v1.StartProviderAuthSessionRequest
+	137, // 262: llm.v1.LlmService.StreamProviderAuthOutput:input_type -> llm.v1.StreamProviderAuthOutputRequest
+	138, // 263: llm.v1.LlmService.SendProviderAuthInput:input_type -> llm.v1.SendProviderAuthInputRequest
+	140, // 264: llm.v1.LlmService.EndProviderAuthSession:input_type -> llm.v1.EndProviderAuthSessionRequest
+	147, // 265: llm.v1.LlmService.RegisterUserEmbeddingProvider:input_type -> llm.v1.RegisterUserEmbeddingProviderRequest
+	149, // 266: llm.v1.LlmService.UnregisterUserEmbeddingProvider:input_type -> llm.v1.UnregisterUserEmbeddingProviderRequest
+	151, // 267: llm.v1.LlmService.ListEmbeddingProviders:input_type -> llm.v1.ListEmbeddingProvidersRequest
+	226, // 268: llm.v1.LlmService.GetSessionTokenUsage:input_type -> llm.v1.GetSessionTokenUsageRequest
+	229, // 269: llm.v1.LlmService.ListTurnDecorations:input_type -> llm.v1.ListTurnDecorationsRequest
+	232, // 270: llm.v1.LlmService.GetSessionTurnBreakdown:input_type -> llm.v1.GetSessionTurnBreakdownRequest
+	234, // 271: llm.v1.LlmService.GetScopeTokenMetrics:input_type -> llm.v1.GetScopeTokenMetricsRequest
+	240, // 272: llm.v1.LlmService.GetTokenSavingsTimeline:input_type -> llm.v1.GetTokenSavingsTimelineRequest
+	237, // 273: llm.v1.LlmService.GetTokenUsageTimeline:input_type -> llm.v1.GetTokenUsageTimelineRequest
+	154, // 274: llm.v1.LlmService.QueryUsage:input_type -> llm.v1.QueryUsageRequest
+	158, // 275: llm.v1.LlmService.QueryToolUsage:input_type -> llm.v1.QueryToolUsageRequest
+	242, // 276: llm.v1.LlmService.GetToolResultOriginal:input_type -> llm.v1.GetToolResultOriginalRequest
+	244, // 277: llm.v1.LlmService.UpdateSessionCompressionSettings:input_type -> llm.v1.UpdateSessionCompressionSettingsRequest
+	184, // 278: llm.v1.LlmService.UpsertSessionDraft:input_type -> llm.v1.UpsertSessionDraftRequest
+	186, // 279: llm.v1.LlmService.GetSessionDraft:input_type -> llm.v1.GetSessionDraftRequest
+	188, // 280: llm.v1.LlmService.ClearSessionDraft:input_type -> llm.v1.ClearSessionDraftRequest
+	190, // 281: llm.v1.LlmService.EnqueueMessage:input_type -> llm.v1.EnqueueMessageRequest
+	199, // 282: llm.v1.LlmService.ListQueue:input_type -> llm.v1.ListQueueRequest
+	201, // 283: llm.v1.LlmService.RemoveQueuedMessage:input_type -> llm.v1.RemoveQueuedMessageRequest
+	203, // 284: llm.v1.LlmService.ReorderQueue:input_type -> llm.v1.ReorderQueueRequest
+	205, // 285: llm.v1.LlmService.SetQueuePaused:input_type -> llm.v1.SetQueuePausedRequest
+	207, // 286: llm.v1.LlmService.ClaimNextQueuedMessage:input_type -> llm.v1.ClaimNextQueuedMessageRequest
+	209, // 287: llm.v1.LlmService.HeartbeatQueuedMessage:input_type -> llm.v1.HeartbeatQueuedMessageRequest
+	211, // 288: llm.v1.LlmService.MarkQueuedMessageStarted:input_type -> llm.v1.MarkQueuedMessageStartedRequest
+	213, // 289: llm.v1.LlmService.RetireQueuedMessage:input_type -> llm.v1.RetireQueuedMessageRequest
+	215, // 290: llm.v1.LlmService.ReleaseQueuedMessage:input_type -> llm.v1.ReleaseQueuedMessageRequest
+	249, // 291: llm.v1.LlmService.GetSession:input_type -> llm.v1.GetSessionRequest
+	251, // 292: llm.v1.LlmService.SetSessionMeta:input_type -> llm.v1.SetSessionMetaRequest
+	253, // 293: llm.v1.LlmService.ListSessions:input_type -> llm.v1.ListSessionsRequest
+	255, // 294: llm.v1.LlmService.UpdateSessionTags:input_type -> llm.v1.UpdateSessionTagsRequest
+	269, // 295: llm.v1.LlmService.SetSessionCursor:input_type -> llm.v1.SetSessionCursorRequest
+	271, // 296: llm.v1.LlmService.AdvanceSessionCursor:input_type -> llm.v1.AdvanceSessionCursorRequest
+	265, // 297: llm.v1.LlmService.DeleteSession:input_type -> llm.v1.DeleteSessionRequest
+	257, // 298: llm.v1.LlmService.GetStorageStats:input_type -> llm.v1.GetStorageStatsRequest
+	261, // 299: llm.v1.LlmService.DeleteSessions:input_type -> llm.v1.DeleteSessionsRequest
+	263, // 300: llm.v1.LlmService.Compact:input_type -> llm.v1.CompactRequest
+	267, // 301: llm.v1.LlmService.ForkSession:input_type -> llm.v1.ForkSessionRequest
+	289, // 302: llm.v1.SessionCacheService.Get:input_type -> llm.v1.SessionCacheGetRequest
+	291, // 303: llm.v1.SessionCacheService.Set:input_type -> llm.v1.SessionCacheSetRequest
+	293, // 304: llm.v1.SessionCacheService.Delete:input_type -> llm.v1.SessionCacheDeleteRequest
+	286, // 305: llm.v1.ToolProviderService.Connect:output_type -> llm.v1.ToolServerToProvider
+	44,  // 306: llm.v1.LlmService.GenerateOnce:output_type -> llm.v1.AssistantReply
+	42,  // 307: llm.v1.LlmService.Complete:output_type -> llm.v1.CompleteResponse
+	43,  // 308: llm.v1.LlmService.CompleteStream:output_type -> llm.v1.CompleteStreamResponse
+	183, // 309: llm.v1.LlmService.ChatStream:output_type -> llm.v1.ConversationStreamFrame
+	91,  // 310: llm.v1.LlmService.CancelTurn:output_type -> llm.v1.CancelTurnResponse
+	288, // 311: llm.v1.LlmService.InvokeTool:output_type -> llm.v1.InvokeToolResponse
+	183, // 312: llm.v1.LlmService.SubscribeSessionEvents:output_type -> llm.v1.ConversationStreamFrame
+	225, // 313: llm.v1.LlmService.SubmitToolResults:output_type -> llm.v1.SubmitToolResultsResponse
+	88,  // 314: llm.v1.LlmService.GetSessionHistory:output_type -> llm.v1.GetSessionHistoryResponse
+	93,  // 315: llm.v1.LlmService.ReplaceSessionHistory:output_type -> llm.v1.ReplaceSessionHistoryResponse
+	95,  // 316: llm.v1.LlmService.UpsertSessionAttachment:output_type -> llm.v1.UpsertSessionAttachmentResponse
+	97,  // 317: llm.v1.LlmService.DeleteSessionAttachment:output_type -> llm.v1.DeleteSessionAttachmentResponse
+	99,  // 318: llm.v1.LlmService.PatchAssistantMessageContent:output_type -> llm.v1.PatchAssistantMessageContentResponse
+	193, // 319: llm.v1.LlmService.AnswerAskCard:output_type -> llm.v1.AnswerAskCardResponse
+	196, // 320: llm.v1.LlmService.ListOpenAskCards:output_type -> llm.v1.ListOpenAskCardsResponse
+	198, // 321: llm.v1.LlmService.SubscribeAskCards:output_type -> llm.v1.AskCardChange
+	51,  // 322: llm.v1.LlmService.EnsureSession:output_type -> llm.v1.EnsureSessionResponse
+	74,  // 323: llm.v1.LlmService.UpdateSessionLlm:output_type -> llm.v1.UpdateSessionLlmResponse
+	76,  // 324: llm.v1.LlmService.DestroySession:output_type -> llm.v1.DestroySessionResponse
+	78,  // 325: llm.v1.LlmService.RegisterSessionTool:output_type -> llm.v1.RegisterSessionToolResponse
+	80,  // 326: llm.v1.LlmService.UnregisterSessionTool:output_type -> llm.v1.UnregisterSessionToolResponse
+	82,  // 327: llm.v1.LlmService.ListSessionTools:output_type -> llm.v1.ListSessionToolsResponse
+	84,  // 328: llm.v1.LlmService.ListTools:output_type -> llm.v1.ListToolsResponse
+	62,  // 329: llm.v1.LlmService.CreateAgentProfile:output_type -> llm.v1.CreateAgentProfileResponse
+	64,  // 330: llm.v1.LlmService.UpdateAgentProfile:output_type -> llm.v1.UpdateAgentProfileResponse
+	66,  // 331: llm.v1.LlmService.DeleteAgentProfile:output_type -> llm.v1.DeleteAgentProfileResponse
+	68,  // 332: llm.v1.LlmService.GetAgentProfile:output_type -> llm.v1.GetAgentProfileResponse
+	70,  // 333: llm.v1.LlmService.ListAgentProfiles:output_type -> llm.v1.ListAgentProfilesResponse
+	56,  // 334: llm.v1.LlmService.GetAgentProfileOverlay:output_type -> llm.v1.GetAgentProfileOverlayResponse
+	58,  // 335: llm.v1.LlmService.SetAgentProfileOverlay:output_type -> llm.v1.SetAgentProfileOverlayResponse
+	60,  // 336: llm.v1.LlmService.ResetAgentProfileOverlay:output_type -> llm.v1.ResetAgentProfileOverlayResponse
+	72,  // 337: llm.v1.LlmService.CreateSessionFromAgentProfile:output_type -> llm.v1.CreateSessionFromAgentProfileResponse
+	103, // 338: llm.v1.LlmService.ListLlmProviders:output_type -> llm.v1.ListLlmProvidersResponse
+	106, // 339: llm.v1.LlmService.ListSupportedLlmProviderTypes:output_type -> llm.v1.ListSupportedLlmProviderTypesResponse
+	108, // 340: llm.v1.LlmService.RefreshLlmProviderModels:output_type -> llm.v1.RefreshLlmProviderModelsResponse
+	110, // 341: llm.v1.LlmService.ListLlmCatalogModels:output_type -> llm.v1.ListLlmCatalogModelsResponse
+	120, // 342: llm.v1.LlmService.RegisterLlmProvider:output_type -> llm.v1.RegisterLlmProviderResponse
+	122, // 343: llm.v1.LlmService.UnregisterLlmProvider:output_type -> llm.v1.UnregisterLlmProviderResponse
+	124, // 344: llm.v1.LlmService.GetLlmProviderConfig:output_type -> llm.v1.GetLlmProviderConfigResponse
+	126, // 345: llm.v1.LlmService.UpdateLlmProviderConfig:output_type -> llm.v1.UpdateLlmProviderConfigResponse
+	143, // 346: llm.v1.LlmService.RunProviderAuthCommand:output_type -> llm.v1.ProviderAuthCommandOutput
+	129, // 347: llm.v1.LlmService.DiscoverProviderBinaries:output_type -> llm.v1.DiscoverProviderBinariesResponse
+	132, // 348: llm.v1.LlmService.CheckProviderConnection:output_type -> llm.v1.CheckProviderConnectionResponse
+	136, // 349: llm.v1.LlmService.StartProviderAuthSession:output_type -> llm.v1.StartProviderAuthSessionResponse
+	143, // 350: llm.v1.LlmService.StreamProviderAuthOutput:output_type -> llm.v1.ProviderAuthCommandOutput
+	139, // 351: llm.v1.LlmService.SendProviderAuthInput:output_type -> llm.v1.SendProviderAuthInputResponse
+	141, // 352: llm.v1.LlmService.EndProviderAuthSession:output_type -> llm.v1.EndProviderAuthSessionResponse
+	148, // 353: llm.v1.LlmService.RegisterUserEmbeddingProvider:output_type -> llm.v1.RegisterUserEmbeddingProviderResponse
+	150, // 354: llm.v1.LlmService.UnregisterUserEmbeddingProvider:output_type -> llm.v1.UnregisterUserEmbeddingProviderResponse
+	152, // 355: llm.v1.LlmService.ListEmbeddingProviders:output_type -> llm.v1.ListEmbeddingProvidersResponse
+	227, // 356: llm.v1.LlmService.GetSessionTokenUsage:output_type -> llm.v1.GetSessionTokenUsageResponse
+	230, // 357: llm.v1.LlmService.ListTurnDecorations:output_type -> llm.v1.ListTurnDecorationsResponse
+	233, // 358: llm.v1.LlmService.GetSessionTurnBreakdown:output_type -> llm.v1.GetSessionTurnBreakdownResponse
+	235, // 359: llm.v1.LlmService.GetScopeTokenMetrics:output_type -> llm.v1.GetScopeTokenMetricsResponse
+	241, // 360: llm.v1.LlmService.GetTokenSavingsTimeline:output_type -> llm.v1.GetTokenSavingsTimelineResponse
+	238, // 361: llm.v1.LlmService.GetTokenUsageTimeline:output_type -> llm.v1.GetTokenUsageTimelineResponse
+	157, // 362: llm.v1.LlmService.QueryUsage:output_type -> llm.v1.QueryUsageResponse
+	160, // 363: llm.v1.LlmService.QueryToolUsage:output_type -> llm.v1.QueryToolUsageResponse
+	243, // 364: llm.v1.LlmService.GetToolResultOriginal:output_type -> llm.v1.GetToolResultOriginalResponse
+	245, // 365: llm.v1.LlmService.UpdateSessionCompressionSettings:output_type -> llm.v1.UpdateSessionCompressionSettingsResponse
+	185, // 366: llm.v1.LlmService.UpsertSessionDraft:output_type -> llm.v1.UpsertSessionDraftResponse
+	187, // 367: llm.v1.LlmService.GetSessionDraft:output_type -> llm.v1.GetSessionDraftResponse
+	189, // 368: llm.v1.LlmService.ClearSessionDraft:output_type -> llm.v1.ClearSessionDraftResponse
+	191, // 369: llm.v1.LlmService.EnqueueMessage:output_type -> llm.v1.EnqueueMessageResponse
+	200, // 370: llm.v1.LlmService.ListQueue:output_type -> llm.v1.ListQueueResponse
+	202, // 371: llm.v1.LlmService.RemoveQueuedMessage:output_type -> llm.v1.RemoveQueuedMessageResponse
+	204, // 372: llm.v1.LlmService.ReorderQueue:output_type -> llm.v1.ReorderQueueResponse
+	206, // 373: llm.v1.LlmService.SetQueuePaused:output_type -> llm.v1.SetQueuePausedResponse
+	208, // 374: llm.v1.LlmService.ClaimNextQueuedMessage:output_type -> llm.v1.ClaimNextQueuedMessageResponse
+	210, // 375: llm.v1.LlmService.HeartbeatQueuedMessage:output_type -> llm.v1.HeartbeatQueuedMessageResponse
+	212, // 376: llm.v1.LlmService.MarkQueuedMessageStarted:output_type -> llm.v1.MarkQueuedMessageStartedResponse
+	214, // 377: llm.v1.LlmService.RetireQueuedMessage:output_type -> llm.v1.RetireQueuedMessageResponse
+	216, // 378: llm.v1.LlmService.ReleaseQueuedMessage:output_type -> llm.v1.ReleaseQueuedMessageResponse
+	250, // 379: llm.v1.LlmService.GetSession:output_type -> llm.v1.GetSessionResponse
+	252, // 380: llm.v1.LlmService.SetSessionMeta:output_type -> llm.v1.SetSessionMetaResponse
+	254, // 381: llm.v1.LlmService.ListSessions:output_type -> llm.v1.ListSessionsResponse
+	256, // 382: llm.v1.LlmService.UpdateSessionTags:output_type -> llm.v1.UpdateSessionTagsResponse
+	270, // 383: llm.v1.LlmService.SetSessionCursor:output_type -> llm.v1.SetSessionCursorResponse
+	272, // 384: llm.v1.LlmService.AdvanceSessionCursor:output_type -> llm.v1.AdvanceSessionCursorResponse
+	266, // 385: llm.v1.LlmService.DeleteSession:output_type -> llm.v1.DeleteSessionResponse
+	260, // 386: llm.v1.LlmService.GetStorageStats:output_type -> llm.v1.GetStorageStatsResponse
+	262, // 387: llm.v1.LlmService.DeleteSessions:output_type -> llm.v1.DeleteSessionsResponse
+	264, // 388: llm.v1.LlmService.Compact:output_type -> llm.v1.CompactResponse
+	268, // 389: llm.v1.LlmService.ForkSession:output_type -> llm.v1.ForkSessionResponse
+	290, // 390: llm.v1.SessionCacheService.Get:output_type -> llm.v1.SessionCacheGetResponse
+	292, // 391: llm.v1.SessionCacheService.Set:output_type -> llm.v1.SessionCacheSetResponse
+	294, // 392: llm.v1.SessionCacheService.Delete:output_type -> llm.v1.SessionCacheDeleteResponse
+	305, // [305:393] is the sub-list for method output_type
+	217, // [217:305] is the sub-list for method input_type
+	217, // [217:217] is the sub-list for extension type_name
+	217, // [217:217] is the sub-list for extension extendee
+	0,   // [0:217] is the sub-list for field type_name
 }
 
 func init() { file_llmv1_llm_proto_init() }
@@ -23082,7 +23097,7 @@ func file_llmv1_llm_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_llmv1_llm_proto_rawDesc), len(file_llmv1_llm_proto_rawDesc)),
 			NumEnums:      21,
-			NumMessages:   283,
+			NumMessages:   284,
 			NumExtensions: 0,
 			NumServices:   3,
 		},

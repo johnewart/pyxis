@@ -75,7 +75,7 @@ func (s *PipelineServer) StartRun(ctx context.Context, req *pipelinev1.StartRunR
 			return nil, status.Errorf(codes.InvalidArgument, "step %d: retry_limit must not be negative", i)
 		}
 		ps := pipeline.Step{
-			Name: st.GetName(), Prompt: st.GetPrompt(), AgentProfile: st.GetAgentProfile(),
+			Name: st.GetName(), Prompt: st.GetPrompt(), AgentProfile: st.GetAgentProfile(), Story: st.GetStory(),
 			InputSchemaJSON: st.GetInputSchemaJson(), RetryLimit: int(st.GetRetryLimit()),
 		}
 		if os := st.GetOutputSchema(); os != nil {
@@ -334,7 +334,7 @@ func (s *PipelineServer) runFromRow(ctx context.Context, sc serverutil.Scope, ro
 	}
 	for _, st := range def.Steps {
 		ps := &pipelinev1.PipelineStep{
-			Name: st.Name, Prompt: st.Prompt, AgentProfile: st.AgentProfile,
+			Name: st.Name, Prompt: st.Prompt, AgentProfile: st.AgentProfile, Story: st.Story,
 			InputSchemaJson: st.InputSchemaJSON, RetryLimit: int32(st.RetryLimit),
 		}
 		fillStepProto(ps, &st)

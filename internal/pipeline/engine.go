@@ -29,6 +29,8 @@ type Step struct {
 	Prompt string `json:"prompt"`
 	// AgentProfile names the agent/profile for the step.
 	AgentProfile string `json:"agent_profile,omitempty"`
+	// Story is carried to the step session tool context under "story".
+	Story string `json:"story,omitempty"`
 	// InputSchemaJSON is a JSON Schema the step input must match.
 	InputSchemaJSON string `json:"input_schema_json,omitempty"`
 	// Output is the typed result the step must produce; nil means untyped.
@@ -77,6 +79,8 @@ type StepRequest struct {
 	Output *OutputSchema
 	// AgentProfile is the step's agent profile reference.
 	AgentProfile string
+	// Story is the step story key.
+	Story string
 	// Reasons are the previous attempt's failure reasons (nil on a first attempt).
 	Reasons []string
 }
@@ -465,7 +469,7 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 			res, runErr = e.runner.RunStep(ctx, StepRequest{
 				RunID: row.ID, Scope: sc, SessionID: row.SessionID, StepIndex: row.CurrentStep, StepName: step.Name,
 				Attempt: attempt, Prompt: buildPrompt(step, input, prev), InputJSON: input, Reasons: prev,
-				Output: step.Output, AgentProfile: step.AgentProfile,
+				Output: step.Output, AgentProfile: step.AgentProfile, Story: step.Story,
 			})
 		}
 		if step.Kind == StepKindJudge && runErr == nil && ctx.Err() == nil && len(res.Reasons) == 0 {

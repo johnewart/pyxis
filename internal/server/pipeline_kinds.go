@@ -29,7 +29,7 @@ func fillStepProto(ps *pipelinev1.PipelineStep, st *pipeline.Step) {
 			fo := &pipelinev1.FanOutConfig{SourceStep: st.FanOut.SourceStep, ListField: st.FanOut.ListField, MaxParallel: int32(st.FanOut.MaxParallel)}
 			if c := st.FanOut.Child; c != nil {
 				fo.Child = &pipelinev1.PipelineStep{
-					Name: c.Name, Prompt: c.Prompt, AgentProfile: c.AgentProfile,
+					Name: c.Name, Prompt: c.Prompt, AgentProfile: c.AgentProfile, Story: c.Story,
 					InputSchemaJson: c.InputSchemaJSON, RetryLimit: int32(c.RetryLimit),
 				}
 				fillStepProto(fo.Child, c)
@@ -64,7 +64,7 @@ func applyStepKind(ps *pipeline.Step, st *pipelinev1.PipelineStep, depth int) er
 			return fmt.Errorf("fan_out steps nest at most %d deep", maxFanOutDepth)
 		}
 		c := fo.GetChild()
-		child := pipeline.Step{Name: c.GetName(), Prompt: c.GetPrompt(), AgentProfile: c.GetAgentProfile(), RetryLimit: int(c.GetRetryLimit())}
+		child := pipeline.Step{Name: c.GetName(), Prompt: c.GetPrompt(), AgentProfile: c.GetAgentProfile(), Story: c.GetStory(), RetryLimit: int(c.GetRetryLimit())}
 		if os := c.GetOutputSchema(); os != nil {
 			if !json.Valid([]byte(os.GetJsonSchema())) {
 				return errors.New("fan_out.child output_schema.json_schema is not valid JSON")

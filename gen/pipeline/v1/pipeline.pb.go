@@ -204,7 +204,9 @@ type PipelineStep struct {
 	// Set when kind is STEP_KIND_FAN_OUT.
 	FanOut *FanOutConfig `protobuf:"bytes,8,opt,name=fan_out,json=fanOut,proto3,oneof" json:"fan_out,omitempty"`
 	// Set when kind is STEP_KIND_JUDGE.
-	Judge         *JudgeConfig `protobuf:"bytes,9,opt,name=judge,proto3,oneof" json:"judge,omitempty"`
+	Judge *JudgeConfig `protobuf:"bytes,9,opt,name=judge,proto3,oneof" json:"judge,omitempty"`
+	// Story key carried to the step's session tool context under "story".
+	Story         string `protobuf:"bytes,10,opt,name=story,proto3" json:"story,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -300,6 +302,13 @@ func (x *PipelineStep) GetJudge() *JudgeConfig {
 		return x.Judge
 	}
 	return nil
+}
+
+func (x *PipelineStep) GetStory() string {
+	if x != nil {
+		return x.Story
+	}
+	return ""
 }
 
 // Runs child once per element of a list field in an earlier step's output.
@@ -1243,7 +1252,7 @@ const file_pipeline_v1_pipeline_proto_rawDesc = "" +
 	"\x1apipeline/v1/pipeline.proto\x12\vpipeline.v1\x1a\x0fllmv1/llm.proto\"Y\n" +
 	"\x12PipelineDefinition\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12/\n" +
-	"\x05steps\x18\x02 \x03(\v2\x19.pipeline.v1.PipelineStepR\x05steps\"\x94\x03\n" +
+	"\x05steps\x18\x02 \x03(\v2\x19.pipeline.v1.PipelineStepR\x05steps\"\xaa\x03\n" +
 	"\fPipelineStep\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12#\n" +
 	"\ragent_profile\x18\x02 \x01(\tR\fagentProfile\x12\x16\n" +
@@ -1254,7 +1263,9 @@ const file_pipeline_v1_pipeline_proto_rawDesc = "" +
 	"retryLimit\x12)\n" +
 	"\x04kind\x18\a \x01(\x0e2\x15.pipeline.v1.StepKindR\x04kind\x127\n" +
 	"\afan_out\x18\b \x01(\v2\x19.pipeline.v1.FanOutConfigH\x00R\x06fanOut\x88\x01\x01\x123\n" +
-	"\x05judge\x18\t \x01(\v2\x18.pipeline.v1.JudgeConfigH\x01R\x05judge\x88\x01\x01B\n" +
+	"\x05judge\x18\t \x01(\v2\x18.pipeline.v1.JudgeConfigH\x01R\x05judge\x88\x01\x01\x12\x14\n" +
+	"\x05story\x18\n" +
+	" \x01(\tR\x05storyB\n" +
 	"\n" +
 	"\b_fan_outB\b\n" +
 	"\x06_judge\"\xa2\x01\n" +

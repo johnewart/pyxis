@@ -8,6 +8,8 @@ import (
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/serverutil"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type scopeProbeLLM struct {
@@ -45,20 +47,89 @@ func (r *recordEnsurer) EnsureSession(ctx context.Context, req *llmv1.EnsureSess
 	return &llmv1.EnsureSessionResponse{}, nil
 }
 
+type recordProfileSessions struct {
+	recordEnsurer
+	profReqs  []*llmv1.CreateSessionFromAgentProfileRequest
+	profScope serverutil.Scope
+	profErr   error
+}
+
+func (r *recordProfileSessions) CreateSessionFromAgentProfile(ctx context.Context, req *llmv1.CreateSessionFromAgentProfileRequest) (*llmv1.CreateSessionFromAgentProfileResponse, error) {
+	r.profReqs = append(r.profReqs, req)
+	r.profScope, _ = serverutil.ScopeFromContext(ctx)
+	if r.profErr != nil {
+		return nil, r.profErr
+	}
+	return &llmv1.CreateSessionFromAgentProfileResponse{}, nil
+}
+
+func TestAgentRunnerProfileErrors(t *testing.T) {
+	sc := serverutil.Scope{TenantID: "t1", ScopeID: "s1"}
+	req := StepRequest{RunID: "r1", Scope: sc, StepName: "x", Attempt: 1, AgentProfile: "reviewer", Story: "S-9", Prompt: "hi"}
+
+	sess := &recordProfileSessions{profErr: status.Error(codes.NotFound, "no profile")}
+	a := &AgentRunner{LLM: &scopeProbeLLM{}, Sessions: sess}
+	_, _ = a.RunStep(context.Background(), req)
+	if len(sess.reqs) != 1 {
+		t.Fatalf("ensure calls = %d", len(sess.reqs))
+	}
+	if sess.reqs[0].GetChatSurface() != "reviewer" || sess.reqs[0].GetToolContext()["story"] != "S-9" {
+		t.Fatalf("ensure req = %v", sess.reqs[0])
+	}
+
+	sess = &recordProfileSessions{profErr: status.Error(codes.Internal, "boom")}
+	a = &AgentRunner{LLM: &scopeProbeLLM{}, Sessions: sess}
+	if _, err := a.RunStep(context.Background(), req); err == nil {
+		t.Fatal("expected error")
+	}
+	if len(sess.reqs) != 0 {
+		t.Fatalf("ensure calls = %d", len(sess.reqs))
+	}
+}
+
+func TestAgentRunnerResolvesProfileAndCarriesStory(t *testing.T) {
+	llm := &scopeProbeLLM{}
+	sess := &recordProfileSessions{}
+	a := &AgentRunner{LLM: llm, Sessions: sess}
+	sc := serverutil.Scope{TenantID: "t1", ScopeID: "s1"}
+	_, _ = a.RunStep(context.Background(), StepRequest{RunID: "r1", Scope: sc, StepName: "x", Attempt: 1, AgentProfile: "reviewer", Story: "S-9", Prompt: "hi"})
+	if len(sess.reqs) != 0 || len(sess.profReqs) != 1 {
+		t.Fatalf("ensure=%d profile=%d", len(sess.reqs), len(sess.profReqs))
+	}
+	r := sess.profReqs[0]
+	if r.GetAgentProfileId() != "reviewer" || r.GetSessionId() == "" || r.GetSessionId() != llm.sid {
+		t.Fatalf("profile req = %v chat sid %q", r, llm.sid)
+	}
+	if r.GetToolContext()["story"] != "S-9" {
+		t.Fatalf("tool_context = %v", r.GetToolContext())
+	}
+	if sess.profScope.TenantID != "t1" || sess.profScope.ScopeID != "s1" || llm.scope.TenantID != "t1" || llm.scope.ScopeID != "s1" {
+		t.Fatalf("scope profile=%+v chat=%+v", sess.profScope, llm.scope)
+	}
+	sess.profReqs = nil
+	_, _ = a.RunStep(context.Background(), StepRequest{RunID: "r2", Scope: sc, StepName: "x", Attempt: 1, AgentProfile: "reviewer", Prompt: "hi"})
+	if len(sess.profReqs) != 1 {
+		t.Fatalf("profile calls = %d", len(sess.profReqs))
+	}
+	if _, ok := sess.profReqs[0].GetToolContext()["story"]; ok {
+		t.Fatalf("story key present without story")
+	}
+}
+
 func TestAgentRunnerEnsuresSessionAndCarriesScope(t *testing.T) {
 	llm := &scopeProbeLLM{}
 	ens := &recordEnsurer{}
 	a := &AgentRunner{LLM: llm, Sessions: ens}
 	sc := serverutil.Scope{TenantID: "t1", ScopeID: "s1"}
-	_, _ = a.RunStep(context.Background(), StepRequest{RunID: "r1", Scope: sc, StepName: "x", Attempt: 1, AgentProfile: "build", Prompt: "hi"})
+	_, _ = a.RunStep(context.Background(), StepRequest{RunID: "r1", Scope: sc, StepName: "x", Attempt: 1, AgentProfile: "build", Story: "S-1", Prompt: "hi"})
 	if len(ens.reqs) != 1 || ens.reqs[0].GetSessionId() == "" {
 		t.Fatalf("ensure calls = %v", ens.reqs)
 	}
 	if llm.sid != ens.reqs[0].GetSessionId() {
 		t.Fatalf("chat session %q != ensured %q", llm.sid, ens.reqs[0].GetSessionId())
 	}
-	if ens.reqs[0].GetChatSurface() != "build" {
-		t.Fatalf("profile = %q", ens.reqs[0].GetChatSurface())
+	if ens.reqs[0].GetToolContext()["story"] != "S-1" {
+		t.Fatalf("tool context = %v", ens.reqs[0].GetToolContext())
 	}
 	if llm.scErr != nil || llm.scope.TenantID != "t1" || llm.scope.ScopeID != "s1" || ens.scope.TenantID != "t1" {
 		t.Fatalf("scope = %+v err=%v ensure scope=%+v", llm.scope, llm.scErr, ens.scope)
