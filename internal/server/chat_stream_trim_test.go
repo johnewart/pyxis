@@ -6,6 +6,7 @@ import (
 	"time"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	conversationevents "github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/store"
 )
@@ -18,7 +19,7 @@ type gatedBackend struct {
 	release chan struct{}
 }
 
-func (b *gatedBackend) ChatStream(ctx context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *gatedBackend) ChatStream(ctx context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	send := func(f *llmv1.ConversationStreamFrame) error {
 		f.SchemaVersion = conversationevents.SchemaVersion
 		return emit(f)

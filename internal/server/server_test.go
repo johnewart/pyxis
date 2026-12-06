@@ -11,6 +11,7 @@ import (
 	"time"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/assistant/history"
 	"github.com/johnewart/pyxis/internal/assistant/session"
@@ -85,18 +86,18 @@ type stubBackend struct {
 	stubActivityHeadline string
 }
 
-func (s *stubBackend) Chat(context.Context, []*llmv1.Message, *llmv1.CallOptions, []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (s *stubBackend) Chat(context.Context, []*llmv1.Message, *llmv1.CallOptions, toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	return s.chatReply, s.chatErr
 }
 
-func (s *stubBackend) Generate(context.Context, string, string, *llmv1.CallOptions, []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (s *stubBackend) Generate(context.Context, string, string, *llmv1.CallOptions, toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	if s.generateReply != nil || s.generateErr != nil {
 		return s.generateReply, s.generateErr
 	}
 	return &llmv1.AssistantReply{Content: "generated"}, nil
 }
 
-func (s *stubBackend) ChatStream(_ context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (s *stubBackend) ChatStream(_ context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	if s.chatStreamErr != nil {
 		return s.chatStreamErr
 	}
@@ -159,7 +160,7 @@ type captureStreamBackend struct {
 	saw [][]*llmv1.Message
 }
 
-func (b *captureStreamBackend) ChatStream(ctx context.Context, msgs []*llmv1.Message, opt *llmv1.CallOptions, tf func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *captureStreamBackend) ChatStream(ctx context.Context, msgs []*llmv1.Message, opt *llmv1.CallOptions, tf toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	cp := make([]*llmv1.Message, len(msgs))
 	copy(cp, msgs)
 	b.saw = append(b.saw, cp)
@@ -641,7 +642,7 @@ type cancelAfterPartialBackend struct {
 	emitted chan struct{}
 }
 
-func (b *cancelAfterPartialBackend) ChatStream(ctx context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *cancelAfterPartialBackend) ChatStream(ctx context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	fireCaptureStatefulSessionSink(ctx)
 	if err := emit(&llmv1.ConversationStreamFrame{
 		SchemaVersion: conversationevents.SchemaVersion,
@@ -1009,21 +1010,21 @@ func toolDefinitionsContainName(defs []*llmv1.ToolDefinition, name string) bool 
 	return false
 }
 
-// waitForToolBackend blocks in ChatStream until tools() includes toolName, then emits a
+// waitForToolBackend blocks in ChatStream until tools.ProviderDefinitions() includes toolName, then emits a
 // streaming turn that requests that tool (mirrors provider tool-call streaming).
 type waitForToolBackend struct {
 	toolName string
 }
 
-func (b *waitForToolBackend) Chat(context.Context, []*llmv1.Message, *llmv1.CallOptions, []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (b *waitForToolBackend) Chat(context.Context, []*llmv1.Message, *llmv1.CallOptions, toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	return nil, fmt.Errorf("chat not implemented")
 }
 
-func (b *waitForToolBackend) Generate(context.Context, string, string, *llmv1.CallOptions, []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (b *waitForToolBackend) Generate(context.Context, string, string, *llmv1.CallOptions, toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	return nil, fmt.Errorf("generate not implemented")
 }
 
-func (b *waitForToolBackend) ChatStream(ctx context.Context, msgs []*llmv1.Message, _ *llmv1.CallOptions, tools func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *waitForToolBackend) ChatStream(ctx context.Context, msgs []*llmv1.Message, _ *llmv1.CallOptions, tools toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	if emit == nil {
 		return fmt.Errorf("emit callback is required")
 	}
@@ -1067,11 +1068,7 @@ func (b *waitForToolBackend) ChatStream(ctx context.Context, msgs []*llmv1.Messa
 		}
 	}
 	for {
-		var snap []*llmv1.ToolDefinition
-		if tools != nil {
-			snap = tools()
-		}
-		if toolDefinitionsContainName(snap, b.toolName) {
+		if tools.Has(b.toolName) {
 			break
 		}
 		select {

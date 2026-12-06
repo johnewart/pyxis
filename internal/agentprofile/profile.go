@@ -4,7 +4,7 @@
 //
 // This package is deliberately a leaf. It may import the standard library,
 // google.golang.org/protobuf, gen/llmv1, internal/coretools and
-// internal/toolmerge (itself a leaf over those two) — nothing else.
+// internal/toolsurface (itself a leaf over those two) — nothing else.
 // internal/server composes it into RPC handlers and internal/store will hold
 // the dynamic (per-workspace) tier, so importing either from here would create
 // a cycle. It performs no I/O and does no logging: every error carries the
@@ -19,7 +19,7 @@ import (
 
 	"github.com/johnewart/pyxis/coretools"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
-	"github.com/johnewart/pyxis/internal/toolmerge"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -42,7 +42,7 @@ const (
 // there is one spelling across the wire, the DB and the merge.
 func PolicyName(p llmv1.ToolPolicy) string {
 	if p == ProfileOnly {
-		return toolmerge.PolicyProfileOnlyName
+		return toolsurface.PolicyProfileOnlyName
 	}
 	return ""
 }
@@ -51,7 +51,7 @@ func PolicyName(p llmv1.ToolPolicy) string {
 // "" — is InheritServerWide, so a row written before the column existed reads
 // back as today's behaviour rather than an empty tool list.
 func ParsePolicyName(s string) llmv1.ToolPolicy {
-	if toolmerge.ParsePolicy(s) == toolmerge.ProfileOnly {
+	if toolsurface.ParsePolicy(s) == toolsurface.ProfileOnly {
 		return ProfileOnly
 	}
 	return InheritServerWide

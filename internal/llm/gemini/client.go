@@ -11,6 +11,7 @@ import (
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/llm/common"
 	llmtools "github.com/johnewart/pyxis/internal/llm/tools"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 const defaultMaxTokens int32 = 8192
@@ -182,7 +183,8 @@ func (c *Client) model(opt *llmv1.CallOptions) string {
 }
 
 // Chat runs a single non-streaming GenerateContent call.
-func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, toolSet toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
+	tools := toolSet.ProviderDefinitions()
 	system, contents, err := ProtoMessagesToGemini(messages)
 	if err != nil {
 		return nil, err
@@ -202,7 +204,8 @@ func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1
 }
 
 // Generate maps system prompt + single user message to GenerateContent.
-func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, toolSet toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
+	tools := toolSet.ProviderDefinitions()
 	if strings.TrimSpace(prompt) == "" {
 		return nil, fmt.Errorf("prompt must be non-empty")
 	}

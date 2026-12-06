@@ -22,7 +22,7 @@ import (
 	"github.com/johnewart/pyxis/internal/toolargs"
 	"github.com/johnewart/pyxis/internal/tooldelegate"
 	"github.com/johnewart/pyxis/internal/toolexec"
-	"github.com/johnewart/pyxis/internal/toolmerge"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/internal/toolprovider"
 	"github.com/johnewart/pyxis/internal/toolsession"
 	"github.com/johnewart/pyxis/llmdlog"
@@ -266,10 +266,11 @@ func (s *Server) handleToolsList(ctx context.Context, w http.ResponseWriter, r *
 	// offered set the agent loop passes to FilterTools. handleToolsCall enforces
 	// policy per call with CheckToolCall (entry path MCP_SERVER) instead, so a
 	// tool a hook forbids is denied at dispatch rather than hidden here.
-	tools := toolmerge.RedactSecretsForList(s.effectiveTools(ma))
+	var listOpts []toolsurface.ListOption
 	if s.readOnlyForMCP(r) {
-		tools = toolmerge.FilterForReadOnly(tools)
+		listOpts = append(listOpts, toolsurface.ListReadOnly())
 	}
+	tools := s.cfg.LLM.Surface().List(sc.IncomingContext(ctx), s.surfaceRef(sc, agentID, sessionID), listOpts...).Definitions()
 	if s.toolsDisabledForTurn(sc, agentID, sessionID) {
 		llmdlog.Stdout(LogModule, llmdlog.LevelInfo, "tools/list: tools disabled for this turn; advertising none: session=%q", sessionID)
 		tools = nil
@@ -419,16 +420,6 @@ func (s *Server) handleToolsCall(ctx context.Context, w http.ResponseWriter, r *
 		writeToolCallContent(w, req.ID, server.NoToolsTurnRefusal, true)
 		return
 	}
-	merged := s.effectiveTools(ma)
-	def := mergedToolByName(merged, p.Name)
-	if def == nil {
-		writeRPCError(w, req.ID, -32602, "unknown tool: "+strings.TrimSpace(p.Name), http.StatusBadRequest)
-		return
-	}
-	if s.readOnlyForMCP(r) && toolmerge.IsMutationTool(def) {
-		writeToolCallContent(w, req.ID, toolexec.ReadOnlyMutationError, true)
-		return
-	}
 	args := p.Arguments
 	if args == nil {
 		args = map[string]any{}
@@ -438,6 +429,49 @@ func (s *Server) handleToolsCall(ctx context.Context, w http.ResponseWriter, r *
 		writeRPCError(w, req.ID, -32602, "invalid arguments", http.StatusBadRequest)
 		return
 	}
+	// One dispatch: the surface checks the call against the same assembly
+	// tools/list renders, routes submit_result to the active turn's handler
+	// and hands every other accepted tool back to runMCPTool.
+	surf := s.cfg.LLM.Surface()
+	sctx := sc.IncomingContext(ctx)
+	ref := s.surfaceRef(sc, agentID, sessionID)
+	readOnly := s.readOnlyForMCP(r)
+	var callOpts []toolsurface.ListOption
+	if readOnly {
+		callOpts = append(callOpts, toolsurface.ListReadOnly())
+	}
+	dispatched := false
+	dctx := server.WithMCPDispatch(sctx, func(_ context.Context, def *llmv1.ToolDefinition, _ bool) (string, error) {
+		dispatched = true
+		s.runMCPTool(ctx, w, r, req, p, ma, sc, agentID, sessionID, def, argsJSON)
+		return "", nil
+	})
+	res, cerr := surf.Call(dctx, ref, toolsurface.ToolCall{Name: p.Name, ArgumentsJSON: string(argsJSON)}, callOpts...)
+	if cerr != nil {
+		if errors.Is(cerr, toolsurface.ErrNotOffered) {
+			if readOnly {
+				for _, d := range surf.List(sctx, ref).Definitions() {
+					if strings.TrimSpace(d.GetName()) == strings.TrimSpace(p.Name) && toolsurface.IsMutationTool(d) {
+						writeToolCallContent(w, req.ID, toolexec.ReadOnlyMutationError, true)
+						return
+					}
+				}
+			}
+			writeRPCError(w, req.ID, -32602, "unknown tool: "+strings.TrimSpace(p.Name), http.StatusBadRequest)
+			return
+		}
+		writeRPCError(w, req.ID, -32000, cerr.Error(), http.StatusInternalServerError)
+		return
+	}
+	if !dispatched {
+		// A turn-scoped tool (submit_result) ran in its turn's handler.
+		writeToolCallContent(w, req.ID, res.Content, false)
+	}
+}
+
+// runMCPTool executes one tool the surface accepted for an MCP tools/call:
+// policy check, event frames, and the hub or inline handler.
+func (s *Server) runMCPTool(ctx context.Context, w http.ResponseWriter, r *http.Request, req jsonRPCRequest, p toolsCallParams, ma *sessionmanager.SessionRuntime, sc serverutil.Scope, agentID, sessionID string, def *llmv1.ToolDefinition, argsJSON []byte) {
 	// Minted BEFORE the policy check, not after, so the decision and the
 	// invocation are about the same identifiable call: a hook that records
 	// its decision per tool call has nothing to key on otherwise.
@@ -470,7 +504,7 @@ func (s *Server) handleToolsCall(ctx context.Context, w http.ResponseWriter, r *
 			Name:          def.GetName(),
 			ArgumentsJSON: string(argsJSON),
 			Tool:          def,
-			Mutation:      toolmerge.IsMutationTool(def),
+			Mutation:      toolsurface.IsMutationTool(def),
 			Delegated:     def.GetDelegateToClient() != nil,
 			EntryPath:     llmv1.PolicyEntryPath_POLICY_ENTRY_PATH_MCP_SERVER,
 		})
@@ -735,19 +769,6 @@ func (s *Server) handleAdvanceTurn(ctx context.Context, w http.ResponseWriter, r
 	writeRPCResult(w, req.ID, map[string]any{"turnSeq": seq})
 }
 
-func mergedToolByName(defs []*llmv1.ToolDefinition, name string) *llmv1.ToolDefinition {
-	n := strings.TrimSpace(name)
-	for _, d := range defs {
-		if d == nil {
-			continue
-		}
-		if strings.TrimSpace(d.GetName()) == n {
-			return d
-		}
-	}
-	return nil
-}
-
 func writeToolCallContent(w http.ResponseWriter, id *json.RawMessage, text string, isError bool) {
 	writeRPCResult(w, id, map[string]any{
 		"content": []map[string]any{
@@ -815,23 +836,21 @@ func (s *Server) handleResourcesRead(ctx context.Context, w http.ResponseWriter,
 	})
 }
 
-// effectiveTools is the session's effective tool set on the MCP surface: the
-// same rule (exclusions applied last, tool policy honoured, core tools always
-// present) the gRPC surface applies via LlmServer.mergedToolDefinitions. Both
-// surfaces must agree, or a tool hidden from one is reachable through the
-// other.
-func (s *Server) effectiveTools(ma *sessionmanager.SessionRuntime) []*llmv1.ToolDefinition {
-	serverWide := s.cfg.LLM.ServerWideToolDefinitions()
-	// Tenant-scoped executor tools, matching LlmServer.effectiveToolRequest.
-	if s.cfg.LLM != nil && ma.Scope.TenantID != "" {
-		serverWide = append(serverWide, s.cfg.LLM.ToolProviderHub.ExecutorDefinitions(ma.Scope.TenantID)...)
+// surfaceRef names the session whose tool surface an MCP request addresses.
+// The MCP session may be keyed by agent id or session id depending on the
+// bridge; the session id wins only when it has an active turn and the agent
+// id does not.
+func (s *Server) surfaceRef(sc serverutil.Scope, agentID, sessionID string) toolsurface.SessionRef {
+	id := agentID
+	sid := strings.TrimSpace(sessionID)
+	if sid != "" && sid != agentID {
+		surf := s.cfg.LLM.Surface()
+		if !surf.HasTurn(toolsurface.SessionRef{ID: agentID, TenantID: sc.TenantID}) &&
+			surf.HasTurn(toolsurface.SessionRef{ID: sid, TenantID: sc.TenantID}) {
+			id = sid
+		}
 	}
-	return toolmerge.EffectiveDefinitions(toolmerge.Request{
-		ServerWide: serverWide,
-		Session:    ma.Tools.Snapshot(),
-		Disabled:   ma.DisabledToolSet(),
-		Policy:     toolmerge.ParsePolicy(ma.ToolPolicyName()),
-	})
+	return toolsurface.SessionRef{ID: id, TenantID: sc.TenantID}
 }
 
 // toolsDisabledForTurn reports whether the session's running turn was started
@@ -852,7 +871,7 @@ func (s *Server) buildContextJSON(ctx context.Context, sc serverutil.Scope, agen
 	if !ok || ma.Scope != sessionmanager.NormalizeScope(sc) {
 		return nil, errors.New("agent not available")
 	}
-	tools := toolmerge.RedactSecretsForList(s.effectiveTools(ma))
+	tools := s.cfg.LLM.Surface().List(sc.IncomingContext(ctx), s.surfaceRef(sc, agentID, sessionID)).Definitions()
 	toolsJSON := make([]json.RawMessage, 0, len(tools))
 	for _, t := range tools {
 		if t == nil {

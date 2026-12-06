@@ -1,4 +1,4 @@
-package toolmerge
+package merge
 
 import (
 	"sort"
@@ -36,8 +36,7 @@ func hasName(defs []*llmv1.ToolDefinition, name string) bool {
 	return false
 }
 
-// (a) A server-wide tool named in disabled disappears; an un-named sibling
-// stays.
+// A server-wide tool named in disabled disappears; a sibling stays.
 func TestMergeDefinitionsExcluding_DisabledServerToolIsRemoved(t *testing.T) {
 	server := []*llmv1.ToolDefinition{serverDef("probe_tool"), serverDef("read_code")}
 	got := MergeDefinitionsExcluding(server, nil, map[string]struct{}{"probe_tool": {}})
@@ -53,11 +52,7 @@ func TestMergeDefinitionsExcluding_DisabledServerToolIsRemoved(t *testing.T) {
 	}
 }
 
-// (b) DENY WINS: a disabled name is removed even when the agent registered it
-// itself. This is the inverse of the original rule. Explicit per-session
-// registration used to be treated as the more specific signal, which made the
-// exclusion cosmetic — registering a session tool is reachable by any client,
-// so anything blocked could be unblocked by naming it.
+// DENY WINS: a disabled name is removed even when the agent registered it.
 func TestMergeDefinitionsExcluding_AgentRegisteredNameIsStillDenied(t *testing.T) {
 	server := []*llmv1.ToolDefinition{serverDef("probe_tool"), serverDef("read_code")}
 	agent := []*llmv1.ToolDefinition{webhookDef("probe_tool")}
@@ -71,8 +66,7 @@ func TestMergeDefinitionsExcluding_AgentRegisteredNameIsStillDenied(t *testing.T
 	}
 }
 
-// (c) Guaranteed core tools can never be excluded, even when every core tool
-// is named in disabled. ask_user, the optional one, goes.
+// Guaranteed core tools can never be excluded; ask_user, the optional one, can.
 func TestMergeDefinitionsExcluding_GuaranteedCoreToolsAreExempt(t *testing.T) {
 	disabled := make(map[string]struct{}, coretools.Count())
 	server := make([]*llmv1.ToolDefinition, 0, coretools.Count())
@@ -102,32 +96,28 @@ func TestMergeDefinitionsExcluding_GuaranteedCoreToolsAreExempt(t *testing.T) {
 }
 
 // ask_user is on by default: no policy hides it, only an explicit disable.
-// Under ProfileOnly a session that never registered it still has it, and
-// Allows (what dispatch checks) agrees with the advertised set either way.
 func TestEffective_AskUserIsOnByDefaultAndDisableable(t *testing.T) {
 	server := []*llmv1.ToolDefinition{inlineBuiltinDef(coretools.AskUser), inlineBuiltinDef(coretools.SetStatus), serverDef("read_code")}
 	for _, policy := range []Policy{InheritServerWide, ProfileOnly} {
-		req := Request{ServerWide: server, Policy: policy}
-		if !Allows(req, coretools.AskUser) {
+		if !Allows(NewRequest(server, nil, nil, policy), coretools.AskUser) {
 			t.Errorf("policy %v: ask_user not offered by default", policy)
 		}
-		req.Disabled = map[string]struct{}{coretools.AskUser: {}, coretools.SetStatus: {}}
-		if Allows(req, coretools.AskUser) {
+		off := map[string]struct{}{coretools.AskUser: {}, coretools.SetStatus: {}}
+		if Allows(NewRequest(server, nil, off, policy), coretools.AskUser) {
 			t.Errorf("policy %v: disabled ask_user is still allowed", policy)
 		}
-		if !Allows(req, coretools.SetStatus) {
+		if !Allows(NewRequest(server, nil, off, policy), coretools.SetStatus) {
 			t.Errorf("policy %v: set_status was hidden by disabled", policy)
 		}
 		// Deny wins over the session registering it itself.
-		req.Session = []*llmv1.ToolDefinition{webhookDef(coretools.AskUser)}
-		if Allows(req, coretools.AskUser) {
+		sess := []*llmv1.ToolDefinition{webhookDef(coretools.AskUser)}
+		if Allows(NewRequest(server, sess, off, policy), coretools.AskUser) {
 			t.Errorf("policy %v: registering ask_user lifted the disable", policy)
 		}
 	}
 }
 
-// (d) A nil or empty disabled set is a no-op: the result is element-wise
-// equal to MergeDefinitions.
+// A nil or empty disabled set is a no-op.
 func TestMergeDefinitionsExcluding_NilOrEmptyDisabledMatchesMergeDefinitions(t *testing.T) {
 	server := []*llmv1.ToolDefinition{
 		serverDef("probe_tool"),
@@ -155,8 +145,7 @@ func TestMergeDefinitionsExcluding_NilOrEmptyDisabledMatchesMergeDefinitions(t *
 	}
 }
 
-// (e) Filtering preserves MergeDefinitions' name order: survivors are strictly
-// ascending.
+// Filtering preserves MergeDefinitions' name order.
 func TestMergeDefinitionsExcluding_OutputStaysSorted(t *testing.T) {
 	server := []*llmv1.ToolDefinition{
 		serverDef("zeta"),

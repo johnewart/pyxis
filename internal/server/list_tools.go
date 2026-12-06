@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
-	"github.com/johnewart/pyxis/internal/toolmerge"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
 )
 
@@ -36,5 +36,5 @@ func (s *LlmServer) ListTools(ctx context.Context, _ *llmv1.ListToolsRequest) (*
 		llmdlog.Stdout("server", llmdlog.LevelWarn, "ListTools refused: no tenant scope: %v", err)
 		return nil, err
 	}
-	return &llmv1.ListToolsResponse{Tools: toolmerge.RedactSecretsForList(s.tenantTools(sc.TenantID))}, nil
+	return &llmv1.ListToolsResponse{Tools: toolsurface.RedactSecretsForList(s.tenantTools(sc.TenantID))}, nil
 }

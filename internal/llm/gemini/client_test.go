@@ -15,6 +15,7 @@ import (
 	"google.golang.org/genai"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 const (
@@ -75,7 +76,7 @@ func TestClient_Chat_happyPath(t *testing.T) {
 
 	reply, err := c.Chat(context.Background(), []*llmv1.Message{
 		{Role: "user", Content: "Hi"},
-	}, nil, nil)
+	}, nil, toolsurface.ToolSet{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +107,7 @@ func TestClient_Chat_requestIncludesSystemAndCallOptions(t *testing.T) {
 		Model:       "override-model",
 		MaxTokens:   99,
 		Temperature: &temp,
-	}, nil)
+	}, toolsurface.ToolSet{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +132,7 @@ func TestClient_Chat_noContentsError(t *testing.T) {
 	})
 	_, err := c.Chat(context.Background(), []*llmv1.Message{
 		{Role: "system", Content: "only"},
-	}, nil, nil)
+	}, nil, toolsurface.ToolSet{})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -159,7 +160,7 @@ func TestClient_Generate_happyPath(t *testing.T) {
 		_, _ = io.WriteString(w, geminiGenerateJSONTextOnly)
 	})
 
-	reply, err := c.Generate(context.Background(), "You are nice.", "Say hi", nil, nil)
+	reply, err := c.Generate(context.Background(), "You are nice.", "Say hi", nil, toolsurface.ToolSet{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +173,7 @@ func TestClient_Generate_emptyPrompt(t *testing.T) {
 	c := newTestClient(t, func(http.ResponseWriter, *http.Request) {
 		t.Fatal("no request expected")
 	})
-	_, err := c.Generate(context.Background(), "sys", "   ", nil, nil)
+	_, err := c.Generate(context.Background(), "sys", "   ", nil, toolsurface.ToolSet{})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -187,7 +188,7 @@ func TestClient_Chat_toolUseReply(t *testing.T) {
 
 	reply, err := c.Chat(context.Background(), []*llmv1.Message{
 		{Role: "user", Content: "use tool"},
-	}, nil, nil)
+	}, nil, toolsurface.ToolSet{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	openai "github.com/sashabaranov/go-openai"
 )
 
@@ -139,7 +140,7 @@ func TestChat_LearnsRejectedParamsAndStopsSendingThem(t *testing.T) {
 	opt := &llmv1.CallOptions{Temperature: &temp}
 	msgs := []*llmv1.Message{{Role: "user", Content: "hi"}}
 
-	if _, err := c.Chat(context.Background(), msgs, opt, nil); err != nil {
+	if _, err := c.Chat(context.Background(), msgs, opt, toolsurface.ToolSet{}); err != nil {
 		t.Fatalf("first Chat: %v", err)
 	}
 	// max_tokens rejected, then temperature rejected, then success.
@@ -158,7 +159,7 @@ func TestChat_LearnsRejectedParamsAndStopsSendingThem(t *testing.T) {
 	}
 
 	// The client remembers: the next call goes out right the first time.
-	if _, err := c.Chat(context.Background(), msgs, opt, nil); err != nil {
+	if _, err := c.Chat(context.Background(), msgs, opt, toolsurface.ToolSet{}); err != nil {
 		t.Fatalf("second Chat: %v", err)
 	}
 	if n := len(f.sent()); n != 4 {
@@ -173,7 +174,7 @@ func TestChat_UnfixableRejectionIsReturned(t *testing.T) {
 	defer srv.Close()
 
 	c := New("k", srv.URL+"/v1", "stubborn", 512)
-	_, err := c.Chat(context.Background(), []*llmv1.Message{{Role: "user", Content: "hi"}}, nil, nil)
+	_, err := c.Chat(context.Background(), []*llmv1.Message{{Role: "user", Content: "hi"}}, nil, toolsurface.ToolSet{})
 	if err == nil {
 		t.Fatal("expected the server's error")
 	}

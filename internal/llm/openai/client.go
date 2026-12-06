@@ -17,6 +17,7 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/common/memctx"
 	"github.com/johnewart/pyxis/internal/llm/common/suffixwire"
 	"github.com/johnewart/pyxis/internal/llm/tools"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
 	"github.com/sashabaranov/go-openai"
 	"google.golang.org/protobuf/proto"
@@ -186,12 +187,12 @@ func openAIResponseFormat(rf common.ResponseFormat) *openai.ChatCompletionRespon
 }
 
 // Chat runs a single non-streaming chat completion.
-func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	msgs, err := ProtoToOpenAIMessages(messages)
 	if err != nil {
 		return nil, err
 	}
-	req, err := c.chatRequest(msgs, false, opt, tools)
+	req, err := c.chatRequest(msgs, false, opt, tools.ProviderDefinitions())
 	if err != nil {
 		return nil, err
 	}
@@ -203,7 +204,7 @@ func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1
 }
 
 // Generate maps system prompt + single user message to chat completions.
-func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	if strings.TrimSpace(prompt) == "" {
 		return nil, fmt.Errorf("prompt must be non-empty")
 	}
@@ -212,7 +213,7 @@ func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt 
 		msgs = append(msgs, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleSystem, Content: t})
 	}
 	msgs = append(msgs, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleUser, Content: prompt})
-	req, err := c.chatRequest(msgs, false, opt, tools)
+	req, err := c.chatRequest(msgs, false, opt, tools.ProviderDefinitions())
 	if err != nil {
 		return nil, err
 	}
@@ -236,7 +237,7 @@ func toolIndex(tc openai.ToolCall) int {
 }
 
 // ChatStream streams chat completion deltas into ConversationStreamFrame values.
-func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	if emit == nil {
 		return fmt.Errorf("emit callback is required")
 	}
@@ -261,10 +262,7 @@ func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt 
 		return err
 	}
 
-	var toolSnap []*llmv1.ToolDefinition
-	if tools != nil {
-		toolSnap = tools()
-	}
+	toolSnap := tools.ProviderDefinitions()
 	req, err := c.chatRequest(msgs, true, opt, toolSnap)
 	if err != nil {
 		return err

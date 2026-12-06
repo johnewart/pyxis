@@ -11,6 +11,7 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/llmerr"
 	"github.com/johnewart/pyxis/internal/llm/providers"
 	"github.com/johnewart/pyxis/internal/store"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -181,7 +182,7 @@ func (s *LlmServer) checkAPIProvider(ctx context.Context, req *llmv1.CheckProvid
 		return nil, status.Error(codes.Internal, "built provider has no backend")
 	}
 	if _, err := ent.Backend.Generate(cctx, "", "Reply with the single word: ok",
-		&llmv1.CallOptions{MaxTokens: 16}, nil); err != nil {
+		&llmv1.CallOptions{MaxTokens: 16}, toolsurface.ToolSet{}); err != nil {
 		return failedCheck(resp, err, pt, "model call"), nil
 	}
 

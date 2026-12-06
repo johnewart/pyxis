@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	conversationevents "github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/assistant/session"
 	"github.com/johnewart/pyxis/internal/llm/providerkind"
@@ -29,7 +30,7 @@ type askUserThenTextBackend struct {
 	rounds int
 }
 
-func (b *askUserThenTextBackend) ChatStream(_ context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *askUserThenTextBackend) ChatStream(_ context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	b.rounds++
 	const turnID = "turn_ask_user"
 	if err := emit(&llmv1.ConversationStreamFrame{

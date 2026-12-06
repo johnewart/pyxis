@@ -9,7 +9,7 @@ import (
 	"github.com/johnewart/pyxis/internal/assistant/session"
 	"github.com/johnewart/pyxis/internal/serverutil"
 	"github.com/johnewart/pyxis/internal/store"
-	"github.com/johnewart/pyxis/internal/toolmerge"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -337,16 +337,16 @@ func TestEnsureSession_ToolPolicy_SurvivesRestore(t *testing.T) {
 	if !ok {
 		t.Fatal("expected runtime reloaded after eviction")
 	}
-	if got := rt.ToolPolicyName(); got != toolmerge.PolicyProfileOnlyName {
-		t.Fatalf("tool policy after eviction = %q, want %q", got, toolmerge.PolicyProfileOnlyName)
+	if got := rt.ToolPolicyName(); got != toolsurface.PolicyProfileOnlyName {
+		t.Fatalf("tool policy after eviction = %q, want %q", got, toolsurface.PolicyProfileOnlyName)
 	}
 
 	row, err := sessionRepo.GetSession(ctx, serverutil.Scope{TenantID: workspaceID}, sid)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if row.ToolPolicy != toolmerge.PolicyProfileOnlyName {
-		t.Fatalf("persisted tool_policy = %q, want %q", row.ToolPolicy, toolmerge.PolicyProfileOnlyName)
+	if row.ToolPolicy != toolsurface.PolicyProfileOnlyName {
+		t.Fatalf("persisted tool_policy = %q, want %q", row.ToolPolicy, toolsurface.PolicyProfileOnlyName)
 	}
 	mgr2, _ := testManagerWithSQLite(t)
 	if err := mgr2.RestoreSession(*row, nil); err != nil {
@@ -356,8 +356,8 @@ func TestEnsureSession_ToolPolicy_SurvivesRestore(t *testing.T) {
 	if !ok {
 		t.Fatal("expected runtime on fresh manager after RestoreSession")
 	}
-	if got := rt2.ToolPolicyName(); got != toolmerge.PolicyProfileOnlyName {
-		t.Fatalf("tool policy on fresh manager = %q, want %q", got, toolmerge.PolicyProfileOnlyName)
+	if got := rt2.ToolPolicyName(); got != toolsurface.PolicyProfileOnlyName {
+		t.Fatalf("tool policy on fresh manager = %q, want %q", got, toolsurface.PolicyProfileOnlyName)
 	}
 }
 
@@ -386,14 +386,14 @@ func TestEnsureSession_ToolPolicy_OmittedFieldDoesNotWipe(t *testing.T) {
 		t.Fatal(err)
 	}
 	rt, _ := mgr.Get(scopeFor(workspaceID), sid)
-	if got := rt.ToolPolicyName(); got != toolmerge.PolicyProfileOnlyName {
+	if got := rt.ToolPolicyName(); got != toolsurface.PolicyProfileOnlyName {
 		t.Fatalf("omitted tool_policy cleared the policy: got %q", got)
 	}
 	row, err := sessionRepo.GetSession(ctx, serverutil.Scope{TenantID: workspaceID}, sid)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if row.ToolPolicy != toolmerge.PolicyProfileOnlyName {
+	if row.ToolPolicy != toolsurface.PolicyProfileOnlyName {
 		t.Fatalf("omitted tool_policy cleared the column: got %q", row.ToolPolicy)
 	}
 

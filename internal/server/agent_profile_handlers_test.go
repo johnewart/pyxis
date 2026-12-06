@@ -882,3 +882,44 @@ func TestAgentProfile_CoreToolCannotBeDisabledAtEitherTier(t *testing.T) {
 		t.Errorf("Registry.Register error %q should say core tools cannot be disabled", err.Error())
 	}
 }
+
+func profileWithoutProvider() agentprofile.Profile {
+	p := staticProfileA()
+	p.ID = "no-provider"
+	p.LlmProviderID = ""
+	p.DefaultModel = ""
+	return p
+}
+
+func TestCreateSessionFromAgentProfileUsesDefaultProvider(t *testing.T) {
+	f := newAgentProfileFixture(t, profileWithoutProvider())
+	ctx := agentProfileCtx()
+	if _, err := f.srv.CreateSessionFromAgentProfile(ctx, &llmv1.CreateSessionFromAgentProfileRequest{
+		AgentProfileId: "no-provider",
+		SessionId:      "np1",
+	}); err != nil {
+		t.Fatalf("CreateSessionFromAgentProfile: %v", err)
+	}
+	rt, ok := f.mgr.Get(agentProfileTestScope, "np1")
+	if !ok {
+		t.Fatal("session np1 not in manager")
+	}
+	if rt.ProviderID != "provider_a" || rt.DefaultModel != "model-a" {
+		t.Errorf("runtime = %q/%q, want provider_a/model-a", rt.ProviderID, rt.DefaultModel)
+	}
+}
+
+func TestCreateSessionFromAgentProfileNoProviderNoDefault(t *testing.T) {
+	f := newAgentProfileFixture(t, profileWithoutProvider())
+	f.srv.Providers = nil
+	_, err := f.srv.CreateSessionFromAgentProfile(agentProfileCtx(), &llmv1.CreateSessionFromAgentProfileRequest{
+		AgentProfileId: "no-provider",
+		SessionId:      "np2",
+	})
+	if status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("code = %v, want FailedPrecondition (err=%v)", status.Code(err), err)
+	}
+	if !strings.Contains(err.Error(), `"no-provider"`) || !strings.Contains(err.Error(), "LLM provider") {
+		t.Errorf("error %q should name the profile and the missing LLM provider", err.Error())
+	}
+}

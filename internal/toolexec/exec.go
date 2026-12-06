@@ -16,7 +16,7 @@ import (
 	"time"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
-	"github.com/johnewart/pyxis/internal/toolmerge"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/internal/tracing"
 	"github.com/johnewart/pyxis/toolseam"
 )
@@ -91,7 +91,7 @@ func outcomeOf(ctx context.Context, def *llmv1.ToolDefinition, inv Invocation, h
 	switch {
 	case success:
 		return toolseam.OutcomeOK
-	case inv.ReadOnly && toolmerge.IsMutationTool(def):
+	case inv.ReadOnly && toolsurface.IsMutationTool(def):
 		return toolseam.OutcomeReadOnly
 	case def == nil:
 		return toolseam.OutcomeNotRegistered
@@ -108,7 +108,7 @@ func outcomeOf(ctx context.Context, def *llmv1.ToolDefinition, inv Invocation, h
 }
 
 func runWithHandlers(ctx context.Context, def *llmv1.ToolDefinition, inv Invocation, handlers *Handlers) (content string, success bool, errMsg string) {
-	if inv.ReadOnly && toolmerge.IsMutationTool(def) {
+	if inv.ReadOnly && toolsurface.IsMutationTool(def) {
 		return ReadOnlyMutationError, false, ReadOnlyMutationError
 	}
 	if def == nil {

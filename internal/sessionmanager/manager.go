@@ -16,7 +16,7 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/tools"
 	"github.com/johnewart/pyxis/internal/serverutil"
 	"github.com/johnewart/pyxis/internal/store"
-	"github.com/johnewart/pyxis/internal/toolmerge"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
 	"github.com/johnewart/pyxis/toolregistry"
 	"gorm.io/gorm"
@@ -107,13 +107,13 @@ type SessionRuntime struct {
 	// registry — a host may register the named tool later. nil/empty = no
 	// exclusions. This is the raw persisted set: explicit per-session tool
 	// registration does NOT undo an entry (deny wins); only core tools are
-	// exempt. The precedence is enforced by toolmerge.Effective, not here.
+	// exempt. The precedence is enforced by toolsurface.Effective, not here.
 	DisabledTools map[string]struct{}
 
 	// ToolPolicy is the persisted spelling of this session's tool policy (see
 	// llm.v1.EnsureSessionRequest.tool_policy and agentprofile.PolicyName): ""
 	// = inherit server-wide, "profile_only" = only core tools and the tools
-	// this session registered itself. Parsed with toolmerge.ParsePolicy at the
+	// this session registered itself. Parsed with toolsurface.ParsePolicy at the
 	// merge sites, which fail open to inherit for an unrecognised value.
 	ToolPolicy string
 
@@ -210,10 +210,10 @@ func (rt *SessionRuntime) ToolPolicyName() string {
 
 // toolPolicyName maps the request enum to its persisted spelling. Kept here
 // rather than imported from agentprofile so sessionmanager does not depend on
-// the profile package; toolmerge owns the one spelling both agree on.
+// the profile package; toolsurface owns the one spelling both agree on.
 func toolPolicyName(p llmv1.ToolPolicy) string {
 	if p == llmv1.ToolPolicy_TOOL_POLICY_PROFILE_ONLY {
-		return toolmerge.PolicyProfileOnlyName
+		return toolsurface.PolicyProfileOnlyName
 	}
 	return ""
 }

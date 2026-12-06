@@ -237,9 +237,23 @@ func TestExecutorE2E_AgentProfileMapsExecutorTool(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateAgentProfile with executor tool (tenant A): %v", err)
 	}
+	// The profile sets no provider and this server has no global default, so
+	// register the fake provider for tenant A and pass it as the session
+	// override.
+	baseURL, model, baseProvider := f.env.FakeOpenAI.URL, "fake-model", f.env.ProviderID
+	if _, err := f.env.Client.RegisterLlmProvider(ctxA, &llmv1.RegisterLlmProviderRequest{
+		ProviderId: f.env.ProviderID,
+		Type:       llmv1.LlmProviderType_LLM_PROVIDER_TYPE_OPENAI,
+		Config: &llmv1.RegisterLlmProviderRequest_Openai{
+			Openai: &llmv1.OpenAiLlmConfig{ApiKey: "fake-key", BaseUrl: &baseURL, DefaultModel: &model},
+		},
+	}); err != nil {
+		t.Fatalf("RegisterLlmProvider (tenant A): %v", err)
+	}
 	const sid = "exec-profile-session"
 	if _, err := f.env.Client.CreateSessionFromAgentProfile(ctxA, &llmv1.CreateSessionFromAgentProfileRequest{
 		SessionId: sid, AgentProfileId: created.GetProfile().GetId(),
+		LlmProviderIdOverride: &baseProvider, DefaultModelOverride: &model,
 	}); err != nil {
 		t.Fatalf("CreateSessionFromAgentProfile: %v", err)
 	}

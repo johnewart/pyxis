@@ -1,4 +1,4 @@
-package toolmerge
+package merge
 
 import (
 	"testing"

@@ -30,7 +30,7 @@ import (
 	"github.com/johnewart/pyxis/internal/toolargs"
 	"github.com/johnewart/pyxis/internal/tooldelegate"
 	"github.com/johnewart/pyxis/internal/toolexec"
-	"github.com/johnewart/pyxis/internal/toolmerge"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/internal/toolprovider"
 	"github.com/johnewart/pyxis/internal/toolresult"
 	"github.com/johnewart/pyxis/internal/toolsession"
@@ -64,6 +64,10 @@ type LlmServer struct {
 	// no_tools_turn.go). Lazily initialized.
 	noToolsOnce sync.Once
 	noTools     *noToolsTurns
+
+	// surface is the single tool surface (see tool_surface.go); lazily built.
+	surfaceOnce sync.Once
+	surface     *toolsurface.Surface
 	// LLM is used when Providers is nil (e.g. unit tests). llmd's own binary
 	// (cmd/llmd/main.go) always sets Providers instead: a providers.Composite
 	// backed by the database only (RegisterLlmProvider, per workspace) —
@@ -293,10 +297,6 @@ func (s *LlmServer) registeredTools() []*llmv1.ToolDefinition {
 // ServerWideToolDefinitions returns built-in tools merged into every agent tool list (same source as gRPC ListTools server side).
 func (s *LlmServer) ServerWideToolDefinitions() []*llmv1.ToolDefinition {
 	return s.registeredTools()
-}
-
-func mergeToolDefs(server, agent []*llmv1.ToolDefinition) []*llmv1.ToolDefinition {
-	return toolmerge.MergeDefinitions(server, agent)
 }
 
 func toolDefByName(defs []*llmv1.ToolDefinition) map[string]*llmv1.ToolDefinition {
@@ -641,63 +641,6 @@ func toolExecutionStarted(turnID string, tc *llmv1.ToolCall) *llmv1.EvToolExecut
 	return started
 }
 
-// effectiveToolRequest builds the toolmerge.Request describing what session
-// agentID may see and call. This is the ONE place the inputs are assembled:
-// every advertisement path (the provider tool list, ListSessionTools, MCP
-// tools/list) and every execution path (the ChatStream tool loop, InvokeTool)
-// must derive its answer from this, or a tool hidden on one path stays callable
-// on another.
-//
-// An unknown/unloaded session gets the bare server-wide merge with no policy —
-// there is no session to carry exclusions, and failing closed here would strip
-// tools from every caller that legitimately has no session (e.g. a plain
-// InvokeTool with no session_id).
-func (s *LlmServer) effectiveToolRequest(ctx context.Context, agentID string) toolmerge.Request {
-	aid := strings.TrimSpace(agentID)
-	req := toolmerge.Request{ServerWide: s.registeredTools()}
-	var ma *sessionmanager.SessionRuntime
-	ok := false
-	if s.SessionRuntimes != nil {
-		ma, ok = s.runtimeFor(ctx, aid)
-	}
-	// Executor tools are tenant-scoped: append only the session tenant's
-	// definitions, never into the global registry.
-	tenantID := ""
-	if ok {
-		tenantID = ma.Scope.TenantID
-	} else if sc, err := serverutil.ScopeFromContext(ctx); err != nil {
-		llmdlog.Stdout("server", llmdlog.LevelDebug,
-			"effectiveToolRequest: no scope for executor tools: agent=%q err=%v", aid, err)
-	} else {
-		tenantID = sc.TenantID
-	}
-	if tenantID != "" {
-		req.ServerWide = append(req.ServerWide, s.ToolProviderHub.ExecutorDefinitions(tenantID)...)
-	}
-	if !ok {
-		return req
-	}
-	// DisabledToolSet returns a copy, so the runtime's live map is never
-	// handed to the merge.
-	req.Session = ma.Tools.Snapshot()
-	req.Disabled = ma.DisabledToolSet()
-	req.Policy = toolmerge.ParsePolicy(ma.ToolPolicyName())
-	return req
-}
-
-// mergedToolDefinitions is the session's effective tool set — what the model is
-// offered, what ListSessionTools reports, and what dispatch will accept.
-func (s *LlmServer) mergedToolDefinitions(ctx context.Context, agentID string) []*llmv1.ToolDefinition {
-	return toolmerge.EffectiveDefinitions(s.effectiveToolRequest(ctx, agentID))
-}
-
-// effectiveToolProvenance is mergedToolDefinitions with each tool's origin
-// (core / session-registered / server-wide), so "why does this agent have X"
-// is answerable without reading code.
-func (s *LlmServer) effectiveToolProvenance(ctx context.Context, agentID string) []toolmerge.Entry {
-	return toolmerge.Effective(s.effectiveToolRequest(ctx, agentID))
-}
-
 // toolAllowedForSession reports whether sessionID may execute name. Callers
 // MUST consult this before running a handler: advertisement is not
 // enforcement, and a model can hallucinate a name, a replayed frame can carry
@@ -706,34 +649,12 @@ func (s *LlmServer) toolAllowedForSession(ctx context.Context, sessionID, name s
 	if s.toolsDisabledForTurnCtx(ctx, sessionID) {
 		return false
 	}
-	return toolmerge.Allows(s.effectiveToolRequest(ctx, sessionID), name)
+	return s.toolSurface().List(ctx, s.surfaceRef(ctx, sessionID)).Has(name)
 }
 
-func (s *LlmServer) mergedToolsStream(ctx context.Context, agentID string, readOnly bool) func() []*llmv1.ToolDefinition {
-	return func() []*llmv1.ToolDefinition {
-		tools := toolmerge.StripForProvider(s.mergedToolDefinitions(ctx, agentID))
-		if readOnly {
-			tools = toolmerge.FilterForReadOnly(tools)
-		}
-		return tools
-	}
-}
-
-// offeredToolDefinitions is the same set mergedToolsStream offers the provider
-// (read-only filter included) but UNSTRIPPED, so execution metadata such as
-// executor.max_duration_seconds is still present. Server-side use only: never
-// hand these to a provider.
 // defaultFinalRoundInstruction is sent on the wrap-up round when final_round is
 // enabled but carries no instruction.
 const defaultFinalRoundInstruction = "You have used all available tool rounds. Do not call any tools; reply to the user now with a final text answer."
-
-func (s *LlmServer) offeredToolDefinitions(ctx context.Context, agentID string, readOnly bool) []*llmv1.ToolDefinition {
-	defs := s.mergedToolDefinitions(ctx, agentID)
-	if readOnly {
-		defs = toolmerge.FilterForReadOnly(defs)
-	}
-	return defs
-}
 
 func (s *LlmServer) SubmitToolResults(ctx context.Context, req *llmv1.SubmitToolResultsRequest) (*llmv1.SubmitToolResultsResponse, error) {
 	aid := strings.TrimSpace(req.GetSessionId())
@@ -809,9 +730,9 @@ func (s *LlmServer) GenerateOnce(ctx context.Context, req *llmv1.GenerateOnceReq
 	var reply *llmv1.AssistantReply
 	var gerr error
 	if len(req.GetPromptParts()) > 0 {
-		reply, gerr = backend.GenerateWithParts(ctx, be, req.GetSystemPrompt(), req.GetPromptParts(), opt, nil)
+		reply, gerr = backend.GenerateWithParts(ctx, be, req.GetSystemPrompt(), req.GetPromptParts(), opt, toolsurface.ToolSet{})
 	} else {
-		reply, gerr = be.Generate(ctx, req.GetSystemPrompt(), req.GetPrompt(), opt, nil)
+		reply, gerr = be.Generate(ctx, req.GetSystemPrompt(), req.GetPrompt(), opt, toolsurface.ToolSet{})
 	}
 	s.recordUsage(ctx, sc, usageCall{
 		rpc: "GenerateOnce", providerID: pid, providerType: kindToProto(providerKindFromComposite(s.Providers, ctx, sc, pid)),
@@ -916,7 +837,7 @@ func (s *LlmServer) Complete(ctx context.Context, req *llmv1.CompleteRequest) (*
 		attribute.String("llmd.model", p.opt.GetModel()),
 		attribute.String("llmd.provider.id", p.providerID),
 		attribute.String("llmd.provider.type", p.provider.String()))
-	reply, err := p.backend.Chat(pctx, p.messages, p.opt, p.tools)
+	reply, err := p.backend.Chat(pctx, p.messages, p.opt, s.toolSurface().ClientTools(p.tools))
 	endSpan(pspan, ctx, err)
 	s.recordUsage(ctx, p.sc, usageCall{
 		rpc: "Complete", providerID: p.providerID, providerType: p.provider,
@@ -978,13 +899,12 @@ func (s *LlmServer) CompleteStream(req *llmv1.CompleteRequest, stream llmv1.LlmS
 		}
 		return nil
 	}
-	toolsFn := func() []*llmv1.ToolDefinition { return p.tools }
 	started := time.Now()
 	pctx, pspan := s.startSpan(ctx, "provider.chat_stream",
 		attribute.String("llmd.model", p.opt.GetModel()),
 		attribute.String("llmd.provider.id", p.providerID),
 		attribute.String("llmd.provider.type", p.provider.String()))
-	streamErr := p.backend.ChatStream(pctx, p.messages, p.opt, toolsFn, emit)
+	streamErr := p.backend.ChatStream(pctx, p.messages, p.opt, s.toolSurface().ClientTools(p.tools), emit)
 	endSpan(pspan, ctx, streamErr)
 	callErr := streamErr
 	if callErr == nil && failure != "" {
@@ -1715,19 +1635,14 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 	// Request tool_context overrides the session's EnsureSession default.
 	ctx = withToolContext(ctx, resolveToolContext(req.GetToolContext(), ma.ToolContextCopy()))
 
-	// TurnOptions.disable_tools: registered for the life of the turn so the
-	// MCP surface (Claude Code / Cursor) refuses tools too, not just this loop.
+	// TurnOptions.disable_tools: carried by the turn started on the tool
+	// surface below, so the MCP surface (Claude Code / Cursor) refuses tools
+	// too, not just this loop.
 	noTools := req.GetTurnOptions().GetDisableTools()
 	if noTools && req.GetResultSpec() != nil {
 		return status.Error(codes.InvalidArgument, "result_spec cannot be combined with disable_tools")
 	}
 	if noTools {
-		if workspaceErr != nil {
-			llmdlog.Stdout("server", llmdlog.LevelWarn,
-				"ChatStream: disable_tools turn without a scope; MCP will not see it: session=%q err=%v", sid, workspaceErr)
-		} else {
-			defer s.beginNoToolsTurn(sc, sid)()
-		}
 		llmdlog.Stdout("server", llmdlog.LevelInfo, "ChatStream: tools disabled for this turn: session=%q", sid)
 	}
 
@@ -2028,25 +1943,46 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 	// messages (tool-requested end of turn, or the no-tools refusal), so the
 	// post-loop commit does not persist that reply a second time.
 	var finalAlreadyInMessages bool
-	toolsFn := s.mergedToolsStream(ctx, aid, readOnly)
-	if noTools {
-		toolsFn = func() []*llmv1.ToolDefinition { return nil }
+	// roundMessages and policyAllowed are written by the tool surface's
+	// FilterTools hook (which runs inside turn.ForRound) and read by the loop.
+	var roundMessages []*llmv1.Message
+	var policyAllowed map[string]bool
+	// lastPolicyAllowed keeps the FilterTools decision across rounds its
+	// cadence skips, for the rest of this turn.
+	var lastPolicyAllowed map[string]bool
+	surfaceRef := s.surfaceRef(ctx, aid)
+	turnOpts := toolsurface.TurnOptions{
+		ResultSpec:   req.GetResultSpec(),
+		ReadOnly:     readOnly,
+		DisableTools: noTools,
+		OnCorrection: s.ResultMetrics.Correction,
 	}
-	var rs *resultSubmission
-	if spec := req.GetResultSpec(); spec != nil && !noTools {
-		var rsErr error
-		if rs, rsErr = newResultSubmission(spec); rsErr != nil {
-			return rsErr
+	if s.PolicyHooks != nil {
+		turnOpts.FilterTools = func(hctx context.Context, round toolsurface.RoundInfo, defs []*llmv1.ToolDefinition) []*llmv1.ToolDefinition {
+			filtered, allowed := s.policyFilterTools(hctx, policyhook.FilterToolsRequest{
+				Scope: policyScopeOf(sc), AgentID: aid, SessionID: sid, Round: uint32(round.Index),
+				ProviderID: providerID, ProviderType: kindToProto(providerKind).String(), Model: strings.TrimSpace(opt.GetModel()),
+				Purpose: llmv1.PolicyPurpose_POLICY_PURPOSE_CHAT_STREAM, ReadOnly: readOnly,
+				Messages: roundMessages, Tools: defs,
+			}, lastPolicyAllowed)
+			policyAllowed = allowed
+			lastPolicyAllowed = allowed
+			return filtered
 		}
 	}
+	turn, turnErr := s.toolSurface().BeginTurn(surfaceRef, turnOpts)
+	if turnErr != nil {
+		return turnErr
+	}
+	defer turn.End()
 	maxR := toolexec.EffectiveMaxToolRounds(req.GetOptions())
 	persistCut := len(messages)
 
 	if ChatDebugEnabled() {
-		allDefs := s.mergedToolDefinitions(ctx, aid)
-		filtered := toolsFn()
+		allDefs := s.toolSurface().Metadata(ctx, surfaceRef)
+		filtered := s.toolSurface().List(ctx, surfaceRef)
 		debugLogf("ChatStream read_only=%v agent_id=%q session_id=%q registered_tools=%d advertised_tools=%d filtered_out=%v cursor_mode=%q",
-			readOnly, aid, sid, len(allDefs), len(filtered), mutationToolNamesFiltered(allDefs, filtered), cursorModeForReadOnly(readOnly))
+			readOnly, aid, sid, len(allDefs), filtered.Len(), mutationToolNamesFiltered(allDefs, filtered.ProviderDefinitions()), cursorModeForReadOnly(readOnly))
 	}
 
 	resumeHealed := false
@@ -2073,9 +2009,6 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 	// incomingPersisted records that this send's user messages were written to
 	// history at turn start (so session loads mid-turn show them).
 	incomingPersisted := false
-	// lastPolicyAllowed keeps the FilterTools decision across rounds its
-	// cadence skips, for the rest of this turn.
-	var lastPolicyAllowed map[string]bool
 	for i := 0; i < maxR; i++ {
 		activeTurnID = ""
 		roundComplete = false
@@ -2106,9 +2039,7 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		// the only round is also the last, so it is a wrap-up round with no
 		// tools. An empty instruction falls back to a default.
 		wrapUp := opt.GetFinalRound().GetEnabled() && i == maxR-1
-		roundToolsFn := toolsFn
 		if wrapUp {
-			roundToolsFn = func() []*llmv1.ToolDefinition { return nil }
 			instr := strings.TrimSpace(opt.GetFinalRound().GetInstruction())
 			if instr == "" {
 				instr = defaultFinalRoundInstruction
@@ -2121,23 +2052,13 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		// Policy hooks: FilterTools narrows what this round offers; CheckLLMCall
 		// can end the turn before any provider call.
 		policyProviderType := kindToProto(providerKind).String()
-		var policyAllowed map[string]bool
-		if s.PolicyHooks != nil && !wrapUp {
-			filtered, allowed := s.policyFilterTools(ctx, policyhook.FilterToolsRequest{
-				Scope: policyScopeOf(sc), AgentID: aid, SessionID: sid, Round: uint32(i),
-				ProviderID: providerID, ProviderType: policyProviderType, Model: strings.TrimSpace(opt.GetModel()),
-				Purpose: llmv1.PolicyPurpose_POLICY_PURPOSE_CHAT_STREAM, ReadOnly: readOnly,
-				Messages: backendSlice, Tools: roundToolsFn(),
-			}, lastPolicyAllowed)
-			policyAllowed = allowed
-			lastPolicyAllowed = allowed
-			roundToolsFn = func() []*llmv1.ToolDefinition { return filtered }
-		}
-		// submit_result is added after policy filtering so it is never filtered out.
-		if rs != nil && !wrapUp {
-			baseTools := roundToolsFn
-			roundToolsFn = func() []*llmv1.ToolDefinition { return rs.withTool(baseTools()) }
-		}
+		// The turn builds this round's tools: read-only filter, FilterTools
+		// (through the hook above, never on a wrap-up round) and, last, the
+		// turn-scoped submit_result so policy can never filter it out. A
+		// wrap-up round or a disable_tools turn gets an empty set.
+		roundMessages = backendSlice
+		policyAllowed = nil
+		roundTools := turn.ForRound(ctx, toolsurface.RoundInfo{Index: i, Final: wrapUp})
 		if reason, deny := s.policyCheckLLM(ctx, policyhook.LLMCallRequest{
 			Scope: policyScopeOf(sc), AgentID: aid, SessionID: sid, Round: uint32(i),
 			ProviderID: providerID, ProviderType: policyProviderType, Model: strings.TrimSpace(opt.GetModel()),
@@ -2160,7 +2081,7 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			return status.Error(codes.PermissionDenied, "policy denied LLM call: "+reason)
 		}
 		if ChatDebugEnabled() {
-			defs := roundToolsFn()
+			defs := roundTools.ProviderDefinitions()
 			debugLogf("ChatStream invoke backend agent_id=%q session_id=%q persist=1 backend_msgs=%d total_msgs=%d tool_defs=%d tool_names=%v round=%d/%d stateful=%v",
 				aid, sid, len(backendSlice), len(messages), len(defs), toolDefNames(defs), i+1, maxR, stateful)
 		}
@@ -2173,17 +2094,13 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		// the full definitions: toolsFn hands providers stripped copies with no
 		// executor max_duration_seconds, so they cannot derive it themselves.
 		// The wrap-up round offers no tools, so its backstop is computed from none.
-		backstopDefs := s.offeredToolDefinitions(ctx, aid, readOnly)
-		if wrapUp {
-			backstopDefs = nil
-		} else if policyAllowed != nil {
-			kept := make([]*llmv1.ToolDefinition, 0, len(backstopDefs))
-			for _, d := range backstopDefs {
-				if policyAllowed[d.GetName()] {
-					kept = append(kept, d)
-				}
+		// Only tools this round actually offers count (wrap-up, disabled and
+		// policy-filtered tools are absent from roundTools).
+		backstopDefs := make([]*llmv1.ToolDefinition, 0, roundTools.Len())
+		for _, d := range s.toolSurface().Metadata(ctx, surfaceRef) {
+			if roundTools.Has(d.GetName()) {
+				backstopDefs = append(backstopDefs, d)
 			}
-			backstopDefs = kept
 		}
 		ctxBackend = tooltimeout.WithBackstop(ctxBackend, tooltimeout.Backstop(backstopDefs))
 		// llmd is the turn authority: mint the turn HERE — when the round begins,
@@ -2239,7 +2156,7 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			commitCtx = context.WithoutCancel(ctx)
 			final = s.reconstructPartialTurn(commitCtx, activeTurnID, sid, sc, partialTurn, canceledReason)
 		}
-		logLLMRequest(providerID, opt.GetModel(), sid, toolDefNames(roundToolsFn()))
+		logLLMRequest(providerID, opt.GetModel(), sid, roundTools.Names())
 		lastUsage = nil // a prior failed round's usage must not leak into this call's row
 		lastModelDurationMs = nil
 		usageStarted := time.Now()
@@ -2254,7 +2171,7 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		if provSpan != nil {
 			ctxBackend = trace.ContextWithSpan(ctxBackend, provSpan)
 		}
-		berr := be.ChatStream(ctxBackend, backendSlice, opt, roundToolsFn, send)
+		berr := be.ChatStream(ctxBackend, backendSlice, opt, roundTools, send)
 		endSpan(provSpan, ctx, berr)
 		endSpan(roundSpan, ctx, berr)
 		var usageReply *llmv1.AssistantReply
@@ -2372,8 +2289,40 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		}
 		// Strip or convert tool-call markup the model wrote as plain text, for
 		// tools offered this round only, before deciding whether to dispatch.
-		final = applyTextToolCalls(final, toolDefNames(roundToolsFn()), opt.GetTextToolCallMode(), providerID, strings.TrimSpace(opt.GetModel()), sid, i+1)
+		final = applyTextToolCalls(final, roundTools.Names(), opt.GetTextToolCallMode(), providerID, strings.TrimSpace(opt.GetModel()), sid, i+1)
 		if final == nil || len(final.GetToolCalls()) == 0 {
+			// Result contract: no submit_result call this round. Try the final
+			// text as the result; otherwise remind the model once.
+			if final != nil && req.GetResultSpec() != nil && !wrapUp && ctx.Err() == nil && !turn.Done() {
+				if turn.RecoverFromText(final.GetContent()) {
+					s.ResultMetrics.TextRecovery()
+					break
+				}
+				if i < maxR-1 {
+					if nudge, ok := turn.TakeNudge(); ok {
+						s.ResultMetrics.Nudge()
+						var nudgeSeq int64
+						if s.TurnRegister != nil {
+							nudgeSeq = s.TurnRegister.Current(sc, sid)
+						}
+						if firstTurnSeq == 0 {
+							firstTurnSeq = nudgeSeq
+						}
+						asst := assistantMessageFromReply(final)
+						messages = append(messages, asst)
+						userMsg := &llmv1.Message{Role: "user", Content: nudge}
+						messages = append(messages, userMsg)
+						if nudgeSeq > 0 {
+							msgSeq[asst] = nudgeSeq
+							msgSeq[userMsg] = nudgeSeq
+						}
+						if stateful {
+							watermark = len(messages)
+						}
+						continue
+					}
+				}
+			}
 			break
 		}
 		if wrapUp {
@@ -2423,7 +2372,7 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		if stateful {
 			watermark = len(messages)
 		}
-		by := toolDefByName(s.mergedToolDefinitions(ctx, aid))
+		by := toolDefByName(s.toolSurface().Metadata(ctx, surfaceRef))
 		if noTools {
 			// The model called tools despite being offered none. Refuse every
 			// call (each still gets a result so the transcript stays valid) and
@@ -2495,19 +2444,28 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 				}
 			}
 		}
-		// Result contract: submit_result calls are answered in-process, never
-		// dispatched. Once the turn is decided (accepted or invalid), the round's
-		// other calls are not executed but still get a tool result so the
-		// transcript stays consistent.
+		// Result contract: submit_result calls go through Surface.Call, which
+		// hands them to the turn's own handler (never the hub). Once the turn is
+		// decided (accepted or invalid), the round's other calls are not
+		// executed but still get a tool result so the transcript stays
+		// consistent.
 		submitDone := false
-		if rs != nil {
+		if req.GetResultSpec() != nil {
 			for idx, tc := range validCalls {
 				if strings.TrimSpace(tc.GetName()) != common.SubmitResultToolName {
 					continue
 				}
-				content := rs.submit(tc.GetArgumentsJson(), s.ResultMetrics.Correction)
-				toolMsgs[idx] = &llmv1.Message{Role: "tool", ToolCallId: tc.GetId(), Content: content}
-				if rs.accepted || rs.invalid {
+				res, cerr := s.toolSurface().Call(roundCtx, surfaceRef, toolsurface.ToolCall{
+					ID: tc.GetId(), Name: tc.GetName(), ArgumentsJSON: tc.GetArgumentsJson(),
+				})
+				if cerr != nil {
+					llmdlog.Stdout("server", llmdlog.LevelWarn,
+						"ChatStream submit_result call failed: session=%q turn=%q err=%v", sid, turnID, cerr)
+					toolMsgs[idx] = &llmv1.Message{Role: "tool", ToolCallId: tc.GetId(), Content: cerr.Error()}
+					continue
+				}
+				toolMsgs[idx] = &llmv1.Message{Role: "tool", ToolCallId: tc.GetId(), Content: res.Content}
+				if res.TurnDone {
 					submitDone = true
 					break
 				}
@@ -2524,20 +2482,32 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 				continue
 			}
 			// `by` is the session's EFFECTIVE set, so a tool this session may
-			// not use is already absent and would fall through as a nil def.
-			// Log the refusal explicitly rather than letting it read as a
-			// generic "tool is not registered": a model can hallucinate a name
-			// and a replayed frame can carry one, and an operator needs to see
-			// which tool a session was blocked from and why.
+			// not use is already absent. Log the refusal explicitly: a model
+			// can hallucinate a name and a replayed frame can carry one, and an
+			// operator needs to see which tool a session was blocked from.
 			if _, permitted := by[name]; !permitted {
 				llmdlog.Stdout("server", llmdlog.LevelWarn,
 					"ChatStream refused tool call: tool not in session's effective tool set: tool=%q session=%q turn=%q reason=%s",
 					name, sid, turnID, "unknown_disabled_or_not_permitted_by_tool_policy")
 			}
-			content, success, err := s.executeToolForStream(withPolicyRound(roundCtx, &policyRound{
+			lc := &loopCall{aid: aid, turnID: turnID, tc: tc, send: send, compression: sessionCompressionSettings}
+			callCtx := withLoopCall(withPolicyRound(roundCtx, &policyRound{
 				round: uint32(i), allowed: policyAllowed, providerID: providerID, providerType: policyProviderType,
 				model: strings.TrimSpace(opt.GetModel()), messages: backendSlice,
-			}), aid, sid, turnID, by[name], tc, readOnly, send, sessionCompressionSettings)
+			}), lc)
+			content, err := "", error(nil)
+			success := false
+			res, cerr := s.toolSurface().Call(callCtx, surfaceRef, toolsurface.ToolCall{
+				ID: tc.GetId(), Name: tc.GetName(), ArgumentsJSON: tc.GetArgumentsJson(),
+			})
+			switch {
+			case cerr == nil:
+				content, success = res.Content, lc.success
+			case isNotOffered(cerr):
+				content, err = s.refuseUnoffered(callCtx, by[name], tc, readOnly, policyAllowed, turnID, send)
+			default:
+				err = cerr
+			}
 			if err != nil {
 				// Keep results collected so far, in original call order.
 				appendToolMsgs()
@@ -2646,9 +2616,8 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			return status.Errorf(codes.Internal, "provider session sync upsert: %v", err)
 		}
 	}
-	if rs != nil {
+	if tr, outcome := turn.Result(canceled); tr != nil {
 		// Last frame of the turn. send never uses ctx, so it still works after a cancel.
-		tr, outcome := rs.turnResult(canceled)
 		s.ResultMetrics.Outcome(outcome)
 		if serr := send(&llmv1.ConversationStreamFrame{
 			SchemaVersion: conversationevents.SchemaVersion,
@@ -2762,7 +2731,7 @@ func (s *LlmServer) executeToolForStream(ctx context.Context, aid, sid, turnID s
 		SessionID:     sid,
 		ReadOnly:      readOnly,
 	}
-	if readOnly && toolmerge.IsMutationTool(def) {
+	if readOnly && toolsurface.IsMutationTool(def) {
 		content = toolexec.ReadOnlyMutationError
 		return content, false, nil
 	}

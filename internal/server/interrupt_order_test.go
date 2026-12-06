@@ -7,6 +7,7 @@ import (
 	"time"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/llm/providerkind"
 )
@@ -34,7 +35,7 @@ type interruptBackend struct {
 	reply   string
 }
 
-func (b *interruptBackend) ChatStream(ctx context.Context, msgs []*llmv1.Message, opt *llmv1.CallOptions, tf func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *interruptBackend) ChatStream(ctx context.Context, msgs []*llmv1.Message, opt *llmv1.CallOptions, tf toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	b.mu.Lock()
 	b.calls++
 	call := b.calls

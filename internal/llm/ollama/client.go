@@ -17,6 +17,7 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/common/memctx"
 	"github.com/johnewart/pyxis/internal/llm/common/suffixwire"
 	"github.com/johnewart/pyxis/internal/llm/tools"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
 	"google.golang.org/protobuf/proto"
 )
@@ -136,7 +137,8 @@ func (c *Client) postChat(ctx context.Context, reqBody chatAPIRequest) (*http.Re
 }
 
 // Chat runs a single non-streaming /api/chat call.
-func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, toolSet toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
+	tools := toolSet.ProviderDefinitions()
 	msgs, err := ProtoToOllamaMessages(messages)
 	if err != nil {
 		return nil, err
@@ -173,7 +175,8 @@ func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1
 }
 
 // Generate maps system + user to a chat request.
-func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, toolSet toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
+	tools := toolSet.ProviderDefinitions()
 	if strings.TrimSpace(prompt) == "" {
 		return nil, fmt.Errorf("prompt must be non-empty")
 	}
@@ -215,7 +218,7 @@ func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt 
 }
 
 // ChatStream streams /api/chat with stream=true and maps deltas to ConversationStreamFrame.
-func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	if emit == nil {
 		return fmt.Errorf("emit callback is required")
 	}
@@ -241,14 +244,11 @@ func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt 
 	}
 
 	var ot []llmtools.OllamaWireTool
-	if tools != nil {
-		toolSnap := tools()
-		if len(toolSnap) > 0 {
-			var convErr error
-			ot, convErr = llmtools.ToOllamaTools(toolSnap)
-			if convErr != nil {
-				return convErr
-			}
+	if toolSnap := tools.ProviderDefinitions(); len(toolSnap) > 0 {
+		var convErr error
+		ot, convErr = llmtools.ToOllamaTools(toolSnap)
+		if convErr != nil {
+			return convErr
 		}
 	}
 	reqBody := chatAPIRequest{

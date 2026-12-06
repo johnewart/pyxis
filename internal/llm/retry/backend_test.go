@@ -6,6 +6,7 @@ import (
 	"time"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 type fakeBackend struct {
@@ -17,7 +18,7 @@ type fakeBackend struct {
 	streamErrs   []error
 }
 
-func (f *fakeBackend) Chat(context.Context, []*llmv1.Message, *llmv1.CallOptions, []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (f *fakeBackend) Chat(context.Context, []*llmv1.Message, *llmv1.CallOptions, toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	i := f.chatCalls
 	f.chatCalls++
 	if i < len(f.chatErrs) && f.chatErrs[i] != nil {
@@ -26,7 +27,7 @@ func (f *fakeBackend) Chat(context.Context, []*llmv1.Message, *llmv1.CallOptions
 	return &llmv1.AssistantReply{Content: "ok"}, nil
 }
 
-func (f *fakeBackend) Generate(ctx context.Context, _, _ string, _ *llmv1.CallOptions, _ []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (f *fakeBackend) Generate(ctx context.Context, _, _ string, _ *llmv1.CallOptions, _ toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	i := f.genCalls
 	f.genCalls++
 	if i < len(f.chatErrs) && f.chatErrs[i] != nil {
@@ -35,7 +36,7 @@ func (f *fakeBackend) Generate(ctx context.Context, _, _ string, _ *llmv1.CallOp
 	return &llmv1.AssistantReply{Content: "ok"}, nil
 }
 
-func (f *fakeBackend) ChatStream(_ context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (f *fakeBackend) ChatStream(_ context.Context, _ []*llmv1.Message, _ *llmv1.CallOptions, _ toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	i := f.streamCalls
 	f.streamCalls++
 	if i < len(f.streamFrames) {
@@ -80,7 +81,7 @@ func TestWrapNilBackend(t *testing.T) {
 func TestChatRetriesThenSucceeds(t *testing.T) {
 	clk := &fakeClock{now: time.Now()}
 	be := &fakeBackend{chatErrs: []error{llmErr(t, true, 0), llmErr(t, true, 0), nil}}
-	rep, err := wrapped(be, clk).Chat(context.Background(), nil, nil, nil)
+	rep, err := wrapped(be, clk).Chat(context.Background(), nil, nil, toolsurface.ToolSet{})
 	if err != nil || rep.GetContent() != "ok" {
 		t.Fatalf("rep=%v err=%v", rep, err)
 	}
@@ -93,7 +94,7 @@ func TestChatNonRetryableSingleAttempt(t *testing.T) {
 	clk := &fakeClock{now: time.Now()}
 	want := llmErr(t, false, 0)
 	be := &fakeBackend{chatErrs: []error{want, nil}}
-	_, err := wrapped(be, clk).Chat(context.Background(), nil, nil, nil)
+	_, err := wrapped(be, clk).Chat(context.Background(), nil, nil, toolsurface.ToolSet{})
 	if err != want || be.chatCalls != 1 {
 		t.Fatalf("err=%v calls=%d", err, be.chatCalls)
 	}
@@ -102,7 +103,7 @@ func TestChatNonRetryableSingleAttempt(t *testing.T) {
 func TestChatExhaustedReturnsLastError(t *testing.T) {
 	clk := &fakeClock{now: time.Now()}
 	be := &fakeBackend{chatErrs: []error{llmErr(t, true, 0), llmErr(t, true, 0), llmErr(t, true, 0), nil}}
-	_, err := wrapped(be, clk).Chat(context.Background(), nil, nil, nil)
+	_, err := wrapped(be, clk).Chat(context.Background(), nil, nil, toolsurface.ToolSet{})
 	if err == nil || be.chatCalls != 3 {
 		t.Fatalf("err=%v calls=%d", err, be.chatCalls)
 	}
@@ -111,7 +112,7 @@ func TestChatExhaustedReturnsLastError(t *testing.T) {
 func TestGenerateRetries(t *testing.T) {
 	clk := &fakeClock{now: time.Now()}
 	be := &fakeBackend{chatErrs: []error{llmErr(t, true, 0), nil}}
-	rep, err := wrapped(be, clk).Generate(context.Background(), "s", "p", nil, nil)
+	rep, err := wrapped(be, clk).Generate(context.Background(), "s", "p", nil, toolsurface.ToolSet{})
 	if err != nil || rep == nil || be.genCalls != 2 {
 		t.Fatalf("rep=%v err=%v calls=%d", rep, err, be.genCalls)
 	}
@@ -122,7 +123,7 @@ func TestChatNoAttemptWithTooLittleDeadline(t *testing.T) {
 	ctx, cancel := context.WithDeadline(context.Background(), clk.now.Add(10*time.Millisecond))
 	defer cancel()
 	be := &fakeBackend{chatErrs: []error{llmErr(t, true, 0), nil}}
-	_, err := wrapped(be, clk).Chat(ctx, nil, nil, nil)
+	_, err := wrapped(be, clk).Chat(ctx, nil, nil, toolsurface.ToolSet{})
 	if err == nil || be.chatCalls != 1 {
 		t.Fatalf("err=%v calls=%d", err, be.chatCalls)
 	}
@@ -136,7 +137,7 @@ func TestStreamRetriesBeforeFirstDelta(t *testing.T) {
 		streamErrs:   []error{llmErr(t, true, 0), nil},
 	}
 	var got []*llmv1.ConversationStreamFrame
-	err := wrapped(be, clk).ChatStream(context.Background(), nil, nil, nil, func(f *llmv1.ConversationStreamFrame) error {
+	err := wrapped(be, clk).ChatStream(context.Background(), nil, nil, toolsurface.ToolSet{}, func(f *llmv1.ConversationStreamFrame) error {
 		got = append(got, f)
 		return nil
 	})
@@ -160,7 +161,7 @@ func TestStreamNotRetriedAfterDelta(t *testing.T) {
 				streamFrames: [][]*llmv1.ConversationStreamFrame{{fr}, {fr}},
 				streamErrs:   []error{want, nil},
 			}
-			err := wrapped(be, clk).ChatStream(context.Background(), nil, nil, nil, func(*llmv1.ConversationStreamFrame) error { return nil })
+			err := wrapped(be, clk).ChatStream(context.Background(), nil, nil, toolsurface.ToolSet{}, func(*llmv1.ConversationStreamFrame) error { return nil })
 			if err != want || be.streamCalls != 1 {
 				t.Fatalf("err=%v calls=%d", err, be.streamCalls)
 			}
@@ -171,7 +172,7 @@ func TestStreamNotRetriedAfterDelta(t *testing.T) {
 func TestStreamNonRetryableNotRetried(t *testing.T) {
 	clk := &fakeClock{now: time.Now()}
 	be := &fakeBackend{streamErrs: []error{llmErr(t, false, 0), nil}}
-	err := wrapped(be, clk).ChatStream(context.Background(), nil, nil, nil, func(*llmv1.ConversationStreamFrame) error { return nil })
+	err := wrapped(be, clk).ChatStream(context.Background(), nil, nil, toolsurface.ToolSet{}, func(*llmv1.ConversationStreamFrame) error { return nil })
 	if err == nil || be.streamCalls != 1 {
 		t.Fatalf("err=%v calls=%d", err, be.streamCalls)
 	}

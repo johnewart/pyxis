@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	conversationevents "github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/assistant/session"
 	"github.com/johnewart/pyxis/internal/llm/providerkind"
@@ -35,12 +36,10 @@ type resultScriptBackend struct {
 	msgs   [][]*llmv1.Message
 }
 
-func (b *resultScriptBackend) ChatStream(_ context.Context, msgs []*llmv1.Message, _ *llmv1.CallOptions, tools func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *resultScriptBackend) ChatStream(_ context.Context, msgs []*llmv1.Message, _ *llmv1.CallOptions, tools toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	var names []string
-	if tools != nil {
-		for _, d := range tools() {
-			names = append(names, d.GetName())
-		}
+	for _, d := range tools.ProviderDefinitions() {
+		names = append(names, d.GetName())
 	}
 	b.mu.Lock()
 	b.tools = append(b.tools, names)
@@ -68,6 +67,11 @@ func submitCall(id, args string) *llmv1.ToolCall {
 // runResultTurn runs one ChatStream with a ResultSpec over bufconn and returns
 // every frame received.
 func runResultTurn(t *testing.T, be *resultScriptBackend, maxCorrections int32) []*llmv1.ConversationStreamFrame {
+	t.Helper()
+	return runResultTurnSchema(t, be, maxCorrections, resultTestSchema)
+}
+
+func runResultTurnSchema(t *testing.T, be *resultScriptBackend, maxCorrections int32, schema string) []*llmv1.ConversationStreamFrame {
 	t.Helper()
 	ctx := testScope.OutgoingContext(context.Background())
 	reg, err := providers.NewRegistryFromEntries("stub_result", map[string]*providers.Entry{
@@ -109,7 +113,7 @@ func runResultTurn(t *testing.T, be *resultScriptBackend, maxCorrections int32) 
 	stream, err := llmv1.NewLlmServiceClient(conn).ChatStream(ctx, &llmv1.ChatStreamRequest{
 		Messages:   []*llmv1.Message{{Role: "user", Content: "go", Id: "u1"}},
 		SessionId:  strPtr("result_spec"),
-		ResultSpec: &llmv1.ResultSpec{JsonSchema: resultTestSchema, Name: "Answer", MaxCorrections: maxCorrections},
+		ResultSpec: &llmv1.ResultSpec{JsonSchema: schema, Name: "Answer", MaxCorrections: maxCorrections},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -154,6 +158,98 @@ func contains(list []string, s string) bool {
 	return false
 }
 
+const reviewFindingsSchema = `{"type":"object","properties":{"findings":{"type":"array","items":{"type":"object","properties":{"file":{"type":"string"},"severity":{"type":"string"},"message":{"type":"string"}},"required":["file","message"]}}},"required":["findings"]}`
+
+func countNudges(be *resultScriptBackend) int {
+	n := 0
+	for _, round := range be.msgs {
+		for _, m := range round {
+			if m.GetRole() == "user" && m.GetContent() == toolsurface.ResultNudgeMessage {
+				n++
+			}
+		}
+	}
+	// Each later round repeats earlier messages; count distinct by the last round.
+	if len(be.msgs) > 0 {
+		n = 0
+		for _, m := range be.msgs[len(be.msgs)-1] {
+			if m.GetRole() == "user" && m.GetContent() == toolsurface.ResultNudgeMessage {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+func TestResultSpec_RecoversResultFromText(t *testing.T) {
+	const plain = `{"findings":[{"file":"a.go","severity":"high","message":"nil deref"}]}`
+	for name, content := range map[string]string{
+		"plain findings object": plain,
+		"fenced json block":     "Here is my review:\n```json\n" + plain + "\n```\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			be := &resultScriptBackend{script: func(int) *llmv1.AssistantReply {
+				return &llmv1.AssistantReply{Id: "a", Content: content, FinishReason: "end_turn"}
+			}}
+			tr := lastTurnResult(t, runResultTurnSchema(t, be, 0, reviewFindingsSchema))
+			if tr.GetJson() != plain || !tr.GetRecoveredFromText() {
+				t.Fatalf("TurnResult = %v, want recovered json %s", tr, plain)
+			}
+			if len(be.tools) != 1 {
+				t.Fatalf("rounds = %d, want 1 (no nudge)", len(be.tools))
+			}
+		})
+	}
+}
+
+func TestResultSpec_NudgesOnceBeforeFailing(t *testing.T) {
+	const good = `{"answer":"yes","n":2}`
+	t.Run("submit after nudge succeeds", func(t *testing.T) {
+		be := &resultScriptBackend{script: func(round int) *llmv1.AssistantReply {
+			if round == 1 {
+				return &llmv1.AssistantReply{Id: "a1", Content: "done {not json", FinishReason: "end_turn"}
+			}
+			return &llmv1.AssistantReply{Id: "a2", ToolCalls: []*llmv1.ToolCall{submitCall("c2", good)}}
+		}}
+		tr := lastTurnResult(t, runResultTurn(t, be, 0))
+		if tr.GetJson() != good || tr.GetRecoveredFromText() {
+			t.Fatalf("TurnResult = %v, want submitted json, not recovered", tr)
+		}
+		if len(be.tools) != 2 || countNudges(be) != 1 {
+			t.Fatalf("rounds=%d nudges=%d, want 2 and 1", len(be.tools), countNudges(be))
+		}
+		if !strings.Contains(toolsurface.ResultNudgeMessage, "submit_result") {
+			t.Fatal("nudge must name submit_result")
+		}
+	})
+	t.Run("nothing after nudge is NOT_SUBMITTED", func(t *testing.T) {
+		be := &resultScriptBackend{script: func(int) *llmv1.AssistantReply {
+			return &llmv1.AssistantReply{Id: "a", Content: "just prose", FinishReason: "end_turn"}
+		}}
+		tr := lastTurnResult(t, runResultTurn(t, be, 0))
+		if tr.GetFailure() != llmv1.TurnResultFailure_TURN_RESULT_FAILURE_NOT_SUBMITTED {
+			t.Fatalf("got %v, want NOT_SUBMITTED", tr)
+		}
+		if len(be.tools) != 2 || countNudges(be) != 1 {
+			t.Fatalf("rounds=%d nudges=%d, want 2 and 1", len(be.tools), countNudges(be))
+		}
+	})
+}
+
+func TestResultSpec_NotSubmittedReasonNamesText(t *testing.T) {
+	be := &resultScriptBackend{script: func(int) *llmv1.AssistantReply {
+		return &llmv1.AssistantReply{Id: "a", Content: `{"answer":1}`, FinishReason: "end_turn"}
+	}}
+	tr := lastTurnResult(t, runResultTurn(t, be, 0))
+	errs := tr.GetLastErrors().GetErrors()
+	if tr.GetFailure() != llmv1.TurnResultFailure_TURN_RESULT_FAILURE_NOT_SUBMITTED || len(errs) < 2 {
+		t.Fatalf("got %v, want NOT_SUBMITTED with errors", tr)
+	}
+	if !strings.Contains(errs[0], "final message was not valid JSON for the schema") || len(errs) > 4 {
+		t.Fatalf("last_errors = %v", errs)
+	}
+}
+
 func TestChatStream_ResultSpec_ValidSubmissionEndsTurn(t *testing.T) {
 	const good = `{"answer":"yes","n":2}`
 	be := &resultScriptBackend{script: func(round int) *llmv1.AssistantReply {
@@ -169,6 +265,12 @@ func TestChatStream_ResultSpec_ValidSubmissionEndsTurn(t *testing.T) {
 	tr := lastTurnResult(t, frames)
 	if tr.GetJson() != good {
 		t.Fatalf("TurnResult = %v, want json %s", tr, good)
+	}
+	if tr.GetRecoveredFromText() {
+		t.Fatalf("TurnResult = %v, want recovered_from_text false", tr)
+	}
+	if n := countNudges(be); n != 0 {
+		t.Fatalf("nudges = %d, want 0", n)
 	}
 	if len(be.tools) != 2 {
 		t.Fatalf("turn should end after the submission round; rounds=%d", len(be.tools))

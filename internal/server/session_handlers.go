@@ -11,7 +11,6 @@ import (
 	llmtools "github.com/johnewart/pyxis/internal/llm/tools"
 	"github.com/johnewart/pyxis/internal/sessionmanager"
 	"github.com/johnewart/pyxis/internal/store"
-	"github.com/johnewart/pyxis/internal/toolmerge"
 	"github.com/johnewart/pyxis/llmdlog"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -192,10 +191,10 @@ func (s *LlmServer) ListSessionTools(ctx context.Context, req *llmv1.ListSession
 	if _, ok := s.runtimeFor(ctx, sid); !ok {
 		return nil, status.Errorf(codes.NotFound, "unknown session_id %q", sid)
 	}
-	// Same merge the model sees (mergedToolsStream), including the session's
-	// disabled-tool exclusions; the Get above guarantees the runtime is loaded.
-	merged := s.mergedToolDefinitions(ctx, sid)
-	return &llmv1.ListSessionToolsResponse{Tools: toolmerge.RedactSecretsForList(merged)}, nil
+	// Rendered by the same surface the model and MCP tools/list use (already
+	// secret-redacted).
+	set := s.toolSurface().List(ctx, s.surfaceRef(ctx, sid))
+	return &llmv1.ListSessionToolsResponse{Tools: set.Definitions()}, nil
 }
 
 func (s *LlmServer) GetSession(ctx context.Context, req *llmv1.GetSessionRequest) (*llmv1.GetSessionResponse, error) {

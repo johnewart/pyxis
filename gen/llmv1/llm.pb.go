@@ -15320,9 +15320,11 @@ type TurnResult struct {
 	//	*TurnResult_Failure
 	Outcome isTurnResult_Outcome `protobuf_oneof:"outcome"`
 	// Last validation errors (set with INVALID, may be set otherwise).
-	LastErrors    *ResultValidationErrors `protobuf:"bytes,3,opt,name=last_errors,json=lastErrors,proto3" json:"last_errors,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	LastErrors *ResultValidationErrors `protobuf:"bytes,3,opt,name=last_errors,json=lastErrors,proto3" json:"last_errors,omitempty"`
+	// True when the JSON came from the final assistant text, not a submit_result call.
+	RecoveredFromText bool `protobuf:"varint,4,opt,name=recovered_from_text,json=recoveredFromText,proto3" json:"recovered_from_text,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *TurnResult) Reset() {
@@ -15385,6 +15387,13 @@ func (x *TurnResult) GetLastErrors() *ResultValidationErrors {
 		return x.LastErrors
 	}
 	return nil
+}
+
+func (x *TurnResult) GetRecoveredFromText() bool {
+	if x != nil {
+		return x.RecoveredFromText
+	}
+	return false
 }
 
 type isTurnResult_Outcome interface {
@@ -21573,13 +21582,14 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"outputJson\x88\x01\x01B\x0e\n" +
 	"\f_output_json\"0\n" +
 	"\x16ResultValidationErrors\x12\x16\n" +
-	"\x06errors\x18\x01 \x03(\tR\x06errors\"\xa5\x01\n" +
+	"\x06errors\x18\x01 \x03(\tR\x06errors\"\xd5\x01\n" +
 	"\n" +
 	"TurnResult\x12\x14\n" +
 	"\x04json\x18\x01 \x01(\tH\x00R\x04json\x125\n" +
 	"\afailure\x18\x02 \x01(\x0e2\x19.llm.v1.TurnResultFailureH\x00R\afailure\x12?\n" +
 	"\vlast_errors\x18\x03 \x01(\v2\x1e.llm.v1.ResultValidationErrorsR\n" +
-	"lastErrorsB\t\n" +
+	"lastErrors\x12.\n" +
+	"\x13recovered_from_text\x18\x04 \x01(\bR\x11recoveredFromTextB\t\n" +
 	"\aoutcome\"S\n" +
 	"\x13SystemPromptSection\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +

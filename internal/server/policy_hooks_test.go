@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	conversationevents "github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/assistant/session"
 	"github.com/johnewart/pyxis/internal/llm/providerkind"
@@ -55,12 +56,10 @@ func (b *policyScriptBackend) offeredAt(i int) []string {
 	return b.offered[i]
 }
 
-func (b *policyScriptBackend) ChatStream(_ context.Context, msgs []*llmv1.Message, _ *llmv1.CallOptions, tools func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *policyScriptBackend) ChatStream(_ context.Context, msgs []*llmv1.Message, _ *llmv1.CallOptions, tools toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	var names []string
-	if tools != nil {
-		for _, d := range tools() {
-			names = append(names, d.GetName())
-		}
+	for _, d := range tools.ProviderDefinitions() {
+		names = append(names, d.GetName())
 	}
 	b.mu.Lock()
 	b.calls++

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/internal/tooltimeout"
 	"github.com/johnewart/pyxis/toolregistry"
 	"google.golang.org/grpc"
@@ -26,10 +27,10 @@ type backstopCaptureBackend struct {
 	strippedMax uint32
 }
 
-func (b *backstopCaptureBackend) ChatStream(ctx context.Context, msgs []*llmv1.Message, opt *llmv1.CallOptions, tf func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (b *backstopCaptureBackend) ChatStream(ctx context.Context, msgs []*llmv1.Message, opt *llmv1.CallOptions, tf toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	b.mu.Lock()
 	b.backstop, b.sawBackstop = tooltimeout.BackstopFromContext(ctx)
-	for _, d := range tf() {
+	for _, d := range tf.ProviderDefinitions() {
 		if d.GetName() == "slow_exec" {
 			b.strippedMax = d.GetExecutor().GetMaxDurationSeconds()
 		}

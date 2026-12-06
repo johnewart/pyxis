@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 func runOllamaStream(t *testing.T, body string) (*llmv1.AssistantReply, error) {
@@ -19,7 +20,7 @@ func runOllamaStream(t *testing.T, body string) (*llmv1.AssistantReply, error) {
 	t.Cleanup(srv.Close)
 	var complete *llmv1.AssistantReply
 	err := New(srv.URL, "test-model", 0).ChatStream(context.Background(),
-		[]*llmv1.Message{{Role: "user", Content: "hi"}}, nil, nil,
+		[]*llmv1.Message{{Role: "user", Content: "hi"}}, nil, toolsurface.ToolSet{},
 		func(f *llmv1.ConversationStreamFrame) error {
 			if sc := f.GetStreamComplete(); sc != nil {
 				complete = sc

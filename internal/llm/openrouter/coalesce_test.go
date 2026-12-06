@@ -14,6 +14,7 @@ import (
 	"time"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 func TestConcurrentProbesCoalesce(t *testing.T) {
@@ -91,7 +92,7 @@ func TestRequestIgnoreMergedButNeverOnly(t *testing.T) {
 	c := New("k", srv.URL, "m", 0, nil)
 	_, err := c.Generate(context.Background(), "", "hello", &llmv1.CallOptions{
 		Openrouter: &llmv1.OpenRouterCallOptions{Only: []string{"Keep"}, Ignore: []string{"User"}},
-	}, nil)
+	}, toolsurface.ToolSet{})
 	if err != nil {
 		t.Fatal(err)
 	}

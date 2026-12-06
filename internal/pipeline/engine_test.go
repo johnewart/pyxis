@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 	"testing"
@@ -280,5 +281,48 @@ func TestRunStepStopsAtTotalLimitWhenReasonsKeepChanging(t *testing.T) {
 	}
 	if row.Status != store.PipelineRunFailed {
 		t.Fatalf("status = %s", row.Status)
+	}
+}
+
+func TestEngineConfigErrorNotRetried(t *testing.T) {
+	repo := newRepo(t)
+	fr := &fakeRunner{fn: func(_ context.Context, _ StepRequest) (StepResult, error) {
+		return StepResult{}, &ConfigError{Msg: "agent profile \"ghost\" is not registered"}
+	}}
+	e := New(repo, fr, Options{MaxNoProgress: 3})
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", twoSteps(), ""); err != nil {
+		t.Fatal(err)
+	}
+	waitRun(t, e, "r1")
+	if n := len(fr.requests()); n != 1 {
+		t.Fatalf("attempts = %d, want 1", n)
+	}
+	row, err := repo.GetRun(context.Background(), testScope, "r1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.Status != store.PipelineRunFailed {
+		t.Fatalf("status = %s", row.Status)
+	}
+	atts, err := repo.ListAttemptsForStep(context.Background(), testScope, "r1", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(atts) != 1 || atts[0].Status != "failed" || !strings.Contains(atts[0].Reasons, "ghost") {
+		t.Fatalf("attempts = %+v", atts)
+	}
+
+	// A transient error is still retried.
+	repo2 := newRepo(t)
+	fr2 := &fakeRunner{fn: func(_ context.Context, _ StepRequest) (StepResult, error) {
+		return StepResult{}, errors.New("transient")
+	}}
+	e2 := New(repo2, fr2, Options{MaxNoProgress: 3})
+	if err := e2.StartRun(context.Background(), testScope, "r2", "p", twoSteps(), ""); err != nil {
+		t.Fatal(err)
+	}
+	waitRun(t, e2, "r2")
+	if n := len(fr2.requests()); n != 3 {
+		t.Fatalf("transient attempts = %d, want 3", n)
 	}
 }

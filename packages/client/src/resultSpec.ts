@@ -173,6 +173,14 @@ type TurnResultEvent = Extract<
   { type: ConversationEventType.TurnResult }
 >;
 
+/** True when the result JSON was recovered from the final assistant text, not submit_result. */
+export function turnResultRecoveredFromText(
+  frame: TurnResult | TurnResultEvent
+): boolean {
+  if ("outcome" in frame) return frame.recoveredFromText === true;
+  return (frame as { recoveredFromText?: boolean }).recoveredFromText === true;
+}
+
 /**
  * Decode a TurnResult (the proto frame message or the mapped conversation
  * event) into the message type. Throws a typed TurnResultError on failure.

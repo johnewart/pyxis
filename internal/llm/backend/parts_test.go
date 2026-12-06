@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 // plainBackend implements only Backend (no GenerateParts).
@@ -12,16 +13,16 @@ type plainBackend struct {
 	system, prompt string
 }
 
-func (p *plainBackend) Chat(context.Context, []*llmv1.Message, *llmv1.CallOptions, []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (p *plainBackend) Chat(context.Context, []*llmv1.Message, *llmv1.CallOptions, toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	return nil, nil
 }
 
-func (p *plainBackend) Generate(_ context.Context, system, prompt string, _ *llmv1.CallOptions, _ []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (p *plainBackend) Generate(_ context.Context, system, prompt string, _ *llmv1.CallOptions, _ toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	p.system, p.prompt = system, prompt
 	return &llmv1.AssistantReply{Content: "ok"}, nil
 }
 
-func (p *plainBackend) ChatStream(context.Context, []*llmv1.Message, *llmv1.CallOptions, func() []*llmv1.ToolDefinition, func(*llmv1.ConversationStreamFrame) error) error {
+func (p *plainBackend) ChatStream(context.Context, []*llmv1.Message, *llmv1.CallOptions, toolsurface.ToolSet, func(*llmv1.ConversationStreamFrame) error) error {
 	return nil
 }
 
@@ -32,7 +33,7 @@ func TestGenerateWithParts_FallbackJoinsText(t *testing.T) {
 		{Text: "turn one", CacheBreakpoint: true},
 		{Text: "choice"},
 	}
-	if _, err := GenerateWithParts(context.Background(), be, "sys", parts, nil, nil); err != nil {
+	if _, err := GenerateWithParts(context.Background(), be, "sys", parts, nil, toolsurface.ToolSet{}); err != nil {
 		t.Fatal(err)
 	}
 	want := "summary\n\nturn one\n\nchoice"
@@ -53,12 +54,12 @@ type partsBackend struct {
 	partsCalled    int
 }
 
-func (p *partsBackend) Generate(ctx context.Context, system, prompt string, o *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (p *partsBackend) Generate(ctx context.Context, system, prompt string, o *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	p.generateCalled++
 	return p.plainBackend.Generate(ctx, system, prompt, o, tools)
 }
 
-func (p *partsBackend) GenerateParts(_ context.Context, system string, parts []*llmv1.PromptPart, _ *llmv1.CallOptions, _ []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (p *partsBackend) GenerateParts(_ context.Context, system string, parts []*llmv1.PromptPart, _ *llmv1.CallOptions, _ toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	p.partsCalled++
 	p.gotSystem, p.gotParts = system, parts
 	return &llmv1.AssistantReply{Content: "parts"}, nil
@@ -67,7 +68,7 @@ func (p *partsBackend) GenerateParts(_ context.Context, system string, parts []*
 func TestGenerateWithParts_DispatchesToPartsGenerator(t *testing.T) {
 	be := &partsBackend{}
 	parts := []*llmv1.PromptPart{{Text: "a"}, {Text: "b", CacheBreakpoint: true}}
-	reply, err := GenerateWithParts(context.Background(), be, "sys", parts, nil, nil)
+	reply, err := GenerateWithParts(context.Background(), be, "sys", parts, nil, toolsurface.ToolSet{})
 	if err != nil {
 		t.Fatal(err)
 	}

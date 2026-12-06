@@ -14,6 +14,7 @@ import (
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/llm/backend"
 	openaillm "github.com/johnewart/pyxis/internal/llm/openai"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 // DefaultBaseURL is the OpenRouter OpenAI-compatible endpoint.
@@ -77,7 +78,7 @@ func (c *Client) withState(ctx context.Context, opt *llmv1.CallOptions) (context
 }
 
 // Chat implements backend.Backend.
-func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	ctx, st := c.withState(ctx, opt)
 	r, err := c.inner.Chat(ctx, messages, opt, tools)
 	if err != nil {
@@ -88,7 +89,7 @@ func (c *Client) Chat(ctx context.Context, messages []*llmv1.Message, opt *llmv1
 }
 
 // Generate implements backend.Backend.
-func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools []*llmv1.ToolDefinition) (*llmv1.AssistantReply, error) {
+func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt *llmv1.CallOptions, tools toolsurface.ToolSet) (*llmv1.AssistantReply, error) {
 	ctx, st := c.withState(ctx, opt)
 	r, err := c.inner.Generate(ctx, systemPrompt, prompt, opt, tools)
 	if err != nil {
@@ -99,7 +100,7 @@ func (c *Client) Generate(ctx context.Context, systemPrompt, prompt string, opt 
 }
 
 // ChatStream implements backend.Backend; ServedBy is set on the final reply frame.
-func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	if emit == nil {
 		return fmt.Errorf("openrouter: emit callback is required")
 	}

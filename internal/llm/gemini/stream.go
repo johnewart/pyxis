@@ -14,6 +14,7 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/common/assistanttext"
 	"github.com/johnewart/pyxis/internal/llm/common/memctx"
 	"github.com/johnewart/pyxis/internal/llm/common/suffixwire"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
 )
 
@@ -24,7 +25,7 @@ type streamTool struct {
 }
 
 // ChatStream streams GenerateContent deltas into ConversationStreamFrame values.
-func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools func() []*llmv1.ToolDefinition, emit func(*llmv1.ConversationStreamFrame) error) error {
+func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt *llmv1.CallOptions, tools toolsurface.ToolSet, emit func(*llmv1.ConversationStreamFrame) error) error {
 	if emit == nil {
 		return fmt.Errorf("emit callback is required")
 	}
@@ -41,10 +42,7 @@ func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt 
 		return err
 	}
 
-	var toolSnap []*llmv1.ToolDefinition
-	if tools != nil {
-		toolSnap = tools()
-	}
+	toolSnap := tools.ProviderDefinitions()
 	cfg, err := c.buildConfig(system, opt, toolSnap)
 	if err != nil {
 		return err

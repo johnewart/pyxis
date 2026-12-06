@@ -7,7 +7,7 @@ import (
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	conversationevents "github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/serverutil"
-	"github.com/johnewart/pyxis/internal/toolmerge"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
 	"github.com/johnewart/pyxis/policyhook"
 	"google.golang.org/grpc/codes"
@@ -172,7 +172,7 @@ func (s *LlmServer) policyToolDenial(ctx context.Context, aid, sid, turnID strin
 		ProviderID: pr.providerID, ProviderType: pr.providerType, Model: pr.model,
 		Purpose: llmv1.PolicyPurpose_POLICY_PURPOSE_CHAT_STREAM, ReadOnly: readOnly,
 		ToolCallID: tc.GetId(), Name: name, ArgumentsJSON: tc.GetArgumentsJson(), Tool: def,
-		Mutation: def != nil && toolmerge.IsMutationTool(def), Delegated: def != nil && def.GetDelegateToClient() != nil,
+		Mutation: def != nil && toolsurface.IsMutationTool(def), Delegated: def != nil && def.GetDelegateToClient() != nil,
 		EntryPath: llmv1.PolicyEntryPath_POLICY_ENTRY_PATH_AGENT_LOOP,
 		Messages:  cp.SelectMessages(pr.messages),
 	})

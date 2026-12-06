@@ -537,6 +537,10 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 		case "canceled":
 			return "", nil, true, nil
 		}
+		var cfgErr *ConfigError
+		if runErr != nil && errors.As(runErr, &cfgErr) {
+			return "", reasons, false, nil
+		}
 		if count > 0 && !Progress(prev, reasons) {
 			count++
 		} else {

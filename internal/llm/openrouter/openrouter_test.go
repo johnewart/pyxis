@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/toolsurface"
 )
 
 func bp(b bool) *bool { return &b }
@@ -65,7 +66,7 @@ func TestRequestProviderAndServedBy(t *testing.T) {
 	c := New("k", srv.URL, "m", 0, &llmv1.OpenRouterCallOptions{Sort: llmv1.OpenRouterCallOptions_SORT_PRICE})
 	r, err := c.Generate(context.Background(), "", "hello", &llmv1.CallOptions{
 		Openrouter: &llmv1.OpenRouterCallOptions{Only: []string{"DeepInfra"}},
-	}, nil)
+	}, toolsurface.ToolSet{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +88,7 @@ func TestStreamServedBy(t *testing.T) {
 
 	c := New("k", srv.URL, "m", 0, nil)
 	var served string
-	err := c.ChatStream(context.Background(), []*llmv1.Message{{Role: "user", Content: "hello"}}, nil, nil, func(f *llmv1.ConversationStreamFrame) error {
+	err := c.ChatStream(context.Background(), []*llmv1.Message{{Role: "user", Content: "hello"}}, nil, toolsurface.ToolSet{}, func(f *llmv1.ConversationStreamFrame) error {
 		if sc := f.GetStreamComplete(); sc != nil {
 			served = sc.GetServedBy()
 		}
