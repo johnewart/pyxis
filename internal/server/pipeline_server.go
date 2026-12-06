@@ -347,7 +347,7 @@ func attemptToProto(a *store.PipelineStepAttemptRow) (*pipelinev1.StepAttempt, e
 	pa := &pipelinev1.StepAttempt{
 		StepIndex: int32(a.StepIndex), StepName: a.StepName, Attempt: int32(a.Attempt),
 		Status: runStatusToProto(a.Status), InputJson: a.InputJSON, OutputJson: a.OutputJSON,
-		StartedAtUnixMs: a.CreatedAt.UnixMilli(),
+		StartedAtUnixMs: a.CreatedAt.UnixMilli(), SessionId: a.SessionID,
 	}
 	if a.FinishedAt != nil {
 		pa.FinishedAtUnixMs = a.FinishedAt.UnixMilli()
@@ -422,7 +422,7 @@ func (s *PipelineServer) runFromRow(ctx context.Context, sc serverutil.Scope, ro
 		pa := &pipelinev1.StepAttempt{
 			StepIndex: int32(a.StepIndex), StepName: a.StepName, Attempt: int32(a.Attempt),
 			Status: runStatusToProto(a.Status), InputJson: a.InputJSON, OutputJson: a.OutputJSON,
-			StartedAtUnixMs: a.CreatedAt.UnixMilli(),
+			StartedAtUnixMs: a.CreatedAt.UnixMilli(), SessionId: a.SessionID,
 		}
 		if a.FinishedAt != nil {
 			pa.FinishedAtUnixMs = a.FinishedAt.UnixMilli()

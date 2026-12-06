@@ -14,6 +14,11 @@ import (
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
+	"go.opentelemetry.io/otel/trace/noop"
+
 	"github.com/johnewart/pyxis/internal/llm/common"
 	"github.com/johnewart/pyxis/internal/metrics"
 	"github.com/johnewart/pyxis/internal/serverutil"
@@ -90,6 +95,9 @@ type StepRequest struct {
 type StepResult struct {
 	OutputJSON string
 	Reasons    []string
+	// SessionID is the agent session the turn ran in, when the runner made
+	// one; it is stored on the attempt so the attempt leads to its transcript.
+	SessionID string
 }
 
 // StepRunner runs one agent turn ending in a validated typed result. A
@@ -113,6 +121,9 @@ type Options struct {
 	// subscriber's channel; <=0 uses the defaults.
 	EventRing   int
 	EventBuffer int
+	// Tracer records spans for runs, steps, attempts and judge calls; nil
+	// records none.
+	Tracer trace.Tracer
 }
 
 // Engine executes pipeline runs.
@@ -122,6 +133,7 @@ type Engine struct {
 	limit   int
 	metrics *metrics.Pipeline
 	hooks   *Registry
+	tracer  trace.Tracer
 	// sessionLimit is the per-run cap on parallel child steps.
 	sessionLimit int
 
@@ -163,7 +175,11 @@ func New(repo *store.PipelineRunRepo, runner StepRunner, opts Options) *Engine {
 	if buf <= 0 {
 		buf = DefaultEventBuffer
 	}
-	return &Engine{repo: repo, runner: runner, limit: limit, metrics: opts.Metrics, hooks: opts.Hooks, sessionLimit: sl,
+	tracer := opts.Tracer
+	if tracer == nil {
+		tracer = noop.NewTracerProvider().Tracer("")
+	}
+	return &Engine{repo: repo, runner: runner, limit: limit, metrics: opts.Metrics, hooks: opts.Hooks, tracer: tracer, sessionLimit: sl,
 		active: map[string]*activeRun{}, subs: map[string][]chan ProgressFrame{}, lastProg: map[string]ProgressFrame{},
 		bus: map[string]*runBus{}, eventRing: ring, eventBuf: buf}
 }
@@ -204,7 +220,8 @@ func (e *Engine) StartRun(ctx context.Context, sc serverutil.Scope, id, name str
 	if err := e.createRun(ctx, sc, row); err != nil {
 		return fmt.Errorf("start pipeline run: %w", err)
 	}
-	e.launch(sc, row)
+	// The run outlives the request that started it, but stays in its trace.
+	e.launch(trace.SpanContextFromContext(ctx), sc, row)
 	return nil
 }
 
@@ -216,7 +233,7 @@ func (e *Engine) Resume(ctx context.Context) error {
 	}
 	for i := range rows {
 		row := rows[i]
-		e.launch(serverutil.Scope{TenantID: row.TenantID, ScopeID: row.ScopeID}, &row)
+		e.launch(trace.SpanContext{}, serverutil.Scope{TenantID: row.TenantID, ScopeID: row.ScopeID}, &row)
 	}
 	return nil
 }
@@ -294,13 +311,17 @@ func (e *Engine) Wait(ctx context.Context, id string) error {
 	}
 }
 
-func (e *Engine) launch(sc serverutil.Scope, row *store.PipelineRunRow) {
+func (e *Engine) launch(parent trace.SpanContext, sc serverutil.Scope, row *store.PipelineRunRow) {
 	e.mu.Lock()
 	if _, ok := e.active[row.ID]; ok || e.stopping {
 		e.mu.Unlock()
 		return
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	base := context.Background()
+	if parent.IsValid() {
+		base = trace.ContextWithSpanContext(base, parent)
+	}
+	ctx, cancel := context.WithCancel(base)
 	ar := &activeRun{cancel: cancel, done: make(chan struct{}), sem: make(chan struct{}, e.sessionLimit)}
 	e.active[row.ID] = ar
 	e.mu.Unlock()
@@ -341,9 +362,24 @@ func (e *Engine) finish(ctx context.Context, sc serverutil.Scope, row *store.Pip
 }
 
 func (e *Engine) execute(ctx context.Context, ar *activeRun, sc serverutil.Scope, row *store.PipelineRunRow) {
+	ctx, span := e.tracer.Start(ctx, "pipeline.run", trace.WithAttributes(
+		attribute.String("pipeline.run_id", row.ID),
+		attribute.String("pipeline.name", row.PipelineName),
+		attribute.String("llmd.tenant_id", sc.TenantID),
+		attribute.String("llmd.scope_id", sc.ScopeID),
+	))
+	defer span.End()
 	status, err := e.loop(ctx, ar, sc, row)
+	span.SetAttributes(attribute.String("pipeline.status", status))
+	if row.FailureReason != "" {
+		span.SetAttributes(attribute.String("pipeline.failure_reason", row.FailureReason))
+	}
 	if err != nil {
 		log.Printf("pipeline: run %s: %v", row.ID, err)
+		span.RecordError(err)
+	}
+	if err != nil || status == store.PipelineRunFailed {
+		span.SetStatus(codes.Error, row.FailureReason)
 	}
 	e.metrics.RunFinished(status)
 }
@@ -389,11 +425,18 @@ func (e *Engine) loop(ctx context.Context, ar *activeRun, sc serverutil.Scope, r
 			canceled bool
 			err      error
 		)
+		sctx, sspan := e.tracer.Start(ctx, "pipeline.step", trace.WithAttributes(
+			attribute.String("pipeline.run_id", row.ID),
+			attribute.String("pipeline.step", step.Name),
+			attribute.Int("pipeline.step_index", row.CurrentStep),
+			attribute.String("pipeline.step_kind", step.Kind),
+		))
 		if step.Kind == StepKindFanOut {
-			out, reasons, canceled, err = e.runFanOut(ctx, ar, sc, row, step, input)
+			out, reasons, canceled, err = e.runFanOut(sctx, ar, sc, row, step, input)
 		} else {
-			out, reasons, canceled, err = e.runStep(ctx, ar, sc, row, step, input)
+			out, reasons, canceled, err = e.runStep(sctx, ar, sc, row, step, input)
 		}
+		endSpan(sspan, err, canceled, reasons)
 		if err != nil {
 			return store.PipelineRunFailed, err
 		}
@@ -476,6 +519,16 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 			return "", nil, false, fmt.Errorf("create attempt: %w", err)
 		}
 		start := time.Now()
+		actx, aspan := e.tracer.Start(ctx, "pipeline.attempt", trace.WithAttributes(
+			attribute.String("pipeline.run_id", row.ID),
+			attribute.String("pipeline.step", step.Name),
+			attribute.Int("pipeline.step_index", row.CurrentStep),
+			attribute.Int("pipeline.attempt", attempt),
+			attribute.String("pipeline.agent_profile", step.AgentProfile),
+			// The input names what this attempt works on (a fan-out item's
+			// chapter and reviewer, for example); clipped to keep spans small.
+			attribute.String("pipeline.input", clip(input, maxSpanInput)),
+		))
 		var (
 			res    StepResult
 			runErr error
@@ -483,7 +536,7 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 		if step.Kind == StepKindJudge && strings.TrimSpace(step.Prompt) == "" {
 			res.OutputJSON = input
 		} else {
-			res, runErr = e.runner.RunStep(ctx, StepRequest{
+			res, runErr = e.runner.RunStep(actx, StepRequest{
 				RunID: row.ID, Scope: sc, SessionID: row.SessionID, StepIndex: row.CurrentStep, StepName: step.Name,
 				Attempt: attempt, Prompt: buildPrompt(step, input, prev), InputJSON: input, Reasons: prev,
 				Output: step.Output, AgentProfile: step.AgentProfile, Story: step.Story,
@@ -491,7 +544,7 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 		}
 		if step.Kind == StepKindJudge && runErr == nil && ctx.Err() == nil && len(res.Reasons) == 0 {
 			var jr []string
-			res.OutputJSON, jr = e.judge(ctx, row.ID, row.CurrentStep, attempt, step, res.OutputJSON)
+			res.OutputJSON, jr = e.judge(actx, sc, row.ID, row.CurrentStep, attempt, step, res.OutputJSON)
 			res.Reasons = jr
 		}
 		now := time.Now()
@@ -512,6 +565,11 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 			}
 		}
 		att.Status = outcome
+		if res.SessionID != "" {
+			att.SessionID = res.SessionID
+		}
+		aspan.SetAttributes(attribute.String("pipeline.outcome", outcome), attribute.Int("pipeline.output_bytes", len(res.OutputJSON)))
+		endSpan(aspan, runErr, outcome == "canceled", reasons)
 		if outcome == "succeeded" {
 			att.OutputJSON = res.OutputJSON
 		}
@@ -546,6 +604,32 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 			return "", reasons, false, nil
 		}
 	}
+}
+
+// maxSpanInput bounds the step input recorded on an attempt span.
+const maxSpanInput = 512
+
+// clip returns s cut to at most n bytes, marked when cut.
+func clip(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[:n] + "…"
+}
+
+// endSpan records how a step or attempt ended and ends span.
+func endSpan(span trace.Span, err error, canceled bool, reasons []string) {
+	switch {
+	case err != nil:
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+	case canceled:
+		span.SetAttributes(attribute.Bool("pipeline.canceled", true))
+	case len(reasons) > 0:
+		span.SetAttributes(attribute.StringSlice("pipeline.failure_reasons", reasons))
+		span.SetStatus(codes.Error, strings.Join(reasons, "; "))
+	}
+	span.End()
 }
 
 func buildPrompt(step Step, input string, reasons []string) string {

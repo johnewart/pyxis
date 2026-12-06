@@ -109,6 +109,9 @@ message StepAttempt {
   repeated string failure_reasons = 7;
   int64 started_at_unix_ms = 8;
   int64 finished_at_unix_ms = 9;
+  // Agent session the attempt's turn ran in (empty for judge-only steps and
+  // fan-out parents); its transcript shows what the agent did.
+  string session_id = 10;
 }
 
 message Run {

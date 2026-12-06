@@ -2214,6 +2214,20 @@ message HookRequest {
   bytes input_json = 5;
   // 1-based attempt number of the step being judged.
   int32 attempt = 6;
+  // Scope the run belongs to, so a hook can read the run's data in the
+  // right tenant and scope.
+  HookScope scope = 7;
+  // The step's story key (PipelineStep.story); empty when the step has none.
+  string story = 8;
+}
+
+// Tenant, scope and principal of the run a hook is called for (the run's
+// serverutil.Scope). PolicyScope cannot be used here: policy.proto imports
+// this file.
+message HookScope {
+  string tenant_id = 1;
+  string scope_id = 2;
+  string principal_id = 3;
 }
 
 enum HookVerdictKind {

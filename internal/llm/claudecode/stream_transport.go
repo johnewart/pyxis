@@ -21,6 +21,8 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/common/suffixwire"
 	"github.com/johnewart/pyxis/internal/llm/llmerr"
 	"github.com/johnewart/pyxis/llmdlog"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -242,6 +244,7 @@ func (c *V2Client) runStreamAttemptV2(
 		gateKeys = []string{run.SessionID, run.AgentID}
 	}
 	gateTurn, endGateTurn := roundhook.Begin(kill, gateKeys...)
+	gateTurn.SetSpanContext(trace.SpanContextFromContext(ctx))
 	defer endGateTurn()
 	ctx = roundhook.WithTurn(ctx, gateTurn)
 	procDone := make(chan struct{})
@@ -383,6 +386,9 @@ func (c *V2Client) consumeStreamV2(
 			}
 		}
 		drainStreamJSONLineSource(lineSrc, procDone)
+		if !sawResult && stoppedByTerminalTool(ctx) {
+			jr, sawResult = claudeJSONResult{Type: "result", Subtype: "success"}, true
+		}
 		if !sawResult {
 			kill()
 			return nil, fmt.Errorf("claude-code-cli-v2: no result object in CLI stream")
@@ -577,11 +583,16 @@ func (c *V2Client) consumeStreamV2(
 				visAsstRaw = full
 				reconcileVisible()
 			}
-			if t := roundhook.FromContext(ctx); t != nil {
-				if names := assistantToolUseNames(msg); len(names) > 0 {
-					t.Announce(names)
-				}
+			names := assistantToolUseNames(msg)
+			if t := roundhook.FromContext(ctx); t != nil && len(names) > 0 {
+				t.Announce(names)
 			}
+			// One event per assistant message: the CLI's own rounds, which
+			// llmd does not drive, so a trace shows what each one did.
+			trace.SpanFromContext(ctx).AddEvent("cli.message", trace.WithAttributes(
+				attribute.StringSlice("llmd.cli.tool_calls", names),
+				attribute.Int("llmd.cli.text_chars", len(claudeExtractAssistantPlainText(msg))),
+			))
 			// Capture tool_use blocks for persistence in SQLite.
 			if sink := ToolCaptureSinkFromContext(ctx); sink != nil {
 				captureAssistantMessage(sink, msg)
@@ -614,6 +625,13 @@ done:
 	if streamErr != nil {
 		kill()
 		return nil, streamErr
+	}
+	if !sawResult && stoppedByTerminalTool(ctx) {
+		// A terminal tool (submit_result, ask_user, ...) ended the turn and the
+		// round gate stopped the CLI before it wrote its result line. That is
+		// a normal end of the turn, not a provider failure.
+		jr = claudeJSONResult{Type: "result", Subtype: "success", Result: canonicalClaudeVisible(visTextRaw, visAsstRaw)}
+		sawResult = true
 	}
 	if !sawResult {
 		kill()
@@ -707,6 +725,13 @@ func reconcileClaudeVisibleSuffix(fedRaw, canonical string) (suffix, newFed stri
 		return canonical, canonical
 	}
 	return canonical, canonical
+}
+
+// stoppedByTerminalTool reports whether the MCP round gate stopped this turn's
+// CLI because a terminal tool ended the turn.
+func stoppedByTerminalTool(ctx context.Context) bool {
+	t := roundhook.FromContext(ctx)
+	return t != nil && t.Stopped()
 }
 
 // takeNotExecutedForTurn returns the not-executed records for this turn's

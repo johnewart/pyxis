@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -56,6 +58,7 @@ func (a *AgentRunner) RunStep(ctx context.Context, req StepRequest) (StepResult,
 	if sid == "" {
 		sid = fmt.Sprintf("pipeline-%s-s%d-%s-a%d", req.RunID, req.StepIndex, req.StepName, req.Attempt)
 	}
+	trace.SpanFromContext(ctx).SetAttributes(attribute.String("llmd.session.id", sid))
 	// The in-process ChatStream reads the scope from incoming metadata.
 	ctx = req.Scope.IncomingContext(ctx)
 	if a.Sessions != nil {
@@ -119,7 +122,7 @@ func (a *AgentRunner) RunStep(ctx context.Context, req StepRequest) (StepResult,
 		return StepResult{}, fmt.Errorf("agent runner: step %q: turn returned no typed result", req.StepName)
 	}
 	if _, ok := res.GetOutcome().(*llmv1.TurnResult_Json); ok {
-		return StepResult{OutputJSON: res.GetJson()}, nil
+		return StepResult{OutputJSON: res.GetJson(), SessionID: sid}, nil
 	}
 	if res.GetFailure() == llmv1.TurnResultFailure_TURN_RESULT_FAILURE_CANCELED {
 		return StepResult{}, fmt.Errorf("agent runner: step %q: turn canceled", req.StepName)
@@ -128,5 +131,5 @@ func (a *AgentRunner) RunStep(ctx context.Context, req StepRequest) (StepResult,
 	if len(reasons) == 0 {
 		reasons = []string{"typed result failure: " + res.GetFailure().String()}
 	}
-	return StepResult{Reasons: reasons}, nil
+	return StepResult{Reasons: reasons, SessionID: sid}, nil
 }

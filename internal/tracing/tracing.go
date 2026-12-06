@@ -80,6 +80,12 @@ func New(ctx context.Context, cfg Config, opts ...sdktrace.TracerProviderOption)
 	return &Provider{tp: sdk, sdk: sdk, exporter: exp}, nil
 }
 
+// FromTracerProvider wraps a tracer provider the host owns. llmd records
+// spans through it but never shuts it down: Shutdown is a no-op.
+func FromTracerProvider(tp trace.TracerProvider) *Provider {
+	return &Provider{tp: tp}
+}
+
 func newExporter(ctx context.Context, cfg Config) (sdktrace.SpanExporter, error) {
 	isURL := strings.Contains(cfg.Endpoint, "://")
 	switch strings.ToLower(strings.TrimSpace(cfg.Protocol)) {

@@ -7,7 +7,12 @@ import (
 	"strings"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
+
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/serverutil"
 )
 
 // StepKindJudge is the Step.Kind of a judge step.
@@ -18,14 +23,27 @@ const DefaultJudgeTimeout = 30 * time.Second
 
 // judge calls the step's judge on output. It returns the (possibly filtered)
 // output, or failure reasons. Every failure mode is an ordinary reason.
-func (e *Engine) judge(ctx context.Context, runID string, stepIndex, attempt int, step Step, output string) (string, []string) {
+func (e *Engine) judge(ctx context.Context, sc serverutil.Scope, runID string, stepIndex, attempt int, step Step, output string) (string, []string) {
 	start := time.Now()
-	out, reasons, outcome := e.callJudge(ctx, runID, stepIndex, attempt, step, output)
+	ctx, span := e.tracer.Start(ctx, "pipeline.judge", trace.WithAttributes(
+		attribute.String("pipeline.run_id", runID),
+		attribute.String("pipeline.judge", step.Judge),
+		attribute.String("pipeline.story", step.Story),
+		attribute.Int("pipeline.attempt", attempt),
+		attribute.Int("pipeline.input_bytes", len(output)),
+	))
+	defer span.End()
+	out, reasons, outcome := e.callJudge(ctx, sc, runID, stepIndex, attempt, step, output)
+	span.SetAttributes(attribute.String("pipeline.judge_outcome", outcome), attribute.Int("pipeline.output_bytes", len(out)))
+	if len(reasons) > 0 {
+		span.SetAttributes(attribute.StringSlice("pipeline.failure_reasons", reasons))
+		span.SetStatus(codes.Error, strings.Join(reasons, "; "))
+	}
 	e.metrics.JudgeCall(outcome, time.Since(start))
 	return out, reasons
 }
 
-func (e *Engine) callJudge(ctx context.Context, runID string, stepIndex, attempt int, step Step, output string) (string, []string, string) {
+func (e *Engine) callJudge(ctx context.Context, sc serverutil.Scope, runID string, stepIndex, attempt int, step Step, output string) (string, []string, string) {
 	h, ok := e.hooks.Lookup(llmv1.HookKind_HOOK_KIND_JUDGE, step.Judge)
 	if !ok {
 		return "", []string{fmt.Sprintf("judge %q is not registered", step.Judge)}, "missing"
@@ -40,6 +58,10 @@ func (e *Engine) callJudge(ctx context.Context, runID string, stepIndex, attempt
 		Kind: llmv1.HookKind_HOOK_KIND_JUDGE, RunId: runID,
 		StepId: fmt.Sprintf("%s-s%d", runID, stepIndex), Name: step.Judge,
 		InputJson: []byte(output), Attempt: int32(attempt),
+		Scope: &llmv1.HookScope{
+			TenantId: sc.TenantID, ScopeId: sc.ScopeID, PrincipalId: sc.PrincipalID,
+		},
+		Story: step.Story,
 	}
 	type result struct {
 		v   *llmv1.HookVerdict

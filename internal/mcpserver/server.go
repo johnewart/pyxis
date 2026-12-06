@@ -397,18 +397,26 @@ func (s *Server) handleToolsCall(ctx context.Context, w http.ResponseWriter, r *
 		writeRPCError(w, req.ID, -32602, "tool name is required", http.StatusBadRequest)
 		return
 	}
-	// tool.execute span: tool name only, never arguments or results. The
-	// tracer is nil when tracing is off.
-	if s.cfg.LLM != nil && s.cfg.LLM.Tracer != nil {
-		var span trace.Span
-		ctx, span = s.cfg.LLM.Tracer.Start(ctx, "tool.execute",
-			trace.WithAttributes(attribute.String("llmd.tool.name", strings.TrimSpace(p.Name))))
-		defer span.End()
-	}
 	sc, agentID, sessionID, err := s.resolveAgentScope(ctx, r)
 	if err != nil {
 		writeScopeError(w, req.ID, err)
 		return
+	}
+	// tool.execute span: tool name only, never arguments or results. The
+	// tracer is nil when tracing is off. A CLI provider's request carries no
+	// trace context, so the span is parented on the provider call running
+	// this session's turn; the tool call then shows inside that turn.
+	if s.cfg.LLM != nil && s.cfg.LLM.Tracer != nil {
+		if !trace.SpanContextFromContext(ctx).IsValid() {
+			if t := roundhook.Lookup(sessionID, agentID); t != nil && t.SpanContext().IsValid() {
+				ctx = trace.ContextWithSpanContext(ctx, t.SpanContext())
+			}
+		}
+		var span trace.Span
+		ctx, span = s.cfg.LLM.Tracer.Start(ctx, "tool.execute",
+			trace.WithAttributes(attribute.String("llmd.tool.name", strings.TrimSpace(p.Name)),
+				attribute.String("llmd.session.id", sessionID)))
+		defer span.End()
 	}
 	ma, ok := s.cfg.SessionRuntimes.Get(sc, agentID)
 	if !ok {
@@ -456,6 +464,8 @@ func (s *Server) handleToolsCall(ctx context.Context, w http.ResponseWriter, r *
 			roundhook.RecordNotExecuted(roundhook.NotExecuted{
 				Name: strings.TrimSpace(p.Name), CallID: callID, Reason: reason,
 			}, sessionID, agentID)
+			trace.SpanFromContext(ctx).SetAttributes(attribute.Bool("llmd.tool.not_executed", true),
+				attribute.String("llmd.tool.not_executed_reason", reason))
 			writeToolCallContent(w, req.ID, NotExecutedText, true)
 			return
 		}

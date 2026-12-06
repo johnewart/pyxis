@@ -39,6 +39,7 @@ import (
 	"github.com/johnewart/pyxis/lexstore"
 	"github.com/johnewart/pyxis/llmdtools"
 	"github.com/johnewart/pyxis/policyhook"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
 )
 
@@ -183,6 +184,12 @@ type Config struct {
 	// Host owns the provider and shuts it down in Close; no process-wide
 	// OTel global is installed.
 	Tracing TracingConfig
+
+	// TracerProvider, when set, is the host's own tracer provider: llmd
+	// records its spans through it (so they join the host's traces and go to
+	// the host's exporter) and ignores Tracing. The host owns it; Close does
+	// not shut it down.
+	TracerProvider trace.TracerProvider
 
 	// MCPBearerToken guards the MCP HTTP handler returned by MCPHandler. Empty
 	// means unauthenticated — only safe on a loopback listener.

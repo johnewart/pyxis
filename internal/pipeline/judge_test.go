@@ -77,6 +77,32 @@ func TestHookMessagesAreProtoAndEngineUsesRegistry(t *testing.T) {
 	}
 }
 
+// Regression: a judge had no way to know the run's workspace or story, so
+// owlbert's review judge looked chapters up in the wrong workspace and failed
+// every manuscript review with "no story key for the review run".
+func TestJudgeRequestCarriesRunScopeAndStepStory(t *testing.T) {
+	reg := NewRegistry()
+	var got *llmv1.HookRequest
+	if err := reg.Register(llmv1.HookKind_HOOK_KIND_JUDGE, "scoped", HookFunc(func(_ context.Context, req *llmv1.HookRequest) (*llmv1.HookVerdict, error) {
+		got = req
+		return &llmv1.HookVerdict{Verdict: llmv1.HookVerdictKind_HOOK_VERDICT_KIND_ACCEPT}, nil
+	})); err != nil {
+		t.Fatal(err)
+	}
+	def := judgeStep("scoped", 0)
+	def.Steps[0].Story = "story-1"
+	runJudge(t, echoRunner(), reg, def)
+	if got == nil {
+		t.Fatal("judge not called")
+	}
+	if got.GetStory() != "story-1" {
+		t.Fatalf("story = %q, want story-1", got.GetStory())
+	}
+	if got.GetScope().GetTenantId() != testScope.TenantID || got.GetScope().GetScopeId() != testScope.ScopeID {
+		t.Fatalf("scope = %v, want %+v", got.GetScope(), testScope)
+	}
+}
+
 func TestJudgeTimeoutAndMissingFailAttempt(t *testing.T) {
 	reg := NewRegistry()
 	for name, h := range map[string]Hook{

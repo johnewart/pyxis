@@ -147,6 +147,9 @@ func (h *Host) ClientConn() (*grpc.ClientConn, error) {
 	conn, err := grpc.NewClient("passthrough:///pyxis-inproc",
 		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) { return lis.DialContext(ctx) }),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		// Carry the caller's trace into llmd (propagation only, no spans of
+		// its own), so a host's span is the parent of what llmd does for it.
+		tracing.ClientDialOption(nil),
 	)
 	if err != nil {
 		_ = lis.Close()
@@ -266,7 +269,12 @@ func New(cfg Config) (*Host, error) {
 	}
 	baseCtx, baseCancel := context.WithCancel(parentCtx)
 
-	tracer, err := tracing.New(parentCtx, cfg.Tracing)
+	var tracer *tracing.Provider
+	if cfg.TracerProvider != nil {
+		tracer = tracing.FromTracerProvider(cfg.TracerProvider)
+	} else {
+		tracer, err = tracing.New(parentCtx, cfg.Tracing)
+	}
 	if err != nil {
 		baseCancel()
 		_ = closeGorm(db)
@@ -491,7 +499,7 @@ func New(cfg Config) (*Host, error) {
 			return nil, fmt.Errorf("pipeline judges: %w", err)
 		}
 	}
-	h.pipelines = pipeline.New(h.pipelineRepo, stepRunner, pipeline.Options{Metrics: metrics.NewPipeline(h.metrics), Hooks: h.judges})
+	h.pipelines = pipeline.New(h.pipelineRepo, stepRunner, pipeline.Options{Metrics: metrics.NewPipeline(h.metrics), Hooks: h.judges, Tracer: h.tracer.Tracer()})
 	if err := h.pipelines.Resume(baseCtx); err != nil {
 		h.closeDatabases()
 		return nil, fmt.Errorf("resume pipeline runs: %w", err)

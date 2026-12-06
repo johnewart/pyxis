@@ -9,6 +9,8 @@ import (
 	"context"
 	"strings"
 	"sync"
+
+	"go.opentelemetry.io/otel/trace"
 )
 
 // Turn is one running CLI turn.
@@ -20,6 +22,26 @@ type Turn struct {
 	updated   chan struct{}
 	names     []string
 	gate      any
+	stopped   bool
+	// spanCtx is the span of the provider call running this turn. The CLI
+	// calls tools over MCP in separate HTTP requests that carry no trace
+	// context; the MCP server parents their spans on this one.
+	spanCtx trace.SpanContext
+}
+
+// SetSpanContext records the span of the provider call running this turn.
+func (t *Turn) SetSpanContext(sc trace.SpanContext) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.spanCtx = sc
+}
+
+// SpanContext returns the span of the provider call running this turn
+// (invalid when tracing is off).
+func (t *Turn) SpanContext() trace.SpanContext {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.spanCtx
 }
 
 // Announce records the tool_use names of the assistant message in order.
@@ -54,11 +76,23 @@ func (t *Turn) Names() []string {
 	return append([]string(nil), t.names...)
 }
 
-// Stop stops the CLI process of the turn (the provider's kill function).
+// Stop stops the CLI process of the turn (the provider's kill function)
+// because a terminal tool ended the turn. The provider checks Stopped so that
+// a stream cut short this way counts as a normal end, not a failure.
 func (t *Turn) Stop() {
+	t.mu.Lock()
+	t.stopped = true
+	t.mu.Unlock()
 	if t.kill != nil {
 		t.kill()
 	}
+}
+
+// Stopped reports whether Stop ended the turn.
+func (t *Turn) Stopped() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.stopped
 }
 
 // Gate returns the turn's gate, creating it with mk on first use.

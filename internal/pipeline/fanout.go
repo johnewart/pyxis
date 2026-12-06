@@ -8,6 +8,9 @@ import (
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
+
 	"github.com/johnewart/pyxis/internal/serverutil"
 	"github.com/johnewart/pyxis/internal/store"
 )
@@ -292,7 +295,25 @@ loop:
 					cs.AgentProfile = p
 				}
 			}
-			out, reasons, canceled, cerr := e.runStep(ctx, ar, sc, &crow, cs, string(items[i]))
+			// One span per item groups that item's attempts, so its retries
+			// show together under it (named for the item, e.g.
+			// "review_chapters[3] owlbert-reviewer-style").
+			spanName := cs.Name
+			if cs.AgentProfile != "" {
+				spanName += " " + cs.AgentProfile
+			}
+			ictx, ispan := e.tracer.Start(ctx, spanName, trace.WithAttributes(
+				attribute.String("pipeline.run_id", row.ID),
+				attribute.String("pipeline.step", step.Name),
+				attribute.Int("pipeline.item_index", i),
+				attribute.String("pipeline.agent_profile", cs.AgentProfile),
+				attribute.String("pipeline.input", clip(string(items[i]), maxSpanInput)),
+			))
+			out, reasons, canceled, cerr := e.runStep(ictx, ar, sc, &crow, cs, string(items[i]))
+			if atts, lerr := e.repo.ListAttemptsForStep(context.WithoutCancel(ctx), sc, row.ID, crow.CurrentStep); lerr == nil {
+				ispan.SetAttributes(attribute.Int("pipeline.attempts", len(atts)))
+			}
+			endSpan(ispan, cerr, canceled, reasons)
 			item := FanOutItem{Index: i, Status: "succeeded", Output: rawOrString(out)}
 			outcome := "succeeded"
 			switch {
