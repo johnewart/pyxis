@@ -2,7 +2,7 @@
 """Client and server classes corresponding to protobuf-defined services."""
 import grpc
 
-from llmv1 import policy_pb2 as llmv1_dot_policy__pb2
+from . import policy_pb2 as llmv1_dot_policy__pb2
 
 
 class PolicyHookServiceStub:

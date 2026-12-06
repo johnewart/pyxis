@@ -58,6 +58,18 @@ generate: proto-plugins clean-stale-proto
 		$(LLMD_PROTOS)
 endif
 
+# Python code for packages/python-client from the same protos (buf.gen.yaml),
+# then make its cross-file imports relative so pyxis_client.gen imports
+# cleanly. Needs buf on PATH and network access for buf's remote plugins.
+PYTHON_GEN := packages/python-client/src/pyxis_client/gen
+BUF ?= buf
+PYTHON ?= python3
+
+.PHONY: generate-python
+generate-python:
+	$(BUF) generate $(PROTO_DIR) --template buf.gen.yaml $(foreach p,$(LLMD_PROTOS),--path $(PROTO_DIR)/$(p))
+	$(PYTHON) scripts/fix-python-proto-imports.py $(PYTHON_GEN)
+
 # workspace-daemon (formerly a separate `daemon` module) is not llmd's —
 # llmd itself never imported it, so there is nothing to generate here for it.
 .PHONY: deps

@@ -29,11 +29,26 @@ class ToolClassification(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     TOOL_CLASSIFICATION_QUERY: _ClassVar[ToolClassification]
     TOOL_CLASSIFICATION_MUTATION: _ClassVar[ToolClassification]
 
+class TerminalKind(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    TERMINAL_KIND_NEVER: _ClassVar[TerminalKind]
+    TERMINAL_KIND_ALWAYS: _ClassVar[TerminalKind]
+    TERMINAL_KIND_POSSIBLY: _ClassVar[TerminalKind]
+
 class ToolPolicy(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     TOOL_POLICY_UNSPECIFIED: _ClassVar[ToolPolicy]
     TOOL_POLICY_INHERIT_SERVER_WIDE: _ClassVar[ToolPolicy]
     TOOL_POLICY_PROFILE_ONLY: _ClassVar[ToolPolicy]
+
+class AgentProfileOverlayField(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    AGENT_PROFILE_OVERLAY_FIELD_UNSPECIFIED: _ClassVar[AgentProfileOverlayField]
+    AGENT_PROFILE_OVERLAY_FIELD_LLM_PROVIDER: _ClassVar[AgentProfileOverlayField]
+    AGENT_PROFILE_OVERLAY_FIELD_DEFAULT_MODEL: _ClassVar[AgentProfileOverlayField]
+    AGENT_PROFILE_OVERLAY_FIELD_MEMORY_ENABLED: _ClassVar[AgentProfileOverlayField]
+    AGENT_PROFILE_OVERLAY_FIELD_TOOLS: _ClassVar[AgentProfileOverlayField]
+    AGENT_PROFILE_OVERLAY_FIELD_SYSTEM_PROMPT: _ClassVar[AgentProfileOverlayField]
 
 class LlmProviderType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
@@ -83,6 +98,32 @@ class UsageGroupBy(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     USAGE_GROUP_BY_ROWS: _ClassVar[UsageGroupBy]
     USAGE_GROUP_BY_AGGREGATE: _ClassVar[UsageGroupBy]
 
+class AskCardAnswerMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    ASK_CARD_ANSWER_MODE_UNSPECIFIED: _ClassVar[AskCardAnswerMode]
+    ASK_CARD_ANSWER_MODE_ANSWER: _ClassVar[AskCardAnswerMode]
+    ASK_CARD_ANSWER_MODE_ANSWER_LIMITED: _ClassVar[AskCardAnswerMode]
+    ASK_CARD_ANSWER_MODE_SAVE: _ClassVar[AskCardAnswerMode]
+
+class HookKind(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    HOOK_KIND_UNSPECIFIED: _ClassVar[HookKind]
+    HOOK_KIND_JUDGE: _ClassVar[HookKind]
+
+class HookVerdictKind(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    HOOK_VERDICT_KIND_UNSPECIFIED: _ClassVar[HookVerdictKind]
+    HOOK_VERDICT_KIND_ACCEPT: _ClassVar[HookVerdictKind]
+    HOOK_VERDICT_KIND_REJECT: _ClassVar[HookVerdictKind]
+    HOOK_VERDICT_KIND_FILTER: _ClassVar[HookVerdictKind]
+
+class TurnResultFailure(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    TURN_RESULT_FAILURE_UNSPECIFIED: _ClassVar[TurnResultFailure]
+    TURN_RESULT_FAILURE_NOT_SUBMITTED: _ClassVar[TurnResultFailure]
+    TURN_RESULT_FAILURE_INVALID: _ClassVar[TurnResultFailure]
+    TURN_RESULT_FAILURE_CANCELED: _ClassVar[TurnResultFailure]
+
 class SessionSortField(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     SESSION_SORT_FIELD_UNSPECIFIED: _ClassVar[SessionSortField]
@@ -126,9 +167,18 @@ TEXT_TOOL_CALL_MODE_CONVERT: TextToolCallMode
 TOOL_CLASSIFICATION_UNSPECIFIED: ToolClassification
 TOOL_CLASSIFICATION_QUERY: ToolClassification
 TOOL_CLASSIFICATION_MUTATION: ToolClassification
+TERMINAL_KIND_NEVER: TerminalKind
+TERMINAL_KIND_ALWAYS: TerminalKind
+TERMINAL_KIND_POSSIBLY: TerminalKind
 TOOL_POLICY_UNSPECIFIED: ToolPolicy
 TOOL_POLICY_INHERIT_SERVER_WIDE: ToolPolicy
 TOOL_POLICY_PROFILE_ONLY: ToolPolicy
+AGENT_PROFILE_OVERLAY_FIELD_UNSPECIFIED: AgentProfileOverlayField
+AGENT_PROFILE_OVERLAY_FIELD_LLM_PROVIDER: AgentProfileOverlayField
+AGENT_PROFILE_OVERLAY_FIELD_DEFAULT_MODEL: AgentProfileOverlayField
+AGENT_PROFILE_OVERLAY_FIELD_MEMORY_ENABLED: AgentProfileOverlayField
+AGENT_PROFILE_OVERLAY_FIELD_TOOLS: AgentProfileOverlayField
+AGENT_PROFILE_OVERLAY_FIELD_SYSTEM_PROMPT: AgentProfileOverlayField
 LLM_PROVIDER_TYPE_UNSPECIFIED: LlmProviderType
 LLM_PROVIDER_TYPE_OPENAI: LlmProviderType
 LLM_PROVIDER_TYPE_OLLAMA: LlmProviderType
@@ -162,6 +212,20 @@ CREDENTIAL_SOURCE_NONE: CredentialSource
 USAGE_GROUP_BY_UNSPECIFIED: UsageGroupBy
 USAGE_GROUP_BY_ROWS: UsageGroupBy
 USAGE_GROUP_BY_AGGREGATE: UsageGroupBy
+ASK_CARD_ANSWER_MODE_UNSPECIFIED: AskCardAnswerMode
+ASK_CARD_ANSWER_MODE_ANSWER: AskCardAnswerMode
+ASK_CARD_ANSWER_MODE_ANSWER_LIMITED: AskCardAnswerMode
+ASK_CARD_ANSWER_MODE_SAVE: AskCardAnswerMode
+HOOK_KIND_UNSPECIFIED: HookKind
+HOOK_KIND_JUDGE: HookKind
+HOOK_VERDICT_KIND_UNSPECIFIED: HookVerdictKind
+HOOK_VERDICT_KIND_ACCEPT: HookVerdictKind
+HOOK_VERDICT_KIND_REJECT: HookVerdictKind
+HOOK_VERDICT_KIND_FILTER: HookVerdictKind
+TURN_RESULT_FAILURE_UNSPECIFIED: TurnResultFailure
+TURN_RESULT_FAILURE_NOT_SUBMITTED: TurnResultFailure
+TURN_RESULT_FAILURE_INVALID: TurnResultFailure
+TURN_RESULT_FAILURE_CANCELED: TurnResultFailure
 SESSION_SORT_FIELD_UNSPECIFIED: SessionSortField
 SESSION_SORT_FIELD_LAST_MESSAGE_AT: SessionSortField
 SESSION_SORT_FIELD_CREATED_AT: SessionSortField
@@ -237,7 +301,7 @@ class AskFileCard(_message.Message):
     accepted_mime_types: _containers.RepeatedScalarFieldContainer[str]
     def __init__(self, accepted_mime_types: _Optional[_Iterable[str]] = ...) -> None: ...
 
-class AskCard(_message.Message):
+class AskQuestion(_message.Message):
     __slots__ = ("id", "title", "text", "type", "allow_additional_text", "choice", "file")
     ID_FIELD_NUMBER: _ClassVar[int]
     TITLE_FIELD_NUMBER: _ClassVar[int]
@@ -254,6 +318,16 @@ class AskCard(_message.Message):
     choice: AskChoiceCard
     file: AskFileCard
     def __init__(self, id: _Optional[str] = ..., title: _Optional[str] = ..., text: _Optional[str] = ..., type: _Optional[_Union[AskCardType, str]] = ..., allow_additional_text: _Optional[bool] = ..., choice: _Optional[_Union[AskChoiceCard, _Mapping]] = ..., file: _Optional[_Union[AskFileCard, _Mapping]] = ...) -> None: ...
+
+class AskCard(_message.Message):
+    __slots__ = ("id", "title", "questions")
+    ID_FIELD_NUMBER: _ClassVar[int]
+    TITLE_FIELD_NUMBER: _ClassVar[int]
+    QUESTIONS_FIELD_NUMBER: _ClassVar[int]
+    id: str
+    title: str
+    questions: _containers.RepeatedCompositeFieldContainer[AskQuestion]
+    def __init__(self, id: _Optional[str] = ..., title: _Optional[str] = ..., questions: _Optional[_Iterable[_Union[AskQuestion, _Mapping]]] = ...) -> None: ...
 
 class AskChoiceResponse(_message.Message):
     __slots__ = ("selected",)
@@ -273,19 +347,27 @@ class AskFileResponse(_message.Message):
     content: bytes
     def __init__(self, file_name: _Optional[str] = ..., mime_type: _Optional[str] = ..., size_bytes: _Optional[int] = ..., content: _Optional[bytes] = ...) -> None: ...
 
-class AskCardResponse(_message.Message):
-    __slots__ = ("card_id", "type", "additional_text", "choice", "file")
-    CARD_ID_FIELD_NUMBER: _ClassVar[int]
+class AskQuestionAnswer(_message.Message):
+    __slots__ = ("question_id", "type", "additional_text", "choice", "file")
+    QUESTION_ID_FIELD_NUMBER: _ClassVar[int]
     TYPE_FIELD_NUMBER: _ClassVar[int]
     ADDITIONAL_TEXT_FIELD_NUMBER: _ClassVar[int]
     CHOICE_FIELD_NUMBER: _ClassVar[int]
     FILE_FIELD_NUMBER: _ClassVar[int]
-    card_id: str
+    question_id: str
     type: AskCardType
     additional_text: str
     choice: AskChoiceResponse
     file: AskFileResponse
-    def __init__(self, card_id: _Optional[str] = ..., type: _Optional[_Union[AskCardType, str]] = ..., additional_text: _Optional[str] = ..., choice: _Optional[_Union[AskChoiceResponse, _Mapping]] = ..., file: _Optional[_Union[AskFileResponse, _Mapping]] = ...) -> None: ...
+    def __init__(self, question_id: _Optional[str] = ..., type: _Optional[_Union[AskCardType, str]] = ..., additional_text: _Optional[str] = ..., choice: _Optional[_Union[AskChoiceResponse, _Mapping]] = ..., file: _Optional[_Union[AskFileResponse, _Mapping]] = ...) -> None: ...
+
+class AskCardResponse(_message.Message):
+    __slots__ = ("card_id", "answers")
+    CARD_ID_FIELD_NUMBER: _ClassVar[int]
+    ANSWERS_FIELD_NUMBER: _ClassVar[int]
+    card_id: str
+    answers: _containers.RepeatedCompositeFieldContainer[AskQuestionAnswer]
+    def __init__(self, card_id: _Optional[str] = ..., answers: _Optional[_Iterable[_Union[AskQuestionAnswer, _Mapping]]] = ...) -> None: ...
 
 class TrackedDocument(_message.Message):
     __slots__ = ("document_id", "name", "content")
@@ -518,7 +600,7 @@ class CompleteStreamResponse(_message.Message):
     def __init__(self, content_delta: _Optional[str] = ..., thinking_delta: _Optional[str] = ..., tool_call: _Optional[_Union[ToolCall, _Mapping]] = ..., final_reply: _Optional[_Union[AssistantReply, _Mapping]] = ...) -> None: ...
 
 class AssistantReply(_message.Message):
-    __slots__ = ("content", "id", "tool_calls", "finish_reason", "thinking_content", "activity_headline", "usage", "served_by")
+    __slots__ = ("content", "id", "tool_calls", "finish_reason", "thinking_content", "activity_headline", "usage", "served_by", "conforms")
     CONTENT_FIELD_NUMBER: _ClassVar[int]
     ID_FIELD_NUMBER: _ClassVar[int]
     TOOL_CALLS_FIELD_NUMBER: _ClassVar[int]
@@ -527,6 +609,7 @@ class AssistantReply(_message.Message):
     ACTIVITY_HEADLINE_FIELD_NUMBER: _ClassVar[int]
     USAGE_FIELD_NUMBER: _ClassVar[int]
     SERVED_BY_FIELD_NUMBER: _ClassVar[int]
+    CONFORMS_FIELD_NUMBER: _ClassVar[int]
     content: str
     id: str
     tool_calls: _containers.RepeatedCompositeFieldContainer[ToolCall]
@@ -535,23 +618,28 @@ class AssistantReply(_message.Message):
     activity_headline: str
     usage: TokenUsage
     served_by: str
-    def __init__(self, content: _Optional[str] = ..., id: _Optional[str] = ..., tool_calls: _Optional[_Iterable[_Union[ToolCall, _Mapping]]] = ..., finish_reason: _Optional[str] = ..., thinking_content: _Optional[str] = ..., activity_headline: _Optional[str] = ..., usage: _Optional[_Union[TokenUsage, _Mapping]] = ..., served_by: _Optional[str] = ...) -> None: ...
+    conforms: bool
+    def __init__(self, content: _Optional[str] = ..., id: _Optional[str] = ..., tool_calls: _Optional[_Iterable[_Union[ToolCall, _Mapping]]] = ..., finish_reason: _Optional[str] = ..., thinking_content: _Optional[str] = ..., activity_headline: _Optional[str] = ..., usage: _Optional[_Union[TokenUsage, _Mapping]] = ..., served_by: _Optional[str] = ..., conforms: _Optional[bool] = ...) -> None: ...
 
 class ToolExecutionInlineBuiltin(_message.Message):
     __slots__ = ()
     def __init__(self) -> None: ...
 
 class ToolExecutionHttpWebhook(_message.Message):
-    __slots__ = ("url", "timeout_seconds", "bearer_token", "hmac_secret")
+    __slots__ = ("url", "timeout_seconds", "bearer_token", "hmac_secret", "bearer_credential_ref", "hmac_credential_ref")
     URL_FIELD_NUMBER: _ClassVar[int]
     TIMEOUT_SECONDS_FIELD_NUMBER: _ClassVar[int]
     BEARER_TOKEN_FIELD_NUMBER: _ClassVar[int]
     HMAC_SECRET_FIELD_NUMBER: _ClassVar[int]
+    BEARER_CREDENTIAL_REF_FIELD_NUMBER: _ClassVar[int]
+    HMAC_CREDENTIAL_REF_FIELD_NUMBER: _ClassVar[int]
     url: str
     timeout_seconds: int
     bearer_token: str
     hmac_secret: str
-    def __init__(self, url: _Optional[str] = ..., timeout_seconds: _Optional[int] = ..., bearer_token: _Optional[str] = ..., hmac_secret: _Optional[str] = ...) -> None: ...
+    bearer_credential_ref: str
+    hmac_credential_ref: str
+    def __init__(self, url: _Optional[str] = ..., timeout_seconds: _Optional[int] = ..., bearer_token: _Optional[str] = ..., hmac_secret: _Optional[str] = ..., bearer_credential_ref: _Optional[str] = ..., hmac_credential_ref: _Optional[str] = ...) -> None: ...
 
 class ToolExecutionDelegateToClient(_message.Message):
     __slots__ = ("timeout_seconds",)
@@ -560,7 +648,7 @@ class ToolExecutionDelegateToClient(_message.Message):
     def __init__(self, timeout_seconds: _Optional[int] = ...) -> None: ...
 
 class ToolDefinition(_message.Message):
-    __slots__ = ("name", "description", "parameters_schema_json", "inline_builtin", "http_webhook", "delegate_to_client", "executor", "classification", "priority")
+    __slots__ = ("name", "description", "parameters_schema_json", "inline_builtin", "http_webhook", "delegate_to_client", "executor", "classification", "priority", "read_only", "protected", "terminal_kind")
     NAME_FIELD_NUMBER: _ClassVar[int]
     DESCRIPTION_FIELD_NUMBER: _ClassVar[int]
     PARAMETERS_SCHEMA_JSON_FIELD_NUMBER: _ClassVar[int]
@@ -570,6 +658,9 @@ class ToolDefinition(_message.Message):
     EXECUTOR_FIELD_NUMBER: _ClassVar[int]
     CLASSIFICATION_FIELD_NUMBER: _ClassVar[int]
     PRIORITY_FIELD_NUMBER: _ClassVar[int]
+    READ_ONLY_FIELD_NUMBER: _ClassVar[int]
+    PROTECTED_FIELD_NUMBER: _ClassVar[int]
+    TERMINAL_KIND_FIELD_NUMBER: _ClassVar[int]
     name: str
     description: str
     parameters_schema_json: str
@@ -579,7 +670,10 @@ class ToolDefinition(_message.Message):
     executor: ToolExecutionExecutor
     classification: ToolClassification
     priority: int
-    def __init__(self, name: _Optional[str] = ..., description: _Optional[str] = ..., parameters_schema_json: _Optional[str] = ..., inline_builtin: _Optional[_Union[ToolExecutionInlineBuiltin, _Mapping]] = ..., http_webhook: _Optional[_Union[ToolExecutionHttpWebhook, _Mapping]] = ..., delegate_to_client: _Optional[_Union[ToolExecutionDelegateToClient, _Mapping]] = ..., executor: _Optional[_Union[ToolExecutionExecutor, _Mapping]] = ..., classification: _Optional[_Union[ToolClassification, str]] = ..., priority: _Optional[int] = ...) -> None: ...
+    read_only: bool
+    protected: bool
+    terminal_kind: TerminalKind
+    def __init__(self, name: _Optional[str] = ..., description: _Optional[str] = ..., parameters_schema_json: _Optional[str] = ..., inline_builtin: _Optional[_Union[ToolExecutionInlineBuiltin, _Mapping]] = ..., http_webhook: _Optional[_Union[ToolExecutionHttpWebhook, _Mapping]] = ..., delegate_to_client: _Optional[_Union[ToolExecutionDelegateToClient, _Mapping]] = ..., executor: _Optional[_Union[ToolExecutionExecutor, _Mapping]] = ..., classification: _Optional[_Union[ToolClassification, str]] = ..., priority: _Optional[int] = ..., read_only: _Optional[bool] = ..., protected: _Optional[bool] = ..., terminal_kind: _Optional[_Union[TerminalKind, str]] = ...) -> None: ...
 
 class ToolExecutionExecutor(_message.Message):
     __slots__ = ("executor_id", "max_duration_seconds")
@@ -635,7 +729,7 @@ class ToolMapping(_message.Message):
     def __init__(self, tool_name: _Optional[str] = ..., enabled: _Optional[bool] = ...) -> None: ...
 
 class AgentProfile(_message.Message):
-    __slots__ = ("id", "name", "description", "system_prompt_sections", "llm_provider_id", "default_model", "memory_enabled", "tool_mapping", "created_at", "updated_at", "is_static", "tool_policy")
+    __slots__ = ("id", "name", "description", "system_prompt_sections", "llm_provider_id", "default_model", "memory_enabled", "tool_mapping", "created_at", "updated_at", "is_static", "tool_policy", "customized")
     ID_FIELD_NUMBER: _ClassVar[int]
     NAME_FIELD_NUMBER: _ClassVar[int]
     DESCRIPTION_FIELD_NUMBER: _ClassVar[int]
@@ -648,6 +742,7 @@ class AgentProfile(_message.Message):
     UPDATED_AT_FIELD_NUMBER: _ClassVar[int]
     IS_STATIC_FIELD_NUMBER: _ClassVar[int]
     TOOL_POLICY_FIELD_NUMBER: _ClassVar[int]
+    CUSTOMIZED_FIELD_NUMBER: _ClassVar[int]
     id: str
     name: str
     description: str
@@ -660,7 +755,68 @@ class AgentProfile(_message.Message):
     updated_at: str
     is_static: bool
     tool_policy: ToolPolicy
-    def __init__(self, id: _Optional[str] = ..., name: _Optional[str] = ..., description: _Optional[str] = ..., system_prompt_sections: _Optional[_Iterable[_Union[SystemPromptSection, _Mapping]]] = ..., llm_provider_id: _Optional[str] = ..., default_model: _Optional[str] = ..., memory_enabled: _Optional[bool] = ..., tool_mapping: _Optional[_Iterable[_Union[ToolMapping, _Mapping]]] = ..., created_at: _Optional[str] = ..., updated_at: _Optional[str] = ..., is_static: _Optional[bool] = ..., tool_policy: _Optional[_Union[ToolPolicy, str]] = ...) -> None: ...
+    customized: _containers.RepeatedScalarFieldContainer[AgentProfileOverlayField]
+    def __init__(self, id: _Optional[str] = ..., name: _Optional[str] = ..., description: _Optional[str] = ..., system_prompt_sections: _Optional[_Iterable[_Union[SystemPromptSection, _Mapping]]] = ..., llm_provider_id: _Optional[str] = ..., default_model: _Optional[str] = ..., memory_enabled: _Optional[bool] = ..., tool_mapping: _Optional[_Iterable[_Union[ToolMapping, _Mapping]]] = ..., created_at: _Optional[str] = ..., updated_at: _Optional[str] = ..., is_static: _Optional[bool] = ..., tool_policy: _Optional[_Union[ToolPolicy, str]] = ..., customized: _Optional[_Iterable[_Union[AgentProfileOverlayField, str]]] = ...) -> None: ...
+
+class AgentProfileOverlay(_message.Message):
+    __slots__ = ("base_id", "llm_provider_id", "default_model", "memory_enabled", "tool_overrides", "section_replacements", "extra_sections", "updated_at")
+    BASE_ID_FIELD_NUMBER: _ClassVar[int]
+    LLM_PROVIDER_ID_FIELD_NUMBER: _ClassVar[int]
+    DEFAULT_MODEL_FIELD_NUMBER: _ClassVar[int]
+    MEMORY_ENABLED_FIELD_NUMBER: _ClassVar[int]
+    TOOL_OVERRIDES_FIELD_NUMBER: _ClassVar[int]
+    SECTION_REPLACEMENTS_FIELD_NUMBER: _ClassVar[int]
+    EXTRA_SECTIONS_FIELD_NUMBER: _ClassVar[int]
+    UPDATED_AT_FIELD_NUMBER: _ClassVar[int]
+    base_id: str
+    llm_provider_id: str
+    default_model: str
+    memory_enabled: bool
+    tool_overrides: _containers.RepeatedCompositeFieldContainer[ToolMapping]
+    section_replacements: _containers.RepeatedCompositeFieldContainer[SystemPromptSection]
+    extra_sections: _containers.RepeatedCompositeFieldContainer[SystemPromptSection]
+    updated_at: str
+    def __init__(self, base_id: _Optional[str] = ..., llm_provider_id: _Optional[str] = ..., default_model: _Optional[str] = ..., memory_enabled: _Optional[bool] = ..., tool_overrides: _Optional[_Iterable[_Union[ToolMapping, _Mapping]]] = ..., section_replacements: _Optional[_Iterable[_Union[SystemPromptSection, _Mapping]]] = ..., extra_sections: _Optional[_Iterable[_Union[SystemPromptSection, _Mapping]]] = ..., updated_at: _Optional[str] = ...) -> None: ...
+
+class GetAgentProfileOverlayRequest(_message.Message):
+    __slots__ = ("base_id",)
+    BASE_ID_FIELD_NUMBER: _ClassVar[int]
+    base_id: str
+    def __init__(self, base_id: _Optional[str] = ...) -> None: ...
+
+class GetAgentProfileOverlayResponse(_message.Message):
+    __slots__ = ("overlay", "base")
+    OVERLAY_FIELD_NUMBER: _ClassVar[int]
+    BASE_FIELD_NUMBER: _ClassVar[int]
+    overlay: AgentProfileOverlay
+    base: AgentProfile
+    def __init__(self, overlay: _Optional[_Union[AgentProfileOverlay, _Mapping]] = ..., base: _Optional[_Union[AgentProfile, _Mapping]] = ...) -> None: ...
+
+class SetAgentProfileOverlayRequest(_message.Message):
+    __slots__ = ("overlay",)
+    OVERLAY_FIELD_NUMBER: _ClassVar[int]
+    overlay: AgentProfileOverlay
+    def __init__(self, overlay: _Optional[_Union[AgentProfileOverlay, _Mapping]] = ...) -> None: ...
+
+class SetAgentProfileOverlayResponse(_message.Message):
+    __slots__ = ("overlay", "profile")
+    OVERLAY_FIELD_NUMBER: _ClassVar[int]
+    PROFILE_FIELD_NUMBER: _ClassVar[int]
+    overlay: AgentProfileOverlay
+    profile: AgentProfile
+    def __init__(self, overlay: _Optional[_Union[AgentProfileOverlay, _Mapping]] = ..., profile: _Optional[_Union[AgentProfile, _Mapping]] = ...) -> None: ...
+
+class ResetAgentProfileOverlayRequest(_message.Message):
+    __slots__ = ("base_id",)
+    BASE_ID_FIELD_NUMBER: _ClassVar[int]
+    base_id: str
+    def __init__(self, base_id: _Optional[str] = ...) -> None: ...
+
+class ResetAgentProfileOverlayResponse(_message.Message):
+    __slots__ = ("profile",)
+    PROFILE_FIELD_NUMBER: _ClassVar[int]
+    profile: AgentProfile
+    def __init__(self, profile: _Optional[_Union[AgentProfile, _Mapping]] = ...) -> None: ...
 
 class CreateAgentProfileRequest(_message.Message):
     __slots__ = ("name", "description", "system_prompt_sections", "llm_provider_id", "default_model", "memory_enabled", "tool_mapping", "id", "tool_policy")
@@ -751,7 +907,14 @@ class ListAgentProfilesResponse(_message.Message):
     def __init__(self, profiles: _Optional[_Iterable[_Union[AgentProfile, _Mapping]]] = ...) -> None: ...
 
 class CreateSessionFromAgentProfileRequest(_message.Message):
-    __slots__ = ("agent_profile_id", "session_id", "display_name", "llm_provider_id_override", "default_model_override", "additional_tools", "chat_surface")
+    __slots__ = ("agent_profile_id", "session_id", "display_name", "llm_provider_id_override", "default_model_override", "additional_tools", "chat_surface", "tool_context")
+    class ToolContextEntry(_message.Message):
+        __slots__ = ("key", "value")
+        KEY_FIELD_NUMBER: _ClassVar[int]
+        VALUE_FIELD_NUMBER: _ClassVar[int]
+        key: str
+        value: str
+        def __init__(self, key: _Optional[str] = ..., value: _Optional[str] = ...) -> None: ...
     AGENT_PROFILE_ID_FIELD_NUMBER: _ClassVar[int]
     SESSION_ID_FIELD_NUMBER: _ClassVar[int]
     DISPLAY_NAME_FIELD_NUMBER: _ClassVar[int]
@@ -759,6 +922,7 @@ class CreateSessionFromAgentProfileRequest(_message.Message):
     DEFAULT_MODEL_OVERRIDE_FIELD_NUMBER: _ClassVar[int]
     ADDITIONAL_TOOLS_FIELD_NUMBER: _ClassVar[int]
     CHAT_SURFACE_FIELD_NUMBER: _ClassVar[int]
+    TOOL_CONTEXT_FIELD_NUMBER: _ClassVar[int]
     agent_profile_id: str
     session_id: str
     display_name: str
@@ -766,7 +930,8 @@ class CreateSessionFromAgentProfileRequest(_message.Message):
     default_model_override: str
     additional_tools: _containers.RepeatedCompositeFieldContainer[ToolDefinition]
     chat_surface: str
-    def __init__(self, agent_profile_id: _Optional[str] = ..., session_id: _Optional[str] = ..., display_name: _Optional[str] = ..., llm_provider_id_override: _Optional[str] = ..., default_model_override: _Optional[str] = ..., additional_tools: _Optional[_Iterable[_Union[ToolDefinition, _Mapping]]] = ..., chat_surface: _Optional[str] = ...) -> None: ...
+    tool_context: _containers.ScalarMap[str, str]
+    def __init__(self, agent_profile_id: _Optional[str] = ..., session_id: _Optional[str] = ..., display_name: _Optional[str] = ..., llm_provider_id_override: _Optional[str] = ..., default_model_override: _Optional[str] = ..., additional_tools: _Optional[_Iterable[_Union[ToolDefinition, _Mapping]]] = ..., chat_surface: _Optional[str] = ..., tool_context: _Optional[_Mapping[str, str]] = ...) -> None: ...
 
 class CreateSessionFromAgentProfileResponse(_message.Message):
     __slots__ = ("session_id", "agent_profile_id")
@@ -1905,12 +2070,14 @@ class QueuedMessage(_message.Message):
     def __init__(self, id: _Optional[str] = ..., content: _Optional[str] = ..., state: _Optional[str] = ..., claim_owner: _Optional[str] = ..., claim_expires_at_unix: _Optional[int] = ..., created_at_unix: _Optional[int] = ..., attachments: _Optional[_Iterable[_Union[MessageAttachment, _Mapping]]] = ..., turn_options: _Optional[_Union[TurnOptions, _Mapping]] = ...) -> None: ...
 
 class TurnOptions(_message.Message):
-    __slots__ = ("disable_tools", "queue_if_busy")
+    __slots__ = ("disable_tools", "queue_if_busy", "max_tool_rounds")
     DISABLE_TOOLS_FIELD_NUMBER: _ClassVar[int]
     QUEUE_IF_BUSY_FIELD_NUMBER: _ClassVar[int]
+    MAX_TOOL_ROUNDS_FIELD_NUMBER: _ClassVar[int]
     disable_tools: bool
     queue_if_busy: bool
-    def __init__(self, disable_tools: _Optional[bool] = ..., queue_if_busy: _Optional[bool] = ...) -> None: ...
+    max_tool_rounds: int
+    def __init__(self, disable_tools: _Optional[bool] = ..., queue_if_busy: _Optional[bool] = ..., max_tool_rounds: _Optional[int] = ...) -> None: ...
 
 class EvTurnQueued(_message.Message):
     __slots__ = ("session_id", "entry")
@@ -1955,7 +2122,7 @@ class EvAttachmentDeleted(_message.Message):
     def __init__(self, session_id: _Optional[str] = ..., attachment_id: _Optional[str] = ...) -> None: ...
 
 class ConversationStreamFrame(_message.Message):
-    __slots__ = ("schema_version", "user_turn_committed", "assistant_turn_started", "assistant_thinking_delta", "assistant_text_delta", "tool_call_stream_started", "tool_call_args_delta", "tool_call_stream_finished", "tool_execution_started", "tool_execution_finished", "assistant_turn_finished", "assistant_turn_failed", "conversation_aborted", "stream_complete", "assistant_activity_snapshot", "session_status", "session_title_changed", "todos_updated", "queue_changed", "attachment_upserted", "attachment_deleted", "turn_queued")
+    __slots__ = ("schema_version", "user_turn_committed", "assistant_turn_started", "assistant_thinking_delta", "assistant_text_delta", "tool_call_stream_started", "tool_call_args_delta", "tool_call_stream_finished", "tool_execution_started", "tool_execution_finished", "assistant_turn_finished", "assistant_turn_failed", "conversation_aborted", "stream_complete", "assistant_activity_snapshot", "session_status", "session_title_changed", "todos_updated", "queue_changed", "attachment_upserted", "attachment_deleted", "turn_queued", "turn_result")
     SCHEMA_VERSION_FIELD_NUMBER: _ClassVar[int]
     USER_TURN_COMMITTED_FIELD_NUMBER: _ClassVar[int]
     ASSISTANT_TURN_STARTED_FIELD_NUMBER: _ClassVar[int]
@@ -1978,6 +2145,7 @@ class ConversationStreamFrame(_message.Message):
     ATTACHMENT_UPSERTED_FIELD_NUMBER: _ClassVar[int]
     ATTACHMENT_DELETED_FIELD_NUMBER: _ClassVar[int]
     TURN_QUEUED_FIELD_NUMBER: _ClassVar[int]
+    TURN_RESULT_FIELD_NUMBER: _ClassVar[int]
     schema_version: int
     user_turn_committed: EvUserTurnCommitted
     assistant_turn_started: EvAssistantTurnStarted
@@ -2000,7 +2168,8 @@ class ConversationStreamFrame(_message.Message):
     attachment_upserted: EvAttachmentUpserted
     attachment_deleted: EvAttachmentDeleted
     turn_queued: EvTurnQueued
-    def __init__(self, schema_version: _Optional[int] = ..., user_turn_committed: _Optional[_Union[EvUserTurnCommitted, _Mapping]] = ..., assistant_turn_started: _Optional[_Union[EvAssistantTurnStarted, _Mapping]] = ..., assistant_thinking_delta: _Optional[_Union[EvAssistantThinkingDelta, _Mapping]] = ..., assistant_text_delta: _Optional[_Union[EvAssistantTextDelta, _Mapping]] = ..., tool_call_stream_started: _Optional[_Union[EvToolCallStreamStarted, _Mapping]] = ..., tool_call_args_delta: _Optional[_Union[EvToolCallArgsDelta, _Mapping]] = ..., tool_call_stream_finished: _Optional[_Union[EvToolCallStreamFinished, _Mapping]] = ..., tool_execution_started: _Optional[_Union[EvToolExecutionStarted, _Mapping]] = ..., tool_execution_finished: _Optional[_Union[EvToolExecutionFinished, _Mapping]] = ..., assistant_turn_finished: _Optional[_Union[EvAssistantTurnFinished, _Mapping]] = ..., assistant_turn_failed: _Optional[_Union[EvAssistantTurnFailed, _Mapping]] = ..., conversation_aborted: _Optional[_Union[EvConversationAborted, _Mapping]] = ..., stream_complete: _Optional[_Union[AssistantReply, _Mapping]] = ..., assistant_activity_snapshot: _Optional[_Union[EvAssistantActivitySnapshot, _Mapping]] = ..., session_status: _Optional[_Union[EvSessionStatus, _Mapping]] = ..., session_title_changed: _Optional[_Union[EvSessionTitleChanged, _Mapping]] = ..., todos_updated: _Optional[_Union[EvTodosUpdated, _Mapping]] = ..., queue_changed: _Optional[_Union[EvQueueChanged, _Mapping]] = ..., attachment_upserted: _Optional[_Union[EvAttachmentUpserted, _Mapping]] = ..., attachment_deleted: _Optional[_Union[EvAttachmentDeleted, _Mapping]] = ..., turn_queued: _Optional[_Union[EvTurnQueued, _Mapping]] = ...) -> None: ...
+    turn_result: TurnResult
+    def __init__(self, schema_version: _Optional[int] = ..., user_turn_committed: _Optional[_Union[EvUserTurnCommitted, _Mapping]] = ..., assistant_turn_started: _Optional[_Union[EvAssistantTurnStarted, _Mapping]] = ..., assistant_thinking_delta: _Optional[_Union[EvAssistantThinkingDelta, _Mapping]] = ..., assistant_text_delta: _Optional[_Union[EvAssistantTextDelta, _Mapping]] = ..., tool_call_stream_started: _Optional[_Union[EvToolCallStreamStarted, _Mapping]] = ..., tool_call_args_delta: _Optional[_Union[EvToolCallArgsDelta, _Mapping]] = ..., tool_call_stream_finished: _Optional[_Union[EvToolCallStreamFinished, _Mapping]] = ..., tool_execution_started: _Optional[_Union[EvToolExecutionStarted, _Mapping]] = ..., tool_execution_finished: _Optional[_Union[EvToolExecutionFinished, _Mapping]] = ..., assistant_turn_finished: _Optional[_Union[EvAssistantTurnFinished, _Mapping]] = ..., assistant_turn_failed: _Optional[_Union[EvAssistantTurnFailed, _Mapping]] = ..., conversation_aborted: _Optional[_Union[EvConversationAborted, _Mapping]] = ..., stream_complete: _Optional[_Union[AssistantReply, _Mapping]] = ..., assistant_activity_snapshot: _Optional[_Union[EvAssistantActivitySnapshot, _Mapping]] = ..., session_status: _Optional[_Union[EvSessionStatus, _Mapping]] = ..., session_title_changed: _Optional[_Union[EvSessionTitleChanged, _Mapping]] = ..., todos_updated: _Optional[_Union[EvTodosUpdated, _Mapping]] = ..., queue_changed: _Optional[_Union[EvQueueChanged, _Mapping]] = ..., attachment_upserted: _Optional[_Union[EvAttachmentUpserted, _Mapping]] = ..., attachment_deleted: _Optional[_Union[EvAttachmentDeleted, _Mapping]] = ..., turn_queued: _Optional[_Union[EvTurnQueued, _Mapping]] = ..., turn_result: _Optional[_Union[TurnResult, _Mapping]] = ...) -> None: ...
 
 class UpsertSessionDraftRequest(_message.Message):
     __slots__ = ("session_id", "content")
@@ -2055,16 +2224,20 @@ class EnqueueMessageResponse(_message.Message):
     def __init__(self, entry: _Optional[_Union[QueuedMessage, _Mapping]] = ...) -> None: ...
 
 class AnswerAskCardRequest(_message.Message):
-    __slots__ = ("session_id", "card_id", "response_json", "continue_with_tools")
+    __slots__ = ("session_id", "card_id", "response_json", "continue_with_tools", "answer_mode", "max_tool_rounds")
     SESSION_ID_FIELD_NUMBER: _ClassVar[int]
     CARD_ID_FIELD_NUMBER: _ClassVar[int]
     RESPONSE_JSON_FIELD_NUMBER: _ClassVar[int]
     CONTINUE_WITH_TOOLS_FIELD_NUMBER: _ClassVar[int]
+    ANSWER_MODE_FIELD_NUMBER: _ClassVar[int]
+    MAX_TOOL_ROUNDS_FIELD_NUMBER: _ClassVar[int]
     session_id: str
     card_id: str
     response_json: str
     continue_with_tools: bool
-    def __init__(self, session_id: _Optional[str] = ..., card_id: _Optional[str] = ..., response_json: _Optional[str] = ..., continue_with_tools: _Optional[bool] = ...) -> None: ...
+    answer_mode: AskCardAnswerMode
+    max_tool_rounds: int
+    def __init__(self, session_id: _Optional[str] = ..., card_id: _Optional[str] = ..., response_json: _Optional[str] = ..., continue_with_tools: _Optional[bool] = ..., answer_mode: _Optional[_Union[AskCardAnswerMode, str]] = ..., max_tool_rounds: _Optional[int] = ...) -> None: ...
 
 class AnswerAskCardResponse(_message.Message):
     __slots__ = ("entry", "updated_existing")
@@ -2239,7 +2412,7 @@ class ReleaseQueuedMessageResponse(_message.Message):
     def __init__(self) -> None: ...
 
 class ChatStreamRequest(_message.Message):
-    __slots__ = ("messages", "options", "session_id", "persist_session", "system_prompt_sections", "tracked_documents", "initial_seed", "initial_seed_graph_paths", "turn_options", "tool_context")
+    __slots__ = ("messages", "options", "session_id", "persist_session", "system_prompt_sections", "tracked_documents", "initial_seed", "initial_seed_graph_paths", "turn_options", "tool_context", "result_spec")
     class ToolContextEntry(_message.Message):
         __slots__ = ("key", "value")
         KEY_FIELD_NUMBER: _ClassVar[int]
@@ -2257,6 +2430,7 @@ class ChatStreamRequest(_message.Message):
     INITIAL_SEED_GRAPH_PATHS_FIELD_NUMBER: _ClassVar[int]
     TURN_OPTIONS_FIELD_NUMBER: _ClassVar[int]
     TOOL_CONTEXT_FIELD_NUMBER: _ClassVar[int]
+    RESULT_SPEC_FIELD_NUMBER: _ClassVar[int]
     messages: _containers.RepeatedCompositeFieldContainer[Message]
     options: CallOptions
     session_id: str
@@ -2267,7 +2441,76 @@ class ChatStreamRequest(_message.Message):
     initial_seed_graph_paths: _containers.RepeatedScalarFieldContainer[str]
     turn_options: TurnOptions
     tool_context: _containers.ScalarMap[str, str]
-    def __init__(self, messages: _Optional[_Iterable[_Union[Message, _Mapping]]] = ..., options: _Optional[_Union[CallOptions, _Mapping]] = ..., session_id: _Optional[str] = ..., persist_session: _Optional[bool] = ..., system_prompt_sections: _Optional[_Iterable[_Union[SystemPromptSection, _Mapping]]] = ..., tracked_documents: _Optional[_Iterable[_Union[TrackedDocument, _Mapping]]] = ..., initial_seed: _Optional[str] = ..., initial_seed_graph_paths: _Optional[_Iterable[str]] = ..., turn_options: _Optional[_Union[TurnOptions, _Mapping]] = ..., tool_context: _Optional[_Mapping[str, str]] = ...) -> None: ...
+    result_spec: ResultSpec
+    def __init__(self, messages: _Optional[_Iterable[_Union[Message, _Mapping]]] = ..., options: _Optional[_Union[CallOptions, _Mapping]] = ..., session_id: _Optional[str] = ..., persist_session: _Optional[bool] = ..., system_prompt_sections: _Optional[_Iterable[_Union[SystemPromptSection, _Mapping]]] = ..., tracked_documents: _Optional[_Iterable[_Union[TrackedDocument, _Mapping]]] = ..., initial_seed: _Optional[str] = ..., initial_seed_graph_paths: _Optional[_Iterable[str]] = ..., turn_options: _Optional[_Union[TurnOptions, _Mapping]] = ..., tool_context: _Optional[_Mapping[str, str]] = ..., result_spec: _Optional[_Union[ResultSpec, _Mapping]] = ...) -> None: ...
+
+class ResultSpec(_message.Message):
+    __slots__ = ("json_schema", "name", "max_corrections")
+    JSON_SCHEMA_FIELD_NUMBER: _ClassVar[int]
+    NAME_FIELD_NUMBER: _ClassVar[int]
+    MAX_CORRECTIONS_FIELD_NUMBER: _ClassVar[int]
+    json_schema: str
+    name: str
+    max_corrections: int
+    def __init__(self, json_schema: _Optional[str] = ..., name: _Optional[str] = ..., max_corrections: _Optional[int] = ...) -> None: ...
+
+class HookRequest(_message.Message):
+    __slots__ = ("kind", "run_id", "step_id", "name", "input_json", "attempt", "scope", "story")
+    KIND_FIELD_NUMBER: _ClassVar[int]
+    RUN_ID_FIELD_NUMBER: _ClassVar[int]
+    STEP_ID_FIELD_NUMBER: _ClassVar[int]
+    NAME_FIELD_NUMBER: _ClassVar[int]
+    INPUT_JSON_FIELD_NUMBER: _ClassVar[int]
+    ATTEMPT_FIELD_NUMBER: _ClassVar[int]
+    SCOPE_FIELD_NUMBER: _ClassVar[int]
+    STORY_FIELD_NUMBER: _ClassVar[int]
+    kind: HookKind
+    run_id: str
+    step_id: str
+    name: str
+    input_json: bytes
+    attempt: int
+    scope: HookScope
+    story: str
+    def __init__(self, kind: _Optional[_Union[HookKind, str]] = ..., run_id: _Optional[str] = ..., step_id: _Optional[str] = ..., name: _Optional[str] = ..., input_json: _Optional[bytes] = ..., attempt: _Optional[int] = ..., scope: _Optional[_Union[HookScope, _Mapping]] = ..., story: _Optional[str] = ...) -> None: ...
+
+class HookScope(_message.Message):
+    __slots__ = ("tenant_id", "scope_id", "principal_id")
+    TENANT_ID_FIELD_NUMBER: _ClassVar[int]
+    SCOPE_ID_FIELD_NUMBER: _ClassVar[int]
+    PRINCIPAL_ID_FIELD_NUMBER: _ClassVar[int]
+    tenant_id: str
+    scope_id: str
+    principal_id: str
+    def __init__(self, tenant_id: _Optional[str] = ..., scope_id: _Optional[str] = ..., principal_id: _Optional[str] = ...) -> None: ...
+
+class HookVerdict(_message.Message):
+    __slots__ = ("verdict", "reasons", "output_json")
+    VERDICT_FIELD_NUMBER: _ClassVar[int]
+    REASONS_FIELD_NUMBER: _ClassVar[int]
+    OUTPUT_JSON_FIELD_NUMBER: _ClassVar[int]
+    verdict: HookVerdictKind
+    reasons: _containers.RepeatedScalarFieldContainer[str]
+    output_json: bytes
+    def __init__(self, verdict: _Optional[_Union[HookVerdictKind, str]] = ..., reasons: _Optional[_Iterable[str]] = ..., output_json: _Optional[bytes] = ...) -> None: ...
+
+class ResultValidationErrors(_message.Message):
+    __slots__ = ("errors",)
+    ERRORS_FIELD_NUMBER: _ClassVar[int]
+    errors: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, errors: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class TurnResult(_message.Message):
+    __slots__ = ("json", "failure", "last_errors", "recovered_from_text")
+    JSON_FIELD_NUMBER: _ClassVar[int]
+    FAILURE_FIELD_NUMBER: _ClassVar[int]
+    LAST_ERRORS_FIELD_NUMBER: _ClassVar[int]
+    RECOVERED_FROM_TEXT_FIELD_NUMBER: _ClassVar[int]
+    json: str
+    failure: TurnResultFailure
+    last_errors: ResultValidationErrors
+    recovered_from_text: bool
+    def __init__(self, json: _Optional[str] = ..., failure: _Optional[_Union[TurnResultFailure, str]] = ..., last_errors: _Optional[_Union[ResultValidationErrors, _Mapping]] = ..., recovered_from_text: _Optional[bool] = ...) -> None: ...
 
 class SystemPromptSection(_message.Message):
     __slots__ = ("id", "content", "tags")
@@ -2679,6 +2922,80 @@ class UpdateSessionTagsResponse(_message.Message):
     TAGS_FIELD_NUMBER: _ClassVar[int]
     tags: _containers.ScalarMap[str, str]
     def __init__(self, tags: _Optional[_Mapping[str, str]] = ...) -> None: ...
+
+class GetStorageStatsRequest(_message.Message):
+    __slots__ = ("largest_sessions_limit",)
+    LARGEST_SESSIONS_LIMIT_FIELD_NUMBER: _ClassVar[int]
+    largest_sessions_limit: int
+    def __init__(self, largest_sessions_limit: _Optional[int] = ...) -> None: ...
+
+class StorageTableStat(_message.Message):
+    __slots__ = ("name", "bytes")
+    NAME_FIELD_NUMBER: _ClassVar[int]
+    BYTES_FIELD_NUMBER: _ClassVar[int]
+    name: str
+    bytes: int
+    def __init__(self, name: _Optional[str] = ..., bytes: _Optional[int] = ...) -> None: ...
+
+class StorageSessionStat(_message.Message):
+    __slots__ = ("session_id", "title", "chat_surface", "message_count", "bytes", "last_message_unix_ms", "scope_id")
+    SESSION_ID_FIELD_NUMBER: _ClassVar[int]
+    TITLE_FIELD_NUMBER: _ClassVar[int]
+    CHAT_SURFACE_FIELD_NUMBER: _ClassVar[int]
+    MESSAGE_COUNT_FIELD_NUMBER: _ClassVar[int]
+    BYTES_FIELD_NUMBER: _ClassVar[int]
+    LAST_MESSAGE_UNIX_MS_FIELD_NUMBER: _ClassVar[int]
+    SCOPE_ID_FIELD_NUMBER: _ClassVar[int]
+    session_id: str
+    title: str
+    chat_surface: str
+    message_count: int
+    bytes: int
+    last_message_unix_ms: int
+    scope_id: str
+    def __init__(self, session_id: _Optional[str] = ..., title: _Optional[str] = ..., chat_surface: _Optional[str] = ..., message_count: _Optional[int] = ..., bytes: _Optional[int] = ..., last_message_unix_ms: _Optional[int] = ..., scope_id: _Optional[str] = ...) -> None: ...
+
+class GetStorageStatsResponse(_message.Message):
+    __slots__ = ("database_bytes", "free_bytes", "tables", "session_count", "largest_sessions")
+    DATABASE_BYTES_FIELD_NUMBER: _ClassVar[int]
+    FREE_BYTES_FIELD_NUMBER: _ClassVar[int]
+    TABLES_FIELD_NUMBER: _ClassVar[int]
+    SESSION_COUNT_FIELD_NUMBER: _ClassVar[int]
+    LARGEST_SESSIONS_FIELD_NUMBER: _ClassVar[int]
+    database_bytes: int
+    free_bytes: int
+    tables: _containers.RepeatedCompositeFieldContainer[StorageTableStat]
+    session_count: int
+    largest_sessions: _containers.RepeatedCompositeFieldContainer[StorageSessionStat]
+    def __init__(self, database_bytes: _Optional[int] = ..., free_bytes: _Optional[int] = ..., tables: _Optional[_Iterable[_Union[StorageTableStat, _Mapping]]] = ..., session_count: _Optional[int] = ..., largest_sessions: _Optional[_Iterable[_Union[StorageSessionStat, _Mapping]]] = ...) -> None: ...
+
+class DeleteSessionsRequest(_message.Message):
+    __slots__ = ("session_ids",)
+    SESSION_IDS_FIELD_NUMBER: _ClassVar[int]
+    session_ids: _containers.RepeatedScalarFieldContainer[str]
+    def __init__(self, session_ids: _Optional[_Iterable[str]] = ...) -> None: ...
+
+class DeleteSessionsResponse(_message.Message):
+    __slots__ = ("deleted",)
+    DELETED_FIELD_NUMBER: _ClassVar[int]
+    deleted: int
+    def __init__(self, deleted: _Optional[int] = ...) -> None: ...
+
+class CompactRequest(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
+
+class CompactResponse(_message.Message):
+    __slots__ = ("run_id", "bytes_before", "bytes_after", "events_removed")
+    RUN_ID_FIELD_NUMBER: _ClassVar[int]
+    BYTES_BEFORE_FIELD_NUMBER: _ClassVar[int]
+    BYTES_AFTER_FIELD_NUMBER: _ClassVar[int]
+    EVENTS_REMOVED_FIELD_NUMBER: _ClassVar[int]
+    run_id: str
+    bytes_before: int
+    bytes_after: int
+    events_removed: int
+    def __init__(self, run_id: _Optional[str] = ..., bytes_before: _Optional[int] = ..., bytes_after: _Optional[int] = ..., events_removed: _Optional[int] = ...) -> None: ...
 
 class DeleteSessionRequest(_message.Message):
     __slots__ = ("session_id",)

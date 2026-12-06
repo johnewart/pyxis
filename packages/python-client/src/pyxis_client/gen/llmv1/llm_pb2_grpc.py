@@ -240,6 +240,21 @@ class LlmServiceStub:
                 request_serializer=llmv1_dot_llm__pb2.ListAgentProfilesRequest.SerializeToString,
                 response_deserializer=llmv1_dot_llm__pb2.ListAgentProfilesResponse.FromString,
                 _registered_method=True)
+        self.GetAgentProfileOverlay = channel.unary_unary(
+                '/llm.v1.LlmService/GetAgentProfileOverlay',
+                request_serializer=llmv1_dot_llm__pb2.GetAgentProfileOverlayRequest.SerializeToString,
+                response_deserializer=llmv1_dot_llm__pb2.GetAgentProfileOverlayResponse.FromString,
+                _registered_method=True)
+        self.SetAgentProfileOverlay = channel.unary_unary(
+                '/llm.v1.LlmService/SetAgentProfileOverlay',
+                request_serializer=llmv1_dot_llm__pb2.SetAgentProfileOverlayRequest.SerializeToString,
+                response_deserializer=llmv1_dot_llm__pb2.SetAgentProfileOverlayResponse.FromString,
+                _registered_method=True)
+        self.ResetAgentProfileOverlay = channel.unary_unary(
+                '/llm.v1.LlmService/ResetAgentProfileOverlay',
+                request_serializer=llmv1_dot_llm__pb2.ResetAgentProfileOverlayRequest.SerializeToString,
+                response_deserializer=llmv1_dot_llm__pb2.ResetAgentProfileOverlayResponse.FromString,
+                _registered_method=True)
         self.CreateSessionFromAgentProfile = channel.unary_unary(
                 '/llm.v1.LlmService/CreateSessionFromAgentProfile',
                 request_serializer=llmv1_dot_llm__pb2.CreateSessionFromAgentProfileRequest.SerializeToString,
@@ -485,6 +500,21 @@ class LlmServiceStub:
                 request_serializer=llmv1_dot_llm__pb2.DeleteSessionRequest.SerializeToString,
                 response_deserializer=llmv1_dot_llm__pb2.DeleteSessionResponse.FromString,
                 _registered_method=True)
+        self.GetStorageStats = channel.unary_unary(
+                '/llm.v1.LlmService/GetStorageStats',
+                request_serializer=llmv1_dot_llm__pb2.GetStorageStatsRequest.SerializeToString,
+                response_deserializer=llmv1_dot_llm__pb2.GetStorageStatsResponse.FromString,
+                _registered_method=True)
+        self.DeleteSessions = channel.unary_unary(
+                '/llm.v1.LlmService/DeleteSessions',
+                request_serializer=llmv1_dot_llm__pb2.DeleteSessionsRequest.SerializeToString,
+                response_deserializer=llmv1_dot_llm__pb2.DeleteSessionsResponse.FromString,
+                _registered_method=True)
+        self.Compact = channel.unary_unary(
+                '/llm.v1.LlmService/Compact',
+                request_serializer=llmv1_dot_llm__pb2.CompactRequest.SerializeToString,
+                response_deserializer=llmv1_dot_llm__pb2.CompactResponse.FromString,
+                _registered_method=True)
         self.ForkSession = channel.unary_unary(
                 '/llm.v1.LlmService/ForkSession',
                 request_serializer=llmv1_dot_llm__pb2.ForkSessionRequest.SerializeToString,
@@ -675,6 +705,26 @@ class LlmServiceServicer:
         raise NotImplementedError('Method not implemented!')
 
     def ListAgentProfiles(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetAgentProfileOverlay(self, request, context):
+        """Per-workspace overlays on static profiles. Get and List already return
+        the merged profile; these read and change the overlay itself.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def SetAgentProfileOverlay(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ResetAgentProfileOverlay(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -1000,6 +1050,27 @@ class LlmServiceServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def GetStorageStats(self, request, context):
+        """Storage use of the database, per table and per session.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def DeleteSessions(self, request, context):
+        """Delete several sessions through the same purge as DeleteSession.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Compact(self, request, context):
+        """Trim leftover events, then VACUUM. One run at a time; callers share it.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def ForkSession(self, request, context):
         """Clone a session (optionally up to a message) into a new independent session.
         """
@@ -1149,6 +1220,21 @@ def add_LlmServiceServicer_to_server(servicer, server):
                     servicer.ListAgentProfiles,
                     request_deserializer=llmv1_dot_llm__pb2.ListAgentProfilesRequest.FromString,
                     response_serializer=llmv1_dot_llm__pb2.ListAgentProfilesResponse.SerializeToString,
+            ),
+            'GetAgentProfileOverlay': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetAgentProfileOverlay,
+                    request_deserializer=llmv1_dot_llm__pb2.GetAgentProfileOverlayRequest.FromString,
+                    response_serializer=llmv1_dot_llm__pb2.GetAgentProfileOverlayResponse.SerializeToString,
+            ),
+            'SetAgentProfileOverlay': grpc.unary_unary_rpc_method_handler(
+                    servicer.SetAgentProfileOverlay,
+                    request_deserializer=llmv1_dot_llm__pb2.SetAgentProfileOverlayRequest.FromString,
+                    response_serializer=llmv1_dot_llm__pb2.SetAgentProfileOverlayResponse.SerializeToString,
+            ),
+            'ResetAgentProfileOverlay': grpc.unary_unary_rpc_method_handler(
+                    servicer.ResetAgentProfileOverlay,
+                    request_deserializer=llmv1_dot_llm__pb2.ResetAgentProfileOverlayRequest.FromString,
+                    response_serializer=llmv1_dot_llm__pb2.ResetAgentProfileOverlayResponse.SerializeToString,
             ),
             'CreateSessionFromAgentProfile': grpc.unary_unary_rpc_method_handler(
                     servicer.CreateSessionFromAgentProfile,
@@ -1394,6 +1480,21 @@ def add_LlmServiceServicer_to_server(servicer, server):
                     servicer.DeleteSession,
                     request_deserializer=llmv1_dot_llm__pb2.DeleteSessionRequest.FromString,
                     response_serializer=llmv1_dot_llm__pb2.DeleteSessionResponse.SerializeToString,
+            ),
+            'GetStorageStats': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetStorageStats,
+                    request_deserializer=llmv1_dot_llm__pb2.GetStorageStatsRequest.FromString,
+                    response_serializer=llmv1_dot_llm__pb2.GetStorageStatsResponse.SerializeToString,
+            ),
+            'DeleteSessions': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteSessions,
+                    request_deserializer=llmv1_dot_llm__pb2.DeleteSessionsRequest.FromString,
+                    response_serializer=llmv1_dot_llm__pb2.DeleteSessionsResponse.SerializeToString,
+            ),
+            'Compact': grpc.unary_unary_rpc_method_handler(
+                    servicer.Compact,
+                    request_deserializer=llmv1_dot_llm__pb2.CompactRequest.FromString,
+                    response_serializer=llmv1_dot_llm__pb2.CompactResponse.SerializeToString,
             ),
             'ForkSession': grpc.unary_unary_rpc_method_handler(
                     servicer.ForkSession,
@@ -2157,6 +2258,87 @@ class LlmService:
             '/llm.v1.LlmService/ListAgentProfiles',
             llmv1_dot_llm__pb2.ListAgentProfilesRequest.SerializeToString,
             llmv1_dot_llm__pb2.ListAgentProfilesResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetAgentProfileOverlay(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/llm.v1.LlmService/GetAgentProfileOverlay',
+            llmv1_dot_llm__pb2.GetAgentProfileOverlayRequest.SerializeToString,
+            llmv1_dot_llm__pb2.GetAgentProfileOverlayResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SetAgentProfileOverlay(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/llm.v1.LlmService/SetAgentProfileOverlay',
+            llmv1_dot_llm__pb2.SetAgentProfileOverlayRequest.SerializeToString,
+            llmv1_dot_llm__pb2.SetAgentProfileOverlayResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ResetAgentProfileOverlay(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/llm.v1.LlmService/ResetAgentProfileOverlay',
+            llmv1_dot_llm__pb2.ResetAgentProfileOverlayRequest.SerializeToString,
+            llmv1_dot_llm__pb2.ResetAgentProfileOverlayResponse.FromString,
             options,
             channel_credentials,
             insecure,
@@ -3480,6 +3662,87 @@ class LlmService:
             '/llm.v1.LlmService/DeleteSession',
             llmv1_dot_llm__pb2.DeleteSessionRequest.SerializeToString,
             llmv1_dot_llm__pb2.DeleteSessionResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetStorageStats(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/llm.v1.LlmService/GetStorageStats',
+            llmv1_dot_llm__pb2.GetStorageStatsRequest.SerializeToString,
+            llmv1_dot_llm__pb2.GetStorageStatsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DeleteSessions(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/llm.v1.LlmService/DeleteSessions',
+            llmv1_dot_llm__pb2.DeleteSessionsRequest.SerializeToString,
+            llmv1_dot_llm__pb2.DeleteSessionsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Compact(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/llm.v1.LlmService/Compact',
+            llmv1_dot_llm__pb2.CompactRequest.SerializeToString,
+            llmv1_dot_llm__pb2.CompactResponse.FromString,
             options,
             channel_credentials,
             insecure,

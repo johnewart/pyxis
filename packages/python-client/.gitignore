@@ -1,3 +1,9 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+# Build output of `pip install .` / `uv build`.
+build/
+*.egg-info/
+# The client builds with setuptools and installs with pip; a uv lockfile
+# would pin a library's dependencies for its users.
+uv.lock

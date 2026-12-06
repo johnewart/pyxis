@@ -8,12 +8,15 @@ packages:
     build_targets:
     - name: test
       commands:
-      - python -m pip install .[test]
-      - python -m pytest {{tests}}
+      - uv run --extra test pytest {{tests}}
       environment:
         LLMD_FAKE_BIN: '{{fake_bin}}'
-      description: Run the pyxis-client pytest suite (set fake_bin to an llmd-fake
-        binary to include the smoke test, as python.yml does)
+        UV_NATIVE_TLS: "1"
+        UV_NO_CONFIG: "1"
+      description: Run the pyxis-client pytest suite in a uv-managed venv (set fake_bin
+        to an llmd-fake binary to include the smoke test, as python.yml does). Ignores
+        system uv config, which may use settings newer than the pinned uv; native
+        TLS keeps the system certificate store.
   pyxisd:
     root: .
     dependencies:
@@ -169,6 +172,11 @@ packages:
       description: 'Build the nested Go modules go test ./... never compiles: cmd/llmd
         (the binary) and examples/embed (the public-API boundary check), as go-ci.yml
         does'
+    - name: proto-python
+      commands:
+      - make generate-python
+      description: 'Regenerate the Python client''s protobuf/gRPC code (make generate-python:
+        buf generate, then relative imports)'
 params:
   dir:
     type: string
