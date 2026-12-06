@@ -455,6 +455,29 @@ func (r *ChatAttachmentRepo) LoadRows(ctx context.Context, sc serverutil.Scope, 
 	return out, nil
 }
 
+// LoadRowsContaining returns the session's attachment rows whose content
+// contains needle, oldest-first. Callers still decode and verify each row;
+// this only keeps the database from returning rows that cannot match.
+func (r *ChatAttachmentRepo) LoadRowsContaining(ctx context.Context, sc serverutil.Scope, sessionID, needle string) ([]AttachmentRowRaw, error) {
+	sessionID = strings.TrimSpace(sessionID)
+	if sc.TenantID == "" || sessionID == "" || needle == "" {
+		return nil, nil
+	}
+	esc := strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_").Replace(needle)
+	var rows []ChatMessageRow
+	if err := r.db.WithContext(ctx).Model(&ChatMessageRow{}).
+		Where("tenant_id = ? AND scope_id = ? AND session_id = ? AND kind = ? AND content LIKE ? ESCAPE '\\'",
+			sc.TenantID, sc.ScopeID, sessionID, ChatMsgKindAttachment, "%"+esc+"%").
+		Order("id ASC").Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := make([]AttachmentRowRaw, 0, len(rows))
+	for i := range rows {
+		out = append(out, AttachmentRowRaw{Content: rows[i].Content, ToolCallID: rows[i].ToolCallID})
+	}
+	return out, nil
+}
+
 // AttachmentRecord is one persisted attachment, decoded.
 type AttachmentRecord struct {
 	ID              string

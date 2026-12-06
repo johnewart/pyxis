@@ -17,6 +17,27 @@ func inlineBuiltinDef(name string) *llmv1.ToolDefinition {
 	}
 }
 
+// protectedDef is a server definition registered as a built-in.
+func protectedDef(name string) *llmv1.ToolDefinition {
+	d := inlineBuiltinDef(name)
+	d.Protected = true
+	return d
+}
+
+// Precedence follows the protected flag, never the tool's name.
+func TestMergeUsesProtectedFlagNotNames(t *testing.T) {
+	merged := MergeDefinitions(
+		[]*llmv1.ToolDefinition{protectedDef("arbitrary_locked"), inlineBuiltinDef(coretools.SetStatus)},
+		[]*llmv1.ToolDefinition{webhookDef("arbitrary_locked"), webhookDef(coretools.SetStatus)},
+	)
+	if defByName(t, merged, "arbitrary_locked").GetInlineBuiltin() == nil {
+		t.Error("a session tool shadowed a protected server tool with a non-core name")
+	}
+	if defByName(t, merged, coretools.SetStatus).GetHttpWebhook() == nil {
+		t.Error("an unprotected core-named server tool was not replaceable")
+	}
+}
+
 func webhookDef(name string) *llmv1.ToolDefinition {
 	return &llmv1.ToolDefinition{
 		Name:        name,
@@ -44,7 +65,7 @@ func TestMergeDefinitions_AgentCannotShadowCoreTools(t *testing.T) {
 	for _, name := range coretools.Names() {
 		t.Run(name, func(t *testing.T) {
 			merged := MergeDefinitions(
-				[]*llmv1.ToolDefinition{inlineBuiltinDef(name)},
+				[]*llmv1.ToolDefinition{protectedDef(name)},
 				[]*llmv1.ToolDefinition{webhookDef(name)},
 			)
 
@@ -67,6 +88,7 @@ func TestIsMutationTool_CoreToolsAreNeverWorkspaceMutations(t *testing.T) {
 	for _, name := range coretools.Names() {
 		def := &llmv1.ToolDefinition{
 			Name:           name,
+			Protected:      true,
 			Classification: llmv1.ToolClassification_TOOL_CLASSIFICATION_MUTATION,
 		}
 		if IsMutationTool(def) {
@@ -84,6 +106,7 @@ func TestFilterForReadOnly_KeepsEveryCoreTool(t *testing.T) {
 	for _, name := range coretools.Names() {
 		defs = append(defs, &llmv1.ToolDefinition{
 			Name:           name,
+			Protected:      true,
 			Classification: llmv1.ToolClassification_TOOL_CLASSIFICATION_MUTATION,
 		})
 	}
@@ -142,7 +165,7 @@ func TestMergeDefinitions_SimilarlyNamedToolIsNotProtected(t *testing.T) {
 func TestMergeDefinitions_KeepsAgentToolsAlongsideProtectedCore(t *testing.T) {
 	server := make([]*llmv1.ToolDefinition, 0, coretools.Count())
 	for _, n := range coretools.Names() {
-		server = append(server, inlineBuiltinDef(n))
+		server = append(server, protectedDef(n))
 	}
 	merged := MergeDefinitions(server, []*llmv1.ToolDefinition{
 		webhookDef(coretools.AskUser),

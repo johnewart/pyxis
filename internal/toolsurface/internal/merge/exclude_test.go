@@ -72,7 +72,7 @@ func TestMergeDefinitionsExcluding_GuaranteedCoreToolsAreExempt(t *testing.T) {
 	server := make([]*llmv1.ToolDefinition, 0, coretools.Count())
 	for _, name := range coretools.Names() {
 		disabled[name] = struct{}{}
-		server = append(server, inlineBuiltinDef(name))
+		server = append(server, protectedDef(name))
 	}
 	got := MergeDefinitionsExcluding(server, nil, disabled)
 
@@ -97,7 +97,7 @@ func TestMergeDefinitionsExcluding_GuaranteedCoreToolsAreExempt(t *testing.T) {
 
 // ask_user is on by default: no policy hides it, only an explicit disable.
 func TestEffective_AskUserIsOnByDefaultAndDisableable(t *testing.T) {
-	server := []*llmv1.ToolDefinition{inlineBuiltinDef(coretools.AskUser), inlineBuiltinDef(coretools.SetStatus), serverDef("read_code")}
+	server := []*llmv1.ToolDefinition{protectedDef(coretools.AskUser), protectedDef(coretools.SetStatus), serverDef("read_code")}
 	for _, policy := range []Policy{InheritServerWide, ProfileOnly} {
 		if !Allows(NewRequest(server, nil, nil, policy), coretools.AskUser) {
 			t.Errorf("policy %v: ask_user not offered by default", policy)

@@ -10,7 +10,7 @@ import (
 
 // HistoryFor serves a persisted transcript without loading the session's
 // runtime: reading history must not build a runtime (session-row read,
-// tools_json unmarshal) as a side effect.
+// tool record load) as a side effect.
 func TestHistoryFor_readsPersistedHistoryWithoutLoadingRuntime(t *testing.T) {
 	t.Parallel()
 	mgr, _ := testManagerWithSQLite(t)

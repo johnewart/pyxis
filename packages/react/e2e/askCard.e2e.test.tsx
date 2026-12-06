@@ -170,11 +170,16 @@ describe('AskCard: asked, answered, and rendered through a real llmd round trip'
 
     const card: AskCard = {
       id: 'card-e2e-1',
-      title: 'Should I proceed?',
-      text: 'Pick one of the options below.',
-      type: 'choice',
-      allowAdditionalText: false,
-      choice: { choices: ['Make cookies', 'Bake bread', 'Take over the world'], allowMultiple: false },
+      questions: [
+        {
+          id: 'q1',
+          title: 'Should I proceed?',
+          text: 'Pick one of the options below.',
+          type: 'choice',
+          allowAdditionalText: false,
+          choice: { choices: ['Make cookies', 'Bake bread', 'Take over the world'], allowMultiple: false },
+        },
+      ],
     };
 
     await upsertLlmdSessionAttachment({
@@ -242,8 +247,7 @@ describe('AskCard: asked, answered, and rendered through a real llmd round trip'
     expect(responseAttachment?.content).toContain('Selected: Bake bread');
     expect(JSON.parse(responseAttachment!.payloadJson)).toMatchObject({
       cardId: card.id,
-      type: 'choice',
-      choice: { selected: ['Bake bread'] },
+      answers: [{ questionId: 'q1', type: 'choice', choice: { selected: ['Bake bread'] } }],
     });
   });
 });
@@ -255,22 +259,27 @@ describe('AskCardView: explained options', () => {
     const card = decodeAskCard(
       JSON.stringify({
         id: 'card-opts',
-        title: 'Pick a DB',
-        text: '',
-        type: 'choice',
-        allowAdditionalText: false,
         status: 'pending',
-        choice: {
-          choices: ['Postgres', 'SQLite'],
-          allowMultiple: false,
-          options: [
-            { label: 'Postgres', description: 'Uses the existing pool.' },
-            { label: 'SQLite', description: 'Single file.', recommendation: 'Matches session storage.' },
-          ],
-        },
+        questions: [
+          {
+            id: 'q1',
+            title: 'Pick a DB',
+            text: '',
+            type: 'choice',
+            allowAdditionalText: false,
+            choice: {
+              choices: ['Postgres', 'SQLite'],
+              allowMultiple: false,
+              options: [
+                { label: 'Postgres', description: 'Uses the existing pool.' },
+                { label: 'SQLite', description: 'Single file.', recommendation: 'Matches session storage.' },
+              ],
+            },
+          },
+        ],
       })
     )!;
-    expect(card.choice?.options).toHaveLength(2);
+    expect(card.questions[0]!.choice?.options).toHaveLength(2);
 
     act(() => {
       root.render(
@@ -307,12 +316,17 @@ describe('AskCardView: explained options', () => {
     const card = decodeAskCard(
       JSON.stringify({
         id: 'card-bad',
-        title: 'q',
-        type: 'choice',
-        choice: { choices: ['A', 'B'], allowMultiple: false, options: [{ description: 'no label' }] },
+        questions: [
+          {
+            id: 'q1',
+            title: 'q',
+            type: 'choice',
+            choice: { choices: ['A', 'B'], allowMultiple: false, options: [{ description: 'no label' }] },
+          },
+        ],
       })
     )!;
-    expect(card.choice).toEqual({ choices: ['A', 'B'], allowMultiple: false });
+    expect(card.questions[0]!.choice).toEqual({ choices: ['A', 'B'], allowMultiple: false });
   });
 });
 
@@ -357,10 +371,10 @@ describe('Ask cards that cannot be shown stay dismissable', () => {
     renderPanelWith(
       JSON.stringify({
         id: 'broken',
-        title: 'Upload?',
-        type: 'file',
         status: 'pending',
-        file: { acceptedMimeTypes: 'image/png' },
+        questions: [
+          { id: 'q1', title: 'Upload?', type: 'file', file: { acceptedMimeTypes: 'image/png' } },
+        ],
       }),
       dismissed
     );
@@ -382,11 +396,16 @@ describe('AskCardView: multi-select choice', () => {
   it('toggles checkboxes without crashing and submits the selection via "Answer & stop"', async () => {
     const card: AskCard = {
       id: 'card-multi',
-      title: 'Which ones?',
-      text: '',
-      type: 'choice',
-      allowAdditionalText: false,
-      choice: { choices: ['Alpha', 'Beta', 'Gamma'], allowMultiple: true },
+      questions: [
+        {
+          id: 'q1',
+          title: 'Which ones?',
+          text: '',
+          type: 'choice',
+          allowAdditionalText: false,
+          choice: { choices: ['Alpha', 'Beta', 'Gamma'], allowMultiple: true },
+        },
+      ],
     };
     const submitted: Array<{ response: AskCardResponse; options: AskCardSubmitOptions }> = [];
 
@@ -416,21 +435,45 @@ describe('AskCardView: multi-select choice', () => {
     expect(box('Beta').checked).toBe(false);
     expect(box('Gamma').checked).toBe(true);
 
-    const stop = container.querySelector(
-      `[data-testid="ask-card-${card.id}-submit-stop"]`
+    const limited = container.querySelector(
+      `[data-testid="ask-card-${card.id}-submit-limited"]`
     ) as HTMLButtonElement;
-    expect(stop).not.toBeNull();
-    expect(stop.disabled).toBe(false);
+    expect(limited).not.toBeNull();
+    expect(limited.disabled).toBe(false);
     await act(async () => {
-      stop.click();
+      limited.click();
     });
 
     expect(submitted).toHaveLength(1);
-    expect(submitted[0]!.options).toEqual({ continueWithTools: false });
+    expect(submitted[0]!.options).toEqual({ mode: 'ANSWER_LIMITED', maxToolRounds: 1 });
+
+    // Selector at 3 gives maxToolRounds 3.
+    const select = container.querySelector(
+      `[data-testid="ask-card-${card.id}-rounds"]`
+    ) as HTMLSelectElement;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, '3');
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => {
+      limited.click();
+    });
+    expect(submitted[1]!.options).toEqual({ mode: 'ANSWER_LIMITED', maxToolRounds: 3 });
+
+    const save = container.querySelector(`[data-testid="ask-card-${card.id}-save"]`) as HTMLButtonElement;
+    await act(async () => {
+      save.click();
+    });
+    expect(submitted[2]!.options).toEqual({ mode: 'SAVE' });
+
+    const plain = container.querySelector(`[data-testid="ask-card-${card.id}-submit"]`) as HTMLButtonElement;
+    await act(async () => {
+      plain.click();
+    });
+    expect(submitted[3]!.options).toEqual({ mode: 'ANSWER' });
     expect(submitted[0]!.response).toMatchObject({
       cardId: card.id,
-      type: 'choice',
-      choice: { selected: ['Alpha', 'Gamma'] },
+      answers: [{ questionId: 'q1', type: 'choice', choice: { selected: ['Alpha', 'Gamma'] } }],
     });
   });
 });

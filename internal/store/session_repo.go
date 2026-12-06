@@ -64,7 +64,7 @@ WHERE tenant_id = ? AND scope_id = ? AND session_id = ?`,
 }
 
 // EnsureSessionRow inserts a new session row, or on conflict updates only the
-// runtime fields (provider_id, default_model, tools_json) while preserving any
+// runtime fields (provider_id, default_model) while preserving any
 // compression settings that may have been written before the session was started.
 // chat_surface, tags_json, disabled_tools_json and tool_policy are updated on
 // conflict only when the incoming row carries a non-empty value (see
@@ -91,7 +91,6 @@ func (r *SessionRepo) EnsureSessionRow(ctx context.Context, row SessionRow) erro
 		DoUpdates: clause.Assignments(map[string]any{
 			"provider_id":   gorm.Expr("excluded.provider_id"),
 			"default_model": gorm.Expr("excluded.default_model"),
-			"tools_json":    gorm.Expr("excluded.tools_json"),
 			"updated_at":    gorm.Expr("excluded.updated_at"),
 			// chat_surface and tags_json were absent from this list, which meant
 			// they only ever landed on the initial INSERT. Any session whose row
@@ -195,6 +194,29 @@ func (r *SessionRepo) UpdateSessionDisabledTools(ctx context.Context, sc serveru
 	return nil
 }
 
+// UpdateSessionReadOnly sets the session's read-only flag. Returns
+// gorm.ErrRecordNotFound when no such session row exists.
+func (r *SessionRepo) UpdateSessionReadOnly(ctx context.Context, sc serverutil.Scope, sessionID string, readOnly bool) error {
+	if r == nil || r.db == nil {
+		return fmt.Errorf("session repo not configured")
+	}
+	sid := strings.TrimSpace(sessionID)
+	if sc.TenantID == "" || sid == "" {
+		return fmt.Errorf("workspace_id and session_id are required")
+	}
+	tx := r.db.WithContext(ctx).Model(&SessionRow{}).Where("tenant_id = ? AND scope_id = ? AND session_id = ?", sc.TenantID, sc.ScopeID, sid).Updates(map[string]any{
+		"read_only":  readOnly,
+		"updated_at": time.Now().UTC(),
+	})
+	if tx.Error != nil {
+		return tx.Error
+	}
+	if tx.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
 // UpdateSessionToolContext overwrites the session's persisted tool_context
 // (MarshalToolContextJSON output). Only called when a caller explicitly
 // supplied a non-empty map. Returns gorm.ErrRecordNotFound when no row exists.
@@ -237,27 +259,6 @@ func (r *SessionRepo) UpdateSessionToolPolicy(ctx context.Context, sc serverutil
 	tx := r.db.WithContext(ctx).Model(&SessionRow{}).Where("tenant_id = ? AND scope_id = ? AND session_id = ?", sc.TenantID, sc.ScopeID, sid).Updates(map[string]any{
 		"tool_policy": strings.TrimSpace(policy),
 		"updated_at":  time.Now().UTC(),
-	})
-	if tx.Error != nil {
-		return tx.Error
-	}
-	if tx.RowsAffected == 0 {
-		return gorm.ErrRecordNotFound
-	}
-	return nil
-}
-
-func (r *SessionRepo) SaveToolsJSON(ctx context.Context, sc serverutil.Scope, sessionID, toolsJSON string) error {
-	if r == nil || r.db == nil {
-		return fmt.Errorf("session repo not configured")
-	}
-	sid := strings.TrimSpace(sessionID)
-	if sc.TenantID == "" || sid == "" {
-		return fmt.Errorf("workspace_id and session_id are required")
-	}
-	tx := r.db.WithContext(ctx).Model(&SessionRow{}).Where("tenant_id = ? AND scope_id = ? AND session_id = ?", sc.TenantID, sc.ScopeID, sid).Updates(map[string]any{
-		"tools_json": toolsJSON,
-		"updated_at": time.Now().UTC(),
 	})
 	if tx.Error != nil {
 		return tx.Error

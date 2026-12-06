@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,6 +15,7 @@ import (
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/assistant/conversationevents"
 	"github.com/johnewart/pyxis/internal/assistant/session"
+	"github.com/johnewart/pyxis/internal/llm/common/roundhook"
 	"github.com/johnewart/pyxis/internal/serve"
 	"github.com/johnewart/pyxis/internal/server"
 	"github.com/johnewart/pyxis/internal/serverutil"
@@ -65,11 +67,17 @@ type Config struct {
 	BearerToken string
 	// PolicyHooks, if non-nil, is consulted (CheckToolCall) before every tools/call dispatch.
 	PolicyHooks policyhook.Hooks
+	// OnEndRequest, if non-nil, is called with each end-of-turn request a
+	// tools/call recorded, after the call finished.
+	OnEndRequest func(sessionID string, rq toolseam.EndTurnRequest)
 }
 
 // Server serves MCP over HTTP (JSON-RPC 2.0 POST /mcp).
 type Server struct {
 	cfg Config
+
+	gateMu sync.Mutex
+	gates  map[string]*roundGate
 }
 
 // New constructs an MCP HTTP handler.
@@ -420,6 +428,39 @@ func (s *Server) handleToolsCall(ctx context.Context, w http.ResponseWriter, r *
 		writeToolCallContent(w, req.ID, server.NoToolsTurnRefusal, true)
 		return
 	}
+	if g := s.roundGateFor(sessionID, agentID); g != nil {
+		gsurf := s.cfg.LLM.Surface()
+		gctx := sc.IncomingContext(ctx)
+		gref := s.surfaceRef(sc, agentID, sessionID)
+		kinds := map[string]llmv1.TerminalKind{}
+		for _, d := range gsurf.List(gctx, gref).Definitions() {
+			kinds[strings.TrimSpace(d.GetName())] = d.GetTerminalKind()
+		}
+		g.SetKindResolver(func(name string) llmv1.TerminalKind {
+			if k, ok := kinds[strings.TrimSpace(name)]; ok {
+				return k
+			}
+			return llmv1.TerminalKind_TERMINAL_KIND_NEVER
+		})
+		if !g.Admit(p.Name) {
+			llmdlog.Stdout(LogModule, llmdlog.LevelWarn,
+				"tools/call refused: turn already ended or not the round's terminal call: tool=%q session=%q", strings.TrimSpace(p.Name), sessionID)
+			reason := "turn ended by a terminal tool"
+			if winner, ended := g.Outcome(); ended && winner != "" {
+				reason = "turn ended by " + winner
+			}
+			callID := ""
+			if req.ID != nil {
+				callID = strings.TrimSpace(string(*req.ID))
+			}
+			roundhook.RecordNotExecuted(roundhook.NotExecuted{
+				Name: strings.TrimSpace(p.Name), CallID: callID, Reason: reason,
+			}, sessionID, agentID)
+			writeToolCallContent(w, req.ID, NotExecutedText, true)
+			return
+		}
+		defer g.Finish(p.Name)
+	}
 	args := p.Arguments
 	if args == nil {
 		args = map[string]any{}
@@ -584,6 +625,21 @@ func (s *Server) runMCPTool(ctx context.Context, w http.ResponseWriter, r *http.
 		// silently starves every MCP-dispatched tool of its scope.
 		Scope: sc,
 	}
+	// Record end-turn requests from this call instead of dropping them, and
+	// tell the dispatch paths the tool's declared terminal kind.
+	mcpTurnCtl := &toolseam.TurnControl{}
+	ctx = toolseam.WithTerminalKind(toolseam.WithTurnControl(ctx, mcpTurnCtl), def.GetTerminalKind())
+	inv.TerminalKind = def.GetTerminalKind()
+	defer func() {
+		for _, rq := range mcpTurnCtl.Requests() {
+			llmdlog.Stdout(LogModule, llmdlog.LevelInfo,
+				"mcp tool call requested end of turn: session=%q tool=%q tool_call=%q source=%s",
+				sessionID, rq.ToolName, rq.ToolCallID, rq.Source)
+			if s.cfg.OnEndRequest != nil {
+				s.cfg.OnEndRequest(sessionID, rq)
+			}
+		}
+	}()
 	// respond routes successful tool results through the single
 	// IngestDelegatedResult chokepoint (dedup-key recording + compression)
 	// before returning them to the caller. CLI/agentic providers reach tools

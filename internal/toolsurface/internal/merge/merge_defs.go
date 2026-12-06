@@ -4,21 +4,19 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/johnewart/pyxis/coretools"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"google.golang.org/protobuf/proto"
 )
 
 // MergeDefinitions merges server-wide and per-agent tool definitions. Agent
-// entries override server entries with the same name, EXCEPT for llmd's core
-// tools (see internal/coretools), where the server definition always wins:
-// llmd implements them itself and the session depends on them behaving as llmd
-// expects.
+// entries override server entries with the same name, EXCEPT when the
+// server definition is protected (ToolDefinition.Protected: registered as a
+// built-in, or declared non-replaceable): then the server definition wins.
 //
 // The result is sorted by tool name. Full protobuf is preserved.
 func MergeDefinitions(server, agent []*llmv1.ToolDefinition) []*llmv1.ToolDefinition {
 	by := make(map[string]*llmv1.ToolDefinition)
-	fromServer := make(map[string]struct{})
+	protectedServer := make(map[string]struct{})
 	for _, t := range server {
 		if t == nil {
 			continue
@@ -29,7 +27,11 @@ func MergeDefinitions(server, agent []*llmv1.ToolDefinition) []*llmv1.ToolDefini
 		}
 		by[n] = proto.Clone(t).(*llmv1.ToolDefinition)
 		by[n].Name = n
-		fromServer[n] = struct{}{}
+		if t.GetProtected() {
+			protectedServer[n] = struct{}{}
+		} else {
+			delete(protectedServer, n)
+		}
 	}
 	for _, t := range agent {
 		if t == nil {
@@ -39,8 +41,7 @@ func MergeDefinitions(server, agent []*llmv1.ToolDefinition) []*llmv1.ToolDefini
 		if n == "" {
 			continue
 		}
-		// Only protect a core name llmd actually registered.
-		if _, served := fromServer[n]; served && coretools.IsCore(n) {
+		if _, locked := protectedServer[n]; locked {
 			continue
 		}
 		by[n] = proto.Clone(t).(*llmv1.ToolDefinition)
@@ -82,6 +83,8 @@ func StripForProvider(defs []*llmv1.ToolDefinition) []*llmv1.ToolDefinition {
 			Description:          t.GetDescription(),
 			ParametersSchemaJson: t.GetParametersSchemaJson(),
 			Classification:       t.GetClassification(),
+			ReadOnly:             t.GetReadOnly(),
+			TerminalKind:         t.GetTerminalKind(),
 		})
 	}
 	return out

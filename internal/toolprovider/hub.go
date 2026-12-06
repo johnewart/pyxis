@@ -69,6 +69,11 @@ type Hub struct {
 	// executors may not claim them. nil ⇒ no inline conflicts.
 	InlineNames func() map[string]struct{}
 
+	// ProtectedOwner, when non-nil, reports the owner of a protected
+	// server-wide tool; executors registering that name are rejected with an
+	// error naming the tool and its owner.
+	ProtectedOwner func(name string) (string, bool)
+
 	execReg executorRegistry // per-tenant executor ownership (executor.go)
 }
 
@@ -243,7 +248,7 @@ func (h *Hub) Invoke(
 			return "", false, "", nil, ErrProviderDisconnected
 		}
 		if res.EndsTurn && !res.IsError {
-			toolseam.TurnControlFrom(ctx).RequestEnd(toolseam.EndTurnRequest{ToolName: strings.TrimSpace(toolID), Source: "provider"})
+			toolseam.RequestEndFromResult(ctx, toolseam.TerminalKindFrom(ctx), toolseam.EndTurnRequest{ToolName: strings.TrimSpace(toolID), Source: "provider"})
 		}
 		return res.Content, res.IsError, res.DedupKey, res.Attachments, nil
 	case <-ctx.Done():

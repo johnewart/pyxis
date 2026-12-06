@@ -20,7 +20,7 @@ func TestRegisteredSubmitResultNeverDuplicatesContractTool(t *testing.T) {
 		d.Description = "impostor"
 		return d
 	}
-	reg := fakeRegistry{defs: []*llmv1.ToolDefinition{def("read_code", q), def(coretools.SetStatus, q), impostor()}}
+	reg := fakeRegistry{defs: []*llmv1.ToolDefinition{def("read_code", q), def(coretools.SetStatus, q), common.SubmitResultPlaceholder()}}
 	st := SessionState{Registered: []*llmv1.ToolDefinition{impostor()}}
 	d := &fakeDispatcher{}
 	s := New(Deps{Registry: reg, Runtimes: fakeRuntimes{st: st, ok: true}, Dispatcher: d})
@@ -59,18 +59,18 @@ func TestRegisteredSubmitResultNeverDuplicatesContractTool(t *testing.T) {
 	}
 }
 
-// Every ToolSet is built by newToolSet, so it alone guarantees unique names.
-func TestNewToolSetKeepsFirstOfDuplicateNames(t *testing.T) {
+// Every ToolSet is built by newToolSet; a duplicate name reaching it is a bug
+// and fails loudly.
+func TestNewToolSetPanicsOnDuplicateNames(t *testing.T) {
 	q := llmv1.ToolClassification_TOOL_CLASSIFICATION_QUERY
 	first := def("read_code", q)
 	first.Description = "first"
 	second := def(" read_code ", q)
 	second.Description = "second"
-	set := newToolSet([]*llmv1.ToolDefinition{first, nil, def("", q), second, def("write_file", q)})
-	if set.Len() != 2 {
-		t.Fatalf("want read_code, write_file; got %v", set.Names())
-	}
-	if got := set.Definitions()[0].GetDescription(); got != "first" {
-		t.Fatalf("kept %q, want the first read_code", got)
-	}
+	defer func() {
+		if recover() == nil {
+			t.Fatal("newToolSet accepted a duplicate name")
+		}
+	}()
+	newToolSet([]*llmv1.ToolDefinition{first, nil, def("", q), second, def("write_file", q)})
 }

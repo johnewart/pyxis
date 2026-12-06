@@ -50,7 +50,7 @@ func putAgentCard(t *testing.T, e *drainEnv, repo *store.ChatAttachmentRepo, id 
 	t.Helper()
 	if err := repo.Upsert(e.ctx, testScope, drainSessionID, "call_"+id, store.AttachmentInput{
 		ID: id, Kind: store.AskCardKind, AfterToolCallID: "call_" + id,
-		PayloadJSON: `{"id":"` + id + `","title":"Pick DB","text":"","type":"choice","allowAdditionalText":false,"choice":{"choices":["Postgres","MySQL"],"allowMultiple":false},"status":"pending"}`,
+		PayloadJSON: `{"id":"` + id + `","questions":[{"id":"q1","title":"Pick DB","text":"","type":"choice","allowAdditionalText":false,"choice":{"choices":["Postgres","MySQL"],"allowMultiple":false}}],"status":"pending"}`,
 	}); err != nil {
 		t.Fatal(err)
 	}

@@ -1,11 +1,14 @@
 package claudecodeclillm
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
 
+	"github.com/johnewart/pyxis/agentpid"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/llm/common/roundhook"
 )
 
 func TestMessagesToStreamUserLines_resumeOnlyUser(t *testing.T) {
@@ -30,6 +33,51 @@ func TestMessagesToStreamUserLines_resumeOnlyUser(t *testing.T) {
 	}
 	if strings.Contains(lines[0], "prior") {
 		t.Fatalf("assistant history must not replay on resume, got %q", lines[0])
+	}
+}
+
+func TestResumedTextListsNotExecutedCalls(t *testing.T) {
+	t.Parallel()
+	const key = "sess-notexec-test"
+	roundhook.RecordNotExecuted(roundhook.NotExecuted{Name: "edit_file", CallID: "7", Reason: "turn ended by ask_user"}, key)
+	msgs := []*llmv1.Message{{Role: "user", Content: "next"}}
+	lines, err := messagesToStreamUserLinesNote(msgs, "sess-1", roundhook.TakeNotExecuted(key))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(lines[0], "edit_file") || !strings.Contains(lines[0], "turn ended by ask_user") {
+		t.Fatalf("note missing: %q", lines[0])
+	}
+	lines, err = messagesToStreamUserLinesNote(msgs, "sess-1", roundhook.TakeNotExecuted(key))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(lines[0], "edit_file") {
+		t.Fatalf("note repeated: %q", lines[0])
+	}
+}
+
+// Regression: a non-resumed turn must not consume not-executed records; only
+// the next resumed turn takes (and shows) them.
+func TestTakeNotExecutedForTurn_onlyOnResume(t *testing.T) {
+	t.Parallel()
+	const sess = "sess-notexec-resume-test"
+	t.Cleanup(func() { roundhook.ClearNotExecuted(sess) })
+	roundhook.RecordNotExecuted(roundhook.NotExecuted{Name: "edit_file", CallID: "9", Reason: "turn ended"}, sess)
+	ctx := agentpid.WithRunDetails(context.Background(), agentpid.Run{SessionID: sess})
+
+	if got := takeNotExecutedForTurn(ctx, ""); len(got) != 0 {
+		t.Fatalf("non-resumed turn took records: %v", got)
+	}
+	if got := takeNotExecutedForTurn(ctx, "   "); len(got) != 0 {
+		t.Fatalf("blank resume id took records: %v", got)
+	}
+	got := takeNotExecutedForTurn(ctx, "cli-sess-1")
+	if len(got) != 1 || got[0].Name != "edit_file" {
+		t.Fatalf("resumed turn should take the record left by the non-resumed turn, got %v", got)
+	}
+	if got := takeNotExecutedForTurn(ctx, "cli-sess-1"); len(got) != 0 {
+		t.Fatalf("records taken twice: %v", got)
 	}
 }
 

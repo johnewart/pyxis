@@ -16,6 +16,7 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/providers"
 	"github.com/johnewart/pyxis/internal/store"
 	"github.com/johnewart/pyxis/internal/toolexec"
+	"github.com/johnewart/pyxis/policyhook"
 	"github.com/johnewart/pyxis/toolregistry"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -73,6 +74,17 @@ func runResultTurn(t *testing.T, be *resultScriptBackend, maxCorrections int32) 
 
 func runResultTurnSchema(t *testing.T, be *resultScriptBackend, maxCorrections int32, schema string) []*llmv1.ConversationStreamFrame {
 	t.Helper()
+	frames, err := runResultTurnHooks(t, be, maxCorrections, schema, nil)
+	if err != nil {
+		t.Fatalf("ChatStream: %v", err)
+	}
+	return frames
+}
+
+// runResultTurnHooks runs the turn with policy hooks and returns the frames
+// received plus the stream's terminal error, if any.
+func runResultTurnHooks(t *testing.T, be *resultScriptBackend, maxCorrections int32, schema string, hooks policyhook.Hooks) ([]*llmv1.ConversationStreamFrame, error) {
+	t.Helper()
 	ctx := testScope.OutgoingContext(context.Background())
 	reg, err := providers.NewRegistryFromEntries("stub_result", map[string]*providers.Entry{
 		"stub_result": {ID: "stub_result", Kind: providerkind.OpenAI, Backend: be, DefaultModel: "gpt-4o-mini"},
@@ -96,6 +108,7 @@ func runResultTurnSchema(t *testing.T, be *resultScriptBackend, maxCorrections i
 		Handlers:        handlers,
 		SessionRuntimes: mgr,
 		TurnRegister:    store.NewTurnRegister(db),
+		PolicyHooks:     hooks,
 	}
 	lis := bufconn.Listen(bufSize)
 	srv := grpc.NewServer()
@@ -125,11 +138,46 @@ func runResultTurnSchema(t *testing.T, be *resultScriptBackend, maxCorrections i
 			break
 		}
 		if err != nil {
-			t.Fatalf("ChatStream: %v", err)
+			return frames, err
 		}
 		frames = append(frames, f)
 	}
-	return frames
+	return frames, nil
+}
+
+func TestChatStreamPolicySuppressesSubmitResult(t *testing.T) {
+	be := &resultScriptBackend{script: func(int) *llmv1.AssistantReply { return &llmv1.AssistantReply{} }}
+	hooks := policyhook.Funcs{FilterToolsFn: func(_ context.Context, r policyhook.FilterToolsRequest) (policyhook.FilterResult, error) {
+		var keep []string
+		for _, d := range r.Tools {
+			if d.GetName() != "submit_result" {
+				keep = append(keep, d.GetName())
+			}
+		}
+		return policyhook.FilterResult{Decision: policyhook.DecisionAllow, AllowedToolNames: keep}, nil
+	}}
+	frames, err := runResultTurnHooks(t, be, 1, resultTestSchema, hooks)
+	if status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("err = %v, want FailedPrecondition", err)
+	}
+	be.mu.Lock()
+	calls := len(be.tools)
+	be.mu.Unlock()
+	if calls != 0 {
+		t.Fatalf("provider called %d times, want 0", calls)
+	}
+	found := false
+	for _, f := range frames {
+		if tf := f.GetAssistantTurnFailed(); tf != nil {
+			found = true
+			if !strings.Contains(tf.GetError(), "submit_result") || !strings.Contains(tf.GetError(), "policy") {
+				t.Fatalf("failure text = %q", tf.GetError())
+			}
+		}
+	}
+	if !found {
+		t.Fatal("no AssistantTurnFailed frame")
+	}
 }
 
 func lastTurnResult(t *testing.T, frames []*llmv1.ConversationStreamFrame) *llmv1.TurnResult {

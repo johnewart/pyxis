@@ -385,15 +385,38 @@ func TestAgentProfile_CreateSessionFromDynamicProfile(t *testing.T) {
 	if got.DefaultModel != want.DefaultModel {
 		t.Errorf("DefaultModel = %q, want %q", got.DefaultModel, want.DefaultModel)
 	}
-	if got.ToolsJSON != want.ToolsJSON {
-		t.Errorf("ToolsJSON = %q, want %q", got.ToolsJSON, want.ToolsJSON)
+	gotTools, wantTools := loadProfileTestTools(t, repo, "d1"), loadProfileTestTools(t, repo, "d1-manual")
+	if !sameTools(gotTools, wantTools) {
+		t.Errorf("tools = %v, want %v", gotTools, wantTools)
 	}
 	if got.SystemPromptSectionsJSON != want.SystemPromptSectionsJSON {
 		t.Errorf("SystemPromptSectionsJSON = %q, want %q", got.SystemPromptSectionsJSON, want.SystemPromptSectionsJSON)
 	}
-	if got.ProviderID != "provider_a" || got.ToolsJSON == "" {
-		t.Errorf("row not populated from profile: provider=%q tools=%q", got.ProviderID, got.ToolsJSON)
+	if got.ProviderID != "provider_a" || len(gotTools) == 0 {
+		t.Errorf("row not populated from profile: provider=%q tools=%v", got.ProviderID, gotTools)
 	}
+}
+
+// loadProfileTestTools loads a session's registered tools from the tool records.
+func loadProfileTestTools(t *testing.T, repo *store.SessionRepo, sid string) []*llmv1.ToolDefinition {
+	t.Helper()
+	tools, err := repo.LoadSessionTools(context.Background(), agentProfileTestScope, sid)
+	if err != nil {
+		t.Fatalf("LoadSessionTools(%s): %v", sid, err)
+	}
+	return tools
+}
+
+func sameTools(a, b []*llmv1.ToolDefinition) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if !proto.Equal(a[i], b[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 func agentProfileCtx() context.Context {
@@ -593,14 +616,15 @@ func TestAgentProfile_CreateSessionRowMatchesManualEnsureSession(t *testing.T) {
 	if got.DefaultModel != want.DefaultModel {
 		t.Errorf("DefaultModel = %q, want %q", got.DefaultModel, want.DefaultModel)
 	}
-	if got.ToolsJSON != want.ToolsJSON {
-		t.Errorf("ToolsJSON = %q, want %q", got.ToolsJSON, want.ToolsJSON)
+	gotTools, wantTools := loadProfileTestTools(t, repo, "s1"), loadProfileTestTools(t, repo, "s1-manual")
+	if !sameTools(gotTools, wantTools) {
+		t.Errorf("tools = %v, want %v", gotTools, wantTools)
 	}
 	if got.SystemPromptSectionsJSON != want.SystemPromptSectionsJSON {
 		t.Errorf("SystemPromptSectionsJSON = %q, want %q", got.SystemPromptSectionsJSON, want.SystemPromptSectionsJSON)
 	}
-	if got.ProviderID != "provider_a" || got.ToolsJSON == "" {
-		t.Errorf("row not populated from profile: provider=%q tools=%q", got.ProviderID, got.ToolsJSON)
+	if got.ProviderID != "provider_a" || len(gotTools) == 0 {
+		t.Errorf("row not populated from profile: provider=%q tools=%v", got.ProviderID, gotTools)
 	}
 }
 

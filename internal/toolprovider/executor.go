@@ -180,6 +180,12 @@ func (h *Hub) handleExecutorHello(sc serverutil.Scope, hello *llmv1.ExecutorHell
 			continue
 		}
 		seen[name] = struct{}{}
+		if h.ProtectedOwner != nil {
+			if owner, prot := h.ProtectedOwner(name); prot {
+				reject(name, fmt.Sprintf("tool %q is protected and owned by %q; it cannot be replaced", name, owner))
+				continue
+			}
+		}
 		if _, ok := inline[name]; ok {
 			reject(name, fmt.Sprintf("tool name %q is already provided inline by the llmd host", name))
 			continue
@@ -534,7 +540,7 @@ func (h *Hub) Call(ctx context.Context, def *llmv1.ToolDefinition, inv toolseam.
 			}
 		}
 		if res.EndsTurn && !res.IsError {
-			toolseam.TurnControlFrom(ctx).RequestEnd(toolseam.EndTurnRequest{ToolCallID: inv.ToolCallID, ToolName: name, Source: "executor"})
+			toolseam.RequestEndFromResult(ctx, inv.TerminalKind, toolseam.EndTurnRequest{ToolCallID: inv.ToolCallID, ToolName: name, Source: "executor"})
 		}
 		return res.Content, !res.IsError, res.execErr
 	case <-callCtx.Done():

@@ -60,6 +60,12 @@ type LlmServer struct {
 	// ResultMetrics counts result-contract outcomes and corrections; nil disables.
 	ResultMetrics *metrics.TurnResults
 
+	// ToolRecords persists each round's registered and offered tool sets per
+	// turn_seq; nil disables recording. ToolRecordMetrics counts written and
+	// failed records; nil disables the counters.
+	ToolRecords       ToolRecordWriter
+	ToolRecordMetrics *metrics.ToolRecords
+
 	// noTools tracks turns running with TurnOptions.disable_tools (see
 	// no_tools_turn.go). Lazily initialized.
 	noToolsOnce sync.Once
@@ -959,7 +965,7 @@ func (s *LlmServer) GetSessionHistory(ctx context.Context, req *llmv1.GetSession
 	// (which are store-backed by workspace+session and independent of the in-memory hub).
 	//
 	// This is a read: it goes straight to the scoped history store and never
-	// builds a session runtime (no session-row read, no tools_json unmarshal).
+	// builds a session runtime (no session-row read, no tool record load).
 	// History is scoped by (tenant, scope), so another scope's session simply
 	// reads as empty — the same answer the old runtime-gated path gave.
 	if s.SessionRuntimes != nil {
@@ -1631,6 +1637,18 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 
 	// Get the workspace id early for session operations
 	sc, workspaceErr := s.scope(ctx)
+	var savedAskCards []string
+	if workspaceErr == nil {
+		// Saved ask-card answers ride on the next user message (typed or queued);
+		// their cards are marked answered once the answers are persisted.
+		savedAskCards = s.attachSavedAskCardAnswers(ctx, sc, sid, incoming)
+	}
+	markSavedAskCards := func(c context.Context) {
+		if len(savedAskCards) > 0 {
+			s.markSavedAskCardsAnswered(c, sc, sid, savedAskCards)
+			savedAskCards = nil
+		}
+	}
 
 	// Request tool_context overrides the session's EnsureSession default.
 	ctx = withToolContext(ctx, resolveToolContext(req.GetToolContext(), ma.ToolContextCopy()))
@@ -2059,6 +2077,19 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		roundMessages = backendSlice
 		policyAllowed = nil
 		roundTools := turn.ForRound(ctx, toolsurface.RoundInfo{Index: i, Final: wrapUp})
+		if turn.ResultToolSuppressed() {
+			const reason = "policy suppressed submit_result: the turn requires a result but the tool policy removed submit_result from the offered tools"
+			llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: %s: session=%q provider=%q", reason, sid, providerID)
+			if serr := send(&llmv1.ConversationStreamFrame{
+				SchemaVersion: conversationevents.SchemaVersion,
+				Frame: &llmv1.ConversationStreamFrame_AssistantTurnFailed{AssistantTurnFailed: &llmv1.EvAssistantTurnFailed{
+					TurnId: activeTurnID, Error: reason,
+				}},
+			}); serr != nil {
+				llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: send suppressed-result frame failed: session=%q err=%v", sid, serr)
+			}
+			return status.Error(codes.FailedPrecondition, reason)
+		}
 		if reason, deny := s.policyCheckLLM(ctx, policyhook.LLMCallRequest{
 			Scope: policyScopeOf(sc), AgentID: aid, SessionID: sid, Round: uint32(i),
 			ProviderID: providerID, ProviderType: policyProviderType, Model: strings.TrimSpace(opt.GetModel()),
@@ -2119,6 +2150,10 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 				llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: pre-turn advance failed: scope=%+v session=%q err=%v", sc, sid, aerr)
 			}
 		}
+		if preAdvancedThisRound {
+			regSet, offSet := turn.RoundSets()
+			s.recordToolSets(ctx, sc, sid, preAdvancedSeq, regSet, offSet)
+		}
 		// Persist what the user sent NOW, at turn start, not in the end-of-turn
 		// commit. A turn outlives its client, and anyone loading the session while
 		// it runs (a reload, another window, a rejoin) reads history: the message
@@ -2142,6 +2177,7 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			}
 			if workspaceErr == nil {
 				s.persistIncomingAttachments(ctx, sc, sid, incoming)
+				markSavedAskCards(ctx)
 			}
 		}
 		// cutTurn finalizes a turn whose ctx was ended on purpose (CancelTurn or
@@ -2293,7 +2329,7 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		if final == nil || len(final.GetToolCalls()) == 0 {
 			// Result contract: no submit_result call this round. Try the final
 			// text as the result; otherwise remind the model once.
-			if final != nil && req.GetResultSpec() != nil && !wrapUp && ctx.Err() == nil && !turn.Done() {
+			if final != nil && req.GetResultSpec() != nil && !wrapUp && ctx.Err() == nil && !turn.Ended() {
 				if turn.RecoverFromText(final.GetContent()) {
 					s.ResultMetrics.TextRecovery()
 					break
@@ -2449,10 +2485,34 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		// decided (accepted or invalid), the round's other calls are not
 		// executed but still get a tool result so the transcript stays
 		// consistent.
-		submitDone := false
+		// The round planner applies the terminal kinds: a conflict runs
+		// nothing, an ALWAYS call runs only the terminal calls, POSSIBLY
+		// calls run first.
+		planCalls := make([]toolsurface.ToolCall, len(validCalls))
+		for k, tc := range validCalls {
+			planCalls[k] = toolsurface.ToolCall{ID: tc.GetId(), Name: tc.GetName(), ArgumentsJSON: tc.GetArgumentsJson()}
+		}
+		plan := turn.PlanRound(roundCtx, planCalls)
+		for k, msg := range plan.Skip {
+			toolMsgs[k] = &llmv1.Message{Role: "tool", ToolCallId: validCalls[k].GetId(), Content: msg}
+		}
+		possiblySet := map[int]bool{}
+		if plan.Possibly > 0 {
+			first := make([]int, 0, len(execOrder))
+			for _, k := range plan.Run[:plan.Possibly] {
+				possiblySet[k] = true
+				first = append(first, k)
+			}
+			for _, k := range execOrder {
+				if !possiblySet[k] {
+					first = append(first, k)
+				}
+			}
+			execOrder = first
+		}
 		if req.GetResultSpec() != nil {
 			for idx, tc := range validCalls {
-				if strings.TrimSpace(tc.GetName()) != common.SubmitResultToolName {
+				if strings.TrimSpace(tc.GetName()) != common.SubmitResultToolName || toolMsgs[idx] != nil {
 					continue
 				}
 				res, cerr := s.toolSurface().Call(roundCtx, surfaceRef, toolsurface.ToolCall{
@@ -2465,10 +2525,6 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 					continue
 				}
 				toolMsgs[idx] = &llmv1.Message{Role: "tool", ToolCallId: tc.GetId(), Content: res.Content}
-				if res.TurnDone {
-					submitDone = true
-					break
-				}
 			}
 		}
 		for _, idx := range execOrder {
@@ -2477,8 +2533,8 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			if toolMsgs[idx] != nil {
 				continue
 			}
-			if submitDone {
-				toolMsgs[idx] = &llmv1.Message{Role: "tool", ToolCallId: tc.GetId(), Content: "Not executed: the turn ended with the submitted result."}
+			if plan.Possibly > 0 && !possiblySet[idx] && turnCtl.EndRequested() {
+				toolMsgs[idx] = &llmv1.Message{Role: "tool", ToolCallId: tc.GetId(), Content: "Not executed: the turn ended with an earlier call in this round."}
 				continue
 			}
 			// `by` is the session's EFFECTIVE set, so a tool this session may
@@ -2503,6 +2559,8 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			switch {
 			case cerr == nil:
 				content, success = res.Content, lc.success
+			case isReadOnlyPolicy(cerr):
+				content = readOnlyPolicyMessage(name)
 			case isNotOffered(cerr):
 				content, err = s.refuseUnoffered(callCtx, by[name], tc, readOnly, policyAllowed, turnID, send)
 			default:
@@ -2525,11 +2583,7 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		if stateful {
 			watermark = len(messages)
 		}
-		if submitDone {
-			// Same as the tool-requested end: roundAsst is already in messages.
-			finalAlreadyInMessages = true
-			break
-		}
+		turn.ObserveEnd(turnCtl)
 		if turnCtl.EndRequested() {
 			for _, r := range turnCtl.Requests() {
 				llmdlog.Stdout("server", llmdlog.LevelInfo,
@@ -2574,6 +2628,7 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			}
 			if workspaceErr == nil {
 				s.persistIncomingAttachments(commitCtx, sc, sid, incoming)
+				markSavedAskCards(commitCtx)
 			}
 		}
 		for _, m := range messages[persistCut:] {
@@ -2894,7 +2949,7 @@ func (s *LlmServer) executeToolForStream(ctx context.Context, aid, sid, turnID s
 			content = res.Content
 			success = !res.IsError
 			if res.EndsTurn && success {
-				toolseam.TurnControlFrom(ctx).RequestEnd(toolseam.EndTurnRequest{ToolCallID: tc.GetId(), ToolName: tc.GetName(), Source: "client"})
+				toolseam.RequestEndFromResult(ctx, def.GetTerminalKind(), toolseam.EndTurnRequest{ToolCallID: tc.GetId(), ToolName: tc.GetName(), Source: "client"})
 			}
 			if res.IsError {
 				errMsg = strings.TrimSpace(content)

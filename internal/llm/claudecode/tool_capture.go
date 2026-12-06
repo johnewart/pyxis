@@ -18,6 +18,37 @@ var ContextWithToolCaptureSink = toolcapture.NewContext
 // ToolCaptureSinkFromContext returns the sink stored in ctx, or nil.
 var ToolCaptureSinkFromContext = toolcapture.FromContext
 
+// assistantToolUseNames returns the tool_use names of an assistant message in
+// order, with the "mcp__<server>__" prefix removed so they match the names the
+// MCP server sees in tools/call.
+func assistantToolUseNames(msg any) []string {
+	m, ok := msg.(map[string]any)
+	if !ok {
+		return nil
+	}
+	content, _ := m["content"].([]any)
+	var names []string
+	for _, part := range content {
+		pm, ok := part.(map[string]any)
+		if !ok {
+			continue
+		}
+		if typ, _ := pm["type"].(string); typ != "tool_use" {
+			continue
+		}
+		name, _ := pm["name"].(string)
+		if strings.HasPrefix(name, "mcp__") {
+			if rest := strings.SplitN(name[len("mcp__"):], "__", 2); len(rest) == 2 {
+				name = rest[1]
+			}
+		}
+		if name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
 // captureAssistantMessage inspects a Claude stream-json "assistant" message object
 // and records any tool_use blocks into sink.
 func captureAssistantMessage(sink *toolcapture.Sink, msg any) {

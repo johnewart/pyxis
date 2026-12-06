@@ -26,13 +26,17 @@ import (
 	"sync"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
-	"github.com/johnewart/pyxis/internal/llm/common"
 	"github.com/johnewart/pyxis/internal/toolsurface/internal/merge"
+	"github.com/johnewart/pyxis/toolseam"
 )
 
 // ErrNotOffered is returned (wrapped) by Surface.Call for a tool that is not
 // in the matching ToolSet.
 var ErrNotOffered = errors.New("tool not offered")
+
+// ErrReadOnlyPolicy is returned (wrapped) by Surface.Call for a registered tool
+// that is not declared read-only while the session's read-only flag is on.
+var ErrReadOnlyPolicy = errors.New("tool not permitted: session is read-only")
 
 // SessionRef identifies the session a tool question is about. TenantID is used
 // for tenant-scoped executor tools when the runtime lookup finds no session.
@@ -47,6 +51,17 @@ type SessionState struct {
 	Registered []*llmv1.ToolDefinition
 	Disabled   map[string]struct{}
 	PolicyName string
+	// ReadOnly offers only tools declared read_only=true.
+	ReadOnly bool
+}
+
+// sessionReadOnly reports the session's read-only policy flag.
+func (s *Surface) sessionReadOnly(ctx context.Context, ref SessionRef) bool {
+	if s.deps.Runtimes == nil {
+		return false
+	}
+	st, ok := s.deps.Runtimes.SessionState(ctx, ref)
+	return ok && st.ReadOnly
 }
 
 // Runtimes looks up a session's runtime state. ok is false for an unknown or
@@ -111,18 +126,34 @@ func New(deps Deps) *Surface {
 // effective is the one assembly: (core ∪ session ∪ server-wide?) − disabled,
 // minus the reserved turn-scoped names. Definitions are full clones.
 func (s *Surface) effective(ctx context.Context, ref SessionRef) []*llmv1.ToolDefinition {
+	return dropReserved(merge.EffectiveDefinitions(s.request(ctx, ref)))
+}
+
+// snapshotDefs reads the registry once and returns the registered set (before
+// the session's disabled-tool subtraction) and the effective set (after it).
+func (s *Surface) snapshotDefs(ctx context.Context, ref SessionRef) (registered, effective []*llmv1.ToolDefinition) {
 	req := s.request(ctx, ref)
-	all := merge.EffectiveDefinitions(req)
+	return dropReserved(merge.EffectiveDefinitions(req.WithoutDisabled())), dropReserved(merge.EffectiveDefinitions(req))
+}
+
+func dropReserved(all []*llmv1.ToolDefinition) []*llmv1.ToolDefinition {
 	out := all[:0]
 	for _, d := range all {
-		// submit_result is turn-scoped: a registered tool of that name never
-		// reaches any surface.
-		if strings.TrimSpace(d.GetName()) == common.SubmitResultToolName {
+		// A protected turn-scoped built-in (submit_result) exists only inside
+		// a Turn and never reaches a session-wide surface.
+		if isTurnScoped(d) {
 			continue
 		}
 		out = append(out, d)
 	}
 	return out
+}
+
+// isTurnScoped reports whether d is a protected built-in with no execution
+// binding: the turn handles its calls in-process, so it is offered only by a
+// Turn that owns the matching handler.
+func isTurnScoped(d *llmv1.ToolDefinition) bool {
+	return d.GetProtected() && d.GetExecution() == nil
 }
 
 // Metadata returns the session's full effective definitions (unredacted,
@@ -149,7 +180,7 @@ func (s *Surface) ClientTools(defs []*llmv1.ToolDefinition) ToolSet {
 	out := make([]*llmv1.ToolDefinition, 0, len(defs))
 	for _, d := range defs {
 		name := strings.TrimSpace(d.GetName())
-		if d == nil || name == "" || name == common.SubmitResultToolName {
+		if d == nil || name == "" || isTurnScoped(d) {
 			continue
 		}
 		if _, dup := seen[name]; dup {
@@ -208,6 +239,9 @@ func (s *Surface) List(ctx context.Context, session SessionRef, opts ...ListOpti
 		return t.render(ctx, false, cfg.readOnly)
 	}
 	defs := s.effective(ctx, session)
+	if s.sessionReadOnly(ctx, session) {
+		defs = merge.FilterDeclaredReadOnly(defs)
+	}
 	if cfg.readOnly {
 		defs = merge.FilterForReadOnly(defs)
 	}
@@ -238,9 +272,6 @@ func (s *Surface) activeTurn(ref SessionRef) *Turn {
 type CallResult struct {
 	// Content is the tool result text for the model.
 	Content string
-	// TurnDone is set when a turn-scoped tool decided the turn must end
-	// (submit_result accepted, or its correction limit exceeded).
-	TurnDone bool
 }
 
 // Call executes one tool call. It checks permission against the same assembly
@@ -267,13 +298,26 @@ func (s *Surface) Call(ctx context.Context, session SessionRef, call ToolCall, o
 		permitted = s.List(ctx, session, opts...)
 	}
 	if !permitted.Has(name) {
+		if s.sessionReadOnly(ctx, session) {
+			for _, d := range s.effective(ctx, session) {
+				if strings.TrimSpace(d.GetName()) == name && !d.GetReadOnly() {
+					return CallResult{}, fmt.Errorf("%w: %q", ErrReadOnlyPolicy, name)
+				}
+			}
+		}
 		return CallResult{}, fmt.Errorf("%w: %q", ErrNotOffered, name)
 	}
-	if t != nil && t.rs != nil && name == common.SubmitResultToolName {
-		return t.submit(call.ArgumentsJSON), nil
+	if t != nil && t.rs != nil && name == strings.TrimSpace(t.rs.def.GetName()) {
+		return t.submit(ctx, call), nil
 	}
 	var def *llmv1.ToolDefinition
-	for _, d := range s.effective(ctx, session) {
+	var defs []*llmv1.ToolDefinition
+	if t != nil {
+		defs = t.snapshotEffective(ctx)
+	} else {
+		defs = s.effective(ctx, session)
+	}
+	for _, d := range defs {
 		if strings.TrimSpace(d.GetName()) == name {
 			def = d
 			break
@@ -285,6 +329,7 @@ func (s *Surface) Call(ctx context.Context, session SessionRef, call ToolCall, o
 	if s.deps.Dispatcher == nil {
 		return CallResult{}, fmt.Errorf("toolsurface: no dispatcher configured for tool %q", name)
 	}
+	ctx = toolseam.WithTerminalKind(ctx, def.GetTerminalKind())
 	content, err := s.deps.Dispatcher.Dispatch(ctx, session, def, call, readOnly)
 	return CallResult{Content: content}, err
 }

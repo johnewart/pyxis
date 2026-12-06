@@ -222,8 +222,8 @@ export type ChatPanelProps = {
   askCardResponses?: Map<string, AskCardResponse>;
   /**
    * Called when the user submits an ask card anywhere in the transcript.
-   * `options.continueWithTools` is true for "Answer & continue", false for
-   * "Answer & stop" (pass both straight to the driver's `submitAskCard`).
+   * `options.mode` is ANSWER, ANSWER_LIMITED (with `maxToolRounds`) or SAVE
+   * (pass both straight to the driver's `submitAskCard`).
    */
   onAskCardSubmit?: (response: AskCardResponse, options: AskCardSubmitOptions) => void;
   /**

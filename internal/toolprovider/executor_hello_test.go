@@ -3,6 +3,7 @@ package toolprovider
 import (
 	"context"
 	"net"
+	"strings"
 	"testing"
 	"time"
 
@@ -94,6 +95,27 @@ func TestExecutorHelloAcceptsNewAndRejectsInline(t *testing.T) {
 	}
 	if ack.GetMaxResultBytes() != MaxResultBytes {
 		t.Fatalf("max_result_bytes=%d", ack.GetMaxResultBytes())
+	}
+}
+
+func TestExecutorHelloRejectsProtectedTool(t *testing.T) {
+	hub, c := startExecServer(t)
+	hub.ProtectedOwner = func(name string) (string, bool) {
+		if name == "submit_result" {
+			return "llmd", true
+		}
+		return "", false
+	}
+	_, ack := mustAck(t, c, "t1", hello("ex", "i1", execDef("submit_result", "ex"), execDef("deploy", "ex")))
+	if accepted(ack, "submit_result") {
+		t.Fatalf("protected tool accepted: %+v", ack)
+	}
+	reason := rejectedReason(ack, "submit_result")
+	if !strings.Contains(reason, "submit_result") || !strings.Contains(reason, "llmd") {
+		t.Fatalf("reason must name tool and owner: %q", reason)
+	}
+	if !accepted(ack, "deploy") {
+		t.Fatalf("deploy not accepted: %+v", ack)
 	}
 }
 

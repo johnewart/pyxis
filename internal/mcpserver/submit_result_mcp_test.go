@@ -66,7 +66,7 @@ func TestMCPOnlyProviderSubmitResult(t *testing.T) {
 	if !strings.Contains(text, "rejected by schema validation") {
 		t.Fatalf("invalid submission reply = %q, want validation errors", text)
 	}
-	if turn.Done() {
+	if turn.Ended() {
 		t.Fatal("turn ended on an invalid submission")
 	}
 
@@ -74,7 +74,7 @@ func TestMCPOnlyProviderSubmitResult(t *testing.T) {
 	if !strings.Contains(text, "accepted") {
 		t.Fatalf("valid submission reply = %q", text)
 	}
-	if !turn.Done() {
+	if !turn.Ended() {
 		t.Fatal("turn not done after a valid submission")
 	}
 	res, outcome := turn.Result(false)

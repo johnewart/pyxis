@@ -41,6 +41,11 @@ var CoreModels = []any{
 	&ToolUsageRow{},
 	&PipelineRunRow{},
 	&PipelineStepAttemptRow{},
+	&WebhookCredentialRow{},
+	&ToolDefinitionRow{},
+	&ToolSetRow{},
+	&ToolCallRecordRow{},
+	&SessionToolSetRow{},
 }
 
 // StepFunc runs fn as one named, timed step (a host's startup tracing) and

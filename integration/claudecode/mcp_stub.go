@@ -31,6 +31,30 @@ type integrationMCPStub struct {
 	lastContent   string
 	server        *httptest.Server
 	configPath    string
+	seq           int
+	calls         []integrationMCPCall
+	// onToolsCall, when set, runs on every tools/call before it is executed.
+	onToolsCall func(seq int, name string)
+}
+
+// integrationMCPCall is one received tools/call with its arrival sequence number.
+type integrationMCPCall struct {
+	Seq  int
+	Name string
+	Path string
+}
+
+// receivedCalls returns the tools/call requests in arrival order.
+func (s *integrationMCPStub) receivedCalls() []integrationMCPCall {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]integrationMCPCall(nil), s.calls...)
+}
+
+func (s *integrationMCPStub) setOnToolsCall(fn func(seq int, name string)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.onToolsCall = fn
 }
 
 func startIntegrationMCPStub(t *testing.T, workDir string) *integrationMCPStub {
@@ -166,6 +190,16 @@ func (s *integrationMCPStub) handleMCPPost(w http.ResponseWriter, r *http.Reques
 		if err := json.Unmarshal(req.Params, &params); err != nil {
 			integrationWriteRPCError(w, req.ID, -32602, "invalid params")
 			return
+		}
+		s.mu.Lock()
+		s.seq++
+		seq := s.seq
+		hook := s.onToolsCall
+		pathArg, _ := params.Arguments["path"].(string)
+		s.calls = append(s.calls, integrationMCPCall{Seq: seq, Name: params.Name, Path: pathArg})
+		s.mu.Unlock()
+		if hook != nil {
+			hook(seq, params.Name)
 		}
 		if params.Name != "write_file" {
 			integrationWriteRPCError(w, req.ID, -32602, "unknown tool: "+params.Name)

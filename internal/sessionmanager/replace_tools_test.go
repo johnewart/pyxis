@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
-	"github.com/johnewart/pyxis/internal/store"
 )
 
 func builtin(name, desc string) *llmv1.ToolDefinition {
@@ -87,11 +86,7 @@ func TestEnsureSession_ReplaceTools(t *testing.T) {
 		t.Fatalf("keep not replaced: %q", k.GetDescription())
 	}
 
-	row, err := repo.GetSession(ctx, sc, sid)
-	if err != nil {
-		t.Fatal(err)
-	}
-	persisted, err := store.UnmarshalToolsJSON(row.ToolsJSON)
+	persisted, err := repo.LoadSessionTools(ctx, sc, sid)
 	if err != nil {
 		t.Fatal(err)
 	}

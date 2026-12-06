@@ -18,6 +18,7 @@ import (
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/internal/tracing"
+	"github.com/johnewart/pyxis/llmdlog"
 	"github.com/johnewart/pyxis/toolseam"
 )
 
@@ -114,9 +115,10 @@ func runWithHandlers(ctx context.Context, def *llmv1.ToolDefinition, inv Invocat
 	if def == nil {
 		return "tool is not registered", false, "tool is not registered"
 	}
+	inv.TerminalKind = def.GetTerminalKind()
 	switch {
 	case def.GetHttpWebhook() != nil:
-		return runHTTPWebhook(ctx, def.GetHttpWebhook(), def.GetName(), inv)
+		return runHTTPWebhook(ctx, def.GetHttpWebhook(), def.GetName(), inv, handlers.CredentialResolver())
 	case def.GetInlineBuiltin() != nil:
 		name := strings.TrimSpace(def.GetName())
 		if name == "" {
@@ -180,7 +182,7 @@ type webhookPayload struct {
 	ToolContext    map[string]string `json:"tool_context,omitempty"`
 }
 
-func runHTTPWebhook(ctx context.Context, wh *llmv1.ToolExecutionHttpWebhook, toolName string, inv Invocation) (content string, success bool, errMsg string) {
+func runHTTPWebhook(ctx context.Context, wh *llmv1.ToolExecutionHttpWebhook, toolName string, inv Invocation, resolver toolseam.CredentialResolver) (content string, success bool, errMsg string) {
 	if wh == nil {
 		return "webhook configuration missing", false, "webhook configuration missing"
 	}
@@ -217,10 +219,46 @@ func runHTTPWebhook(ctx context.Context, wh *llmv1.ToolExecutionHttpWebhook, too
 		return err.Error(), false, err.Error()
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if tok := strings.TrimSpace(wh.GetBearerToken()); tok != "" {
+	tok := strings.TrimSpace(wh.GetBearerToken())
+	sec := strings.TrimSpace(wh.GetHmacSecret())
+	for _, c := range []struct {
+		ref  string
+		kind string
+		dst  *string
+	}{{wh.GetBearerCredentialRef(), "bearer", &tok}, {wh.GetHmacCredentialRef(), "hmac", &sec}} {
+		ref := strings.TrimSpace(c.ref)
+		if ref == "" {
+			continue
+		}
+		var rerr error
+		if resolver == nil {
+			rerr = errors.New("credential resolver is not configured")
+		} else {
+			var s string
+			s, rerr = resolver.Resolve(ctx, inv.Scope.TenantID, ref)
+			if rerr == nil {
+				s = strings.TrimSpace(s)
+				if s == "" {
+					rerr = errors.New("credential secret is empty")
+				}
+				*c.dst = s
+			}
+		}
+		if rerr != nil {
+			name := strings.TrimSpace(toolName)
+			if name == "" {
+				name = inv.Name
+			}
+			llmdlog.Stdout("toolexec", llmdlog.LevelError,
+				"webhook credential resolve failed: tool=%q tenant=%q kind=%s ref=%q err=%v", name, inv.Scope.TenantID, c.kind, ref, rerr)
+			msg := fmt.Sprintf("webhook %s credential could not be resolved: %v", c.kind, rerr)
+			return msg, false, msg
+		}
+	}
+	if tok != "" {
 		req.Header.Set("Authorization", "Bearer "+tok)
 	}
-	if sec := strings.TrimSpace(wh.GetHmacSecret()); sec != "" {
+	if sec != "" {
 		mac := hmac.New(sha256.New, []byte(sec))
 		_, _ = mac.Write(body)
 		req.Header.Set("X-Llmd-Signature", hex.EncodeToString(mac.Sum(nil)))
@@ -259,7 +297,7 @@ func runHTTPWebhook(ctx context.Context, wh *llmv1.ToolExecutionHttpWebhook, too
 			if name == "" {
 				name = inv.Name
 			}
-			toolseam.TurnControlFrom(ctx).RequestEnd(toolseam.EndTurnRequest{ToolCallID: inv.ToolCallID, ToolName: name, Source: "webhook"})
+			toolseam.RequestEndFromResult(ctx, inv.TerminalKind, toolseam.EndTurnRequest{ToolCallID: inv.ToolCallID, ToolName: name, Source: "webhook"})
 		}
 		return *tr.Content, true, ""
 	}

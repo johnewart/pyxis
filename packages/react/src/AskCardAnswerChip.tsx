@@ -25,7 +25,7 @@ export type AskCardAnswerChipProps = {
 
 export function AskCardAnswerChip({ card, response }: AskCardAnswerChipProps) {
   const [open, setOpen] = useState(false);
-  const title = card?.title?.trim() || 'Question';
+  const title = card?.questions[0]?.title?.trim() || 'Question';
   return (
     <Popover opened={open} onChange={setOpen} position="bottom-start" withArrow shadow="md" width={320}>
       <Popover.Target>
@@ -51,19 +51,11 @@ export function AskCardAnswerChip({ card, response }: AskCardAnswerChipProps) {
           <Text fw={600} size="sm">
             {title}
           </Text>
-          {card?.text && (
-            <Text size="sm" c="dimmed">
-              {card.text}
+          {response.answers.map((a) => (
+            <Text key={a.questionId} size="sm" fw={500}>
+              {answerSummary(a)}
             </Text>
-          )}
-          <Text size="sm" fw={500}>
-            {answerSummary(response)}
-          </Text>
-          {response.type !== 'text' && response.additionalText?.trim() && (
-            <Text size="sm" c="dimmed">
-              {response.additionalText}
-            </Text>
-          )}
+          ))}
         </Stack>
       </Popover.Dropdown>
     </Popover>

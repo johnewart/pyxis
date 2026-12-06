@@ -9,6 +9,49 @@ import (
 	"github.com/johnewart/pyxis/internal/serverutil"
 )
 
+// A database from before webhook credentials has no such table. AutoMigrate
+// must add it and keep existing session rows.
+func TestAutoMigrate_AddsWebhookCredentialTable(t *testing.T) {
+	db, err := Open(filepath.Join(t.TempDir(), "llmd.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if sqlDB, err := db.DB(); err == nil {
+			_ = sqlDB.Close()
+		}
+	})
+	if err := db.AutoMigrate(CoreModels...); err != nil {
+		t.Fatalf("schema: %v", err)
+	}
+	if err := db.Exec("DROP TABLE llmd_webhook_credentials").Error; err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	sc := serverutil.Scope{TenantID: "t1", ScopeID: "sub"}
+	if err := NewSessionRepo(db).CreateSessionRowIfMissing(ctx, sc, "s1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := AutoMigrate(db); err != nil {
+		t.Fatalf("AutoMigrate old schema: %v", err)
+	}
+	if !db.Migrator().HasTable("llmd_webhook_credentials") {
+		t.Fatal("webhook credentials table missing after migrate")
+	}
+	var sessions int64
+	if err := db.Model(&SessionRow{}).Where("tenant_id = ? AND session_id = ?", "t1", "s1").Count(&sessions).Error; err != nil || sessions != 1 {
+		t.Fatalf("session row count = %d, %v; want 1", sessions, err)
+	}
+	repo := NewWebhookCredentialRepo(db)
+	ref, err := repo.Create(ctx, "t1", "hook", "s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := repo.Get(ctx, "t1", ref); err != nil || got.Secret != "s" {
+		t.Fatalf("get = %+v, %v", got, err)
+	}
+}
+
 // A database from before pipeline runs has no run tables. AutoMigrate must add
 // them, keep existing rows, and the repo must then work with tenant isolation.
 func TestAutoMigrate_AddsPipelineRunTables(t *testing.T) {
@@ -89,6 +132,84 @@ func TestAutoMigrate_AddsPipelineRunTables(t *testing.T) {
 	atts[0].OutputJSON = `{"x":1}`
 	if err := repo.UpdateAttempt(ctx, sc, &atts[0]); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// A database from before tool records has no such tables. AutoMigrate must add
+// them and keep existing rows.
+func TestAutoMigrate_AddsToolRecordTables(t *testing.T) {
+	db, err := Open(filepath.Join(t.TempDir(), "llmd.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if sqlDB, err := db.DB(); err == nil {
+			_ = sqlDB.Close()
+		}
+	})
+	if err := db.AutoMigrate(CoreModels...); err != nil {
+		t.Fatalf("schema: %v", err)
+	}
+	tbls := []string{"llmd_tool_definitions", "llmd_tool_sets", "llmd_tool_call_records"}
+	for _, tbl := range tbls {
+		if err := db.Exec("DROP TABLE " + tbl).Error; err != nil {
+			t.Fatalf("drop %s: %v", tbl, err)
+		}
+	}
+	ctx := context.Background()
+	sc := serverutil.Scope{TenantID: "t1", ScopeID: "sub"}
+	if err := NewSessionRepo(db).CreateSessionRowIfMissing(ctx, sc, "s1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := AutoMigrate(db); err != nil {
+		t.Fatalf("AutoMigrate old schema: %v", err)
+	}
+	for _, tbl := range tbls {
+		if !db.Migrator().HasTable(tbl) {
+			t.Fatalf("table %s missing after migrate", tbl)
+		}
+	}
+	var sessions int64
+	if err := db.Model(&SessionRow{}).Where("tenant_id = ? AND session_id = ?", "t1", "s1").Count(&sessions).Error; err != nil || sessions != 1 {
+		t.Fatalf("session row count = %d, %v; want 1", sessions, err)
+	}
+}
+
+// A database from before the session-to-tool-set link has no
+// llmd_session_tool_sets table. AutoMigrate must add it and keep existing rows.
+func TestAutoMigrate_AddsSessionToolSetsTable(t *testing.T) {
+	db, err := Open(filepath.Join(t.TempDir(), "llmd.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if sqlDB, err := db.DB(); err == nil {
+			_ = sqlDB.Close()
+		}
+	})
+	if err := db.AutoMigrate(CoreModels...); err != nil {
+		t.Fatalf("schema: %v", err)
+	}
+	if err := db.Exec("DROP TABLE llmd_session_tool_sets").Error; err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	sc := serverutil.Scope{TenantID: "t1", ScopeID: "sub"}
+	if err := NewSessionRepo(db).CreateSessionRowIfMissing(ctx, sc, "s1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := AutoMigrate(db); err != nil {
+		t.Fatalf("AutoMigrate old schema: %v", err)
+	}
+	if !db.Migrator().HasTable("llmd_session_tool_sets") {
+		t.Fatal("llmd_session_tool_sets missing after migrate")
+	}
+	var sessions int64
+	if err := db.Model(&SessionRow{}).Where("tenant_id = ? AND session_id = ?", "t1", "s1").Count(&sessions).Error; err != nil || sessions != 1 {
+		t.Fatalf("session row count = %d, %v; want 1", sessions, err)
+	}
+	if got, err := NewSessionRepo(db).LoadSessionTools(ctx, sc, "s1"); err != nil || len(got) != 0 {
+		t.Fatalf("load on migrated db = %d, %v; want 0", len(got), err)
 	}
 }
 

@@ -1,7 +1,7 @@
 package toolsurface
 
 import (
-	"log/slog"
+	"fmt"
 	"sort"
 	"strings"
 
@@ -21,7 +21,9 @@ type ToolSet struct {
 // where names are guaranteed unique: provider APIs reject two tools with one
 // name. Precedence between sources is decided upstream (merge.MergeDefinitions,
 // Surface.effective); a duplicate reaching this point means some path skipped
-// that, so it is logged and the first entry is kept.
+// that, which is a bug: newToolSet panics.
+// Registration rejects takeovers of protected tools, so a duplicate cannot
+// arise from valid input.
 func newToolSet(defs []*llmv1.ToolDefinition) ToolSet {
 	seen := make(map[string]struct{}, len(defs))
 	out := make([]*llmv1.ToolDefinition, 0, len(defs))
@@ -31,8 +33,7 @@ func newToolSet(defs []*llmv1.ToolDefinition) ToolSet {
 			continue
 		}
 		if _, dup := seen[name]; dup {
-			slog.Warn("toolsurface: duplicate tool name in assembled set; keeping the first", "tool", name)
-			continue
+			panic(fmt.Sprintf("toolsurface: duplicate tool name %q in assembled set", name))
 		}
 		seen[name] = struct{}{}
 		out = append(out, proto.Clone(d).(*llmv1.ToolDefinition))

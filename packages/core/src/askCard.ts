@@ -54,6 +54,12 @@ export interface AskFileCard {
 
 export interface AskCard {
   id: string;
+  questions: AskQuestion[];
+  status?: string;
+}
+
+export interface AskQuestion {
+  id: string;
   title: string;
   text: string;
   type: AskCardType;
@@ -78,6 +84,12 @@ export interface AskFileResponse {
 export interface AskCardResponse {
   /** Correlator: the AskCard.id being answered. */
   cardId: string;
+  answers: AskQuestionResponse[];
+}
+
+export interface AskQuestionResponse {
+  /** The AskQuestion.id being answered. */
+  questionId: string;
   type: AskCardType;
   additionalText?: string;
   choice?: AskChoiceResponse;
@@ -90,18 +102,40 @@ export function encodeAskCard(card: AskCard): string {
 
 export function decodeAskCard(payloadJson: string): AskCard | undefined {
   try {
-    const parsed = JSON.parse(payloadJson) as Partial<AskCard> | null;
-    if (!parsed || typeof parsed.id !== 'string' || typeof parsed.type !== 'string') {
+    let parsed = JSON.parse(payloadJson) as Partial<AskCard> | null;
+    // Upgrade a card stored before multi-question cards: top-level
+    // title/text/type/choice/file become one question whose id is the card id
+    // (same rule as Go toolexec.UpgradeAskCardPayload).
+    if (parsed && typeof parsed.id === 'string' && !Array.isArray(parsed.questions)) {
+      const old = parsed as Record<string, unknown>;
+      if (typeof old.type === 'string') {
+        const { title, text, type, allowAdditionalText, choice, file, ...rest } = old;
+        parsed = {
+          ...rest,
+          questions: [{ id: parsed.id, title, text, type, allowAdditionalText, choice, file }],
+        } as Partial<AskCard>;
+      }
+    }
+    if (!parsed || typeof parsed.id !== 'string' || !Array.isArray(parsed.questions)) {
       return undefined;
+    }
+    const questions: AskQuestion[] = [];
+    for (const raw of parsed.questions as Partial<AskQuestion>[]) {
+      if (!raw || typeof raw.id !== 'string' || typeof raw.type !== 'string') continue;
+      questions.push({
+        id: raw.id,
+        title: typeof raw.title === 'string' ? raw.title : '',
+        text: typeof raw.text === 'string' ? raw.text : '',
+        type: raw.type as AskCardType,
+        allowAdditionalText: raw.allowAdditionalText === true,
+        ...(raw.choice ? { choice: decodeAskChoiceCard(raw.choice) } : {}),
+        ...(raw.file ? { file: raw.file as AskFileCard } : {}),
+      });
     }
     return {
       id: parsed.id,
-      title: typeof parsed.title === 'string' ? parsed.title : '',
-      text: typeof parsed.text === 'string' ? parsed.text : '',
-      type: parsed.type as AskCardType,
-      allowAdditionalText: parsed.allowAdditionalText === true,
-      ...(parsed.choice ? { choice: decodeAskChoiceCard(parsed.choice) } : {}),
-      ...(parsed.file ? { file: parsed.file as AskFileCard } : {}),
+      questions,
+      ...(typeof parsed.status === 'string' ? { status: parsed.status } : {}),
     };
   } catch {
     return undefined;
@@ -146,19 +180,34 @@ export function encodeAskCardResponse(response: AskCardResponse): string {
 
 export function decodeAskCardResponse(payloadJson: string): AskCardResponse | undefined {
   try {
-    const parsed = JSON.parse(payloadJson) as Partial<AskCardResponse> | null;
-    if (!parsed || typeof parsed.cardId !== 'string' || typeof parsed.type !== 'string') {
+    let parsed = JSON.parse(payloadJson) as Partial<AskCardResponse> | null;
+    // Upgrade a response stored before multi-question cards (top-level type);
+    // questionId = card id, matching decodeAskCard's upgrade.
+    if (parsed && typeof parsed.cardId === 'string' && !Array.isArray(parsed.answers)) {
+      const old = parsed as Record<string, unknown>;
+      if (typeof old.type === 'string') {
+        const { type, additionalText, choice, file } = old;
+        parsed = {
+          cardId: parsed.cardId,
+          answers: [{ questionId: parsed.cardId, type, additionalText, choice, file }],
+        } as Partial<AskCardResponse>;
+      }
+    }
+    if (!parsed || typeof parsed.cardId !== 'string' || !Array.isArray(parsed.answers)) {
       return undefined;
     }
-    return {
-      cardId: parsed.cardId,
-      type: parsed.type as AskCardType,
-      ...(typeof parsed.additionalText === 'string'
-        ? { additionalText: parsed.additionalText }
-        : {}),
-      ...(parsed.choice ? { choice: parsed.choice as AskChoiceResponse } : {}),
-      ...(parsed.file ? { file: parsed.file as AskFileResponse } : {}),
-    };
+    const answers: AskQuestionResponse[] = [];
+    for (const a of parsed.answers as Partial<AskQuestionResponse>[]) {
+      if (!a || typeof a.questionId !== 'string' || typeof a.type !== 'string') continue;
+      answers.push({
+        questionId: a.questionId,
+        type: a.type as AskCardType,
+        ...(typeof a.additionalText === 'string' ? { additionalText: a.additionalText } : {}),
+        ...(a.choice ? { choice: a.choice as AskChoiceResponse } : {}),
+        ...(a.file ? { file: a.file as AskFileResponse } : {}),
+      });
+    }
+    return { cardId: parsed.cardId, answers };
   } catch {
     return undefined;
   }
@@ -176,6 +225,15 @@ export function synthesizeAskCardResponseContent(
   card: AskCard,
   response: AskCardResponse
 ): string {
+  const lines: string[] = [];
+  for (const answer of response.answers) {
+    const question = card.questions.find((q) => q.id === answer.questionId);
+    lines.push(synthesizeQuestionAnswer(question?.title ?? '', answer));
+  }
+  return lines.join('\n');
+}
+
+function synthesizeQuestionAnswer(questionTitle: string, response: AskQuestionResponse): string {
   const parts: string[] = [];
   if (response.type === 'choice' && response.choice) {
     parts.push(
@@ -192,7 +250,7 @@ export function synthesizeAskCardResponseContent(
   if (response.type !== 'text' && response.additionalText?.trim()) {
     parts.push(`Additional note: ${response.additionalText.trim()}`);
   }
-  const title = card.title.trim() || 'a question';
+  const title = questionTitle.trim() || 'a question';
   return `In response to "${title}": ${parts.join(' ')}`;
 }
 

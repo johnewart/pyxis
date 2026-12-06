@@ -181,21 +181,80 @@ func TestAskUser_PersistsPendingCardAndReturnsImmediately(t *testing.T) {
 		t.Fatalf("attachment kind = %q, want ask_card", payload.Kind)
 	}
 	var card struct {
-		Title  string `json:"title"`
-		Type   string `json:"type"`
-		Status string `json:"status"`
-		Choice struct {
-			Choices []string `json:"choices"`
-		} `json:"choice"`
+		Status    string `json:"status"`
+		Questions []struct {
+			Title  string `json:"title"`
+			Type   string `json:"type"`
+			Choice struct {
+				Choices []string `json:"choices"`
+			} `json:"choice"`
+		} `json:"questions"`
 	}
 	if err := json.Unmarshal([]byte(payload.PayloadJSON), &card); err != nil {
 		t.Fatalf("decode ask card payload: %v", err)
 	}
-	if card.Title != "Should I proceed?" || card.Type != "choice" || card.Status != "pending" {
+	if len(card.Questions) != 1 || card.Status != "pending" {
 		t.Fatalf("unexpected ask card: %+v", card)
 	}
-	if len(card.Choice.Choices) != 2 {
-		t.Fatalf("expected 2 choices, got %+v", card.Choice.Choices)
+	q := card.Questions[0]
+	if q.Title != "Should I proceed?" || q.Type != "choice" {
+		t.Fatalf("unexpected question: %+v", q)
+	}
+	if len(q.Choice.Choices) != 2 {
+		t.Fatalf("expected 2 choices, got %+v", q.Choice.Choices)
+	}
+}
+
+// TestAskUser_TwoCallsSameRoundMakeOneCard: ask_user calls sharing a TurnID
+// append to one card and each result names that card.
+func TestAskUser_TwoCallsSameRoundMakeOneCard(t *testing.T) {
+	_, handlers, deps, _ := newSessionToolsHarnessWithDB(t)
+	const ws, sid = "ws-two", "sess-two"
+	fn, ok := handlers.Lookup(ToolAskUser)
+	if !ok {
+		t.Fatal("ask_user handler missing")
+	}
+	var contents []string
+	for i, args := range []string{
+		`{"title":"First?","type":"text"}`,
+		`{"title":"Second?","type":"choice","choices":["A","B"]}`,
+	} {
+		inv := Invocation{Scope: tenantscope.Scope{TenantID: ws}, SessionID: sid, TurnID: "turn-1", ToolCallID: "tc-" + string(rune('a'+i))}
+		res, err := fn(context.Background(), json.RawMessage(args), inv)
+		if err != nil {
+			t.Fatalf("ask_user %d: %v", i, err)
+		}
+		contents = append(contents, res.Content)
+	}
+	if contents[0] == contents[1] {
+		t.Fatalf("tool results should be distinct, both %q", contents[0])
+	}
+	rows, err := deps.Attachments.LoadRows(context.Background(), serverutil.Scope{TenantID: ws}, sid)
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("want 1 attachment row, got %d (%v)", len(rows), err)
+	}
+	var row struct {
+		ID          string `json:"id"`
+		Kind        string `json:"kind"`
+		PayloadJSON string `json:"payload_json"`
+	}
+	if err := json.Unmarshal([]byte(rows[0].Content), &row); err != nil {
+		t.Fatal(err)
+	}
+	if row.Kind != "ask_card" {
+		t.Fatalf("kind = %q", row.Kind)
+	}
+	var card askCardPayload
+	if err := json.Unmarshal([]byte(row.PayloadJSON), &card); err != nil {
+		t.Fatal(err)
+	}
+	if len(card.Questions) != 2 || card.Questions[0].Title != "First?" || card.Questions[1].Title != "Second?" {
+		t.Fatalf("questions = %+v", card.Questions)
+	}
+	for i, c := range contents {
+		if !strings.Contains(c, card.ID) {
+			t.Fatalf("result %d %q does not name card %s", i, c, card.ID)
+		}
 	}
 }
 
@@ -249,11 +308,13 @@ func askUserCardPayload(t *testing.T, args string) map[string]any {
 	if err := json.Unmarshal([]byte(rows[0].Content), &row); err != nil {
 		t.Fatal(err)
 	}
-	var card map[string]any
-	if err := json.Unmarshal([]byte(row.PayloadJSON), &card); err != nil {
-		t.Fatal(err)
+	var payload struct {
+		Questions []map[string]any `json:"questions"`
 	}
-	return card
+	if err := json.Unmarshal([]byte(row.PayloadJSON), &payload); err != nil || len(payload.Questions) != 1 {
+		t.Fatalf("want 1 question, got %d (%v)", len(payload.Questions), err)
+	}
+	return payload.Questions[0]
 }
 
 func TestAskUser_OptionsCarryDescriptionsAndRecommendation(t *testing.T) {
@@ -471,14 +532,16 @@ func TestAskUser_EmitsAttachmentUpsertedFrame(t *testing.T) {
 		t.Fatalf("unexpected attachment_upserted: %+v", up)
 	}
 	var card struct {
-		ID     string `json:"id"`
-		Title  string `json:"title"`
-		Status string `json:"status"`
+		ID        string `json:"id"`
+		Status    string `json:"status"`
+		Questions []struct {
+			Title string `json:"title"`
+		} `json:"questions"`
 	}
 	if err := json.Unmarshal([]byte(up.GetPayloadJson()), &card); err != nil {
 		t.Fatalf("decode payload: %v", err)
 	}
-	if card.ID != up.GetAttachmentId() || card.Title != "Proceed?" || card.Status != "pending" {
+	if card.ID != up.GetAttachmentId() || len(card.Questions) != 1 || card.Questions[0].Title != "Proceed?" || card.Status != "pending" {
 		t.Fatalf("unexpected card payload: %+v", card)
 	}
 

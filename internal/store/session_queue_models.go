@@ -95,6 +95,10 @@ type SessionQueuedMessageRow struct {
 	// Defaulted false, so additive for existing databases.
 	DisableTools bool `gorm:"column:disable_tools;not null;default:false"`
 
+	// MaxToolRounds limits the entry's turn to N tool rounds then a text-only
+	// round; 0 means no limit. Additive column.
+	MaxToolRounds int `gorm:"column:max_tool_rounds;not null;default:0"`
+
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
@@ -104,12 +108,13 @@ func (SessionQueuedMessageRow) TableName() string { return "llmd_session_queue" 
 // QueuedTurnOptions are per-turn switches stored with a queued entry and
 // applied to the turn it starts (mirrors llmv1.TurnOptions).
 type QueuedTurnOptions struct {
-	DisableTools bool
+	DisableTools  bool
+	MaxToolRounds int
 }
 
 // TurnOptions returns the entry's per-turn switches.
 func (r SessionQueuedMessageRow) TurnOptions() QueuedTurnOptions {
-	return QueuedTurnOptions{DisableTools: r.DisableTools}
+	return QueuedTurnOptions{DisableTools: r.DisableTools, MaxToolRounds: r.MaxToolRounds}
 }
 
 // QueuedAttachment is one attachment carried by a queued message (mirrors

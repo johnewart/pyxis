@@ -7,9 +7,36 @@ import (
 	"reflect"
 	"testing"
 
+	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"google.golang.org/protobuf/proto"
 	"gorm.io/gorm"
 )
+
+func TestSessionRepo_UpdateSessionReadOnly_RoundTrip(t *testing.T) {
+	t.Parallel()
+	db := NewTestSQLite(t)
+	repo := NewSessionRepo(db)
+	ctx := context.Background()
+	sc := serverutil.Scope{TenantID: "ws-ro"}
+	if err := repo.CreateSessionRowIfMissing(ctx, sc, "s"); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []bool{true, false} {
+		if err := repo.UpdateSessionReadOnly(ctx, sc, "s", want); err != nil {
+			t.Fatal(err)
+		}
+		row, err := repo.GetSession(ctx, sc, "s")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if row.ReadOnly != want {
+			t.Fatalf("ReadOnly = %v, want %v", row.ReadOnly, want)
+		}
+	}
+	if err := repo.UpdateSessionReadOnly(ctx, sc, "missing", true); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("missing row err = %v, want ErrRecordNotFound", err)
+	}
+}
 
 // TestEnsureSessionRow_preservesDisabledToolsOnConflict mirrors the chat_surface
 // regression test: disabled_tools_json must land through the ON CONFLICT path,
@@ -154,7 +181,6 @@ func TestEnsureSessionRow_PreservesCompressionSettings(t *testing.T) {
 		SessionID:    sid,
 		ProviderID:   "anthropic",
 		DefaultModel: "claude-sonnet-4",
-		ToolsJSON:    "[]",
 	}); err != nil {
 		t.Fatalf("EnsureSessionRow: %v", err)
 	}
@@ -185,7 +211,7 @@ func TestEnsureSessionRow_PreservesCompressionSettings(t *testing.T) {
 }
 
 // TestEnsureSessionRow_UpdatesRuntimeFieldsOnConflict proves EnsureSessionRow
-// refreshes provider/model/tools when called repeatedly for the same session.
+// refreshes provider/model when called repeatedly for the same session.
 func TestEnsureSessionRow_UpdatesRuntimeFieldsOnConflict(t *testing.T) {
 	t.Parallel()
 	db := NewTestSQLite(t)
@@ -196,12 +222,12 @@ func TestEnsureSessionRow_UpdatesRuntimeFieldsOnConflict(t *testing.T) {
 	sid := "sess-2"
 
 	if err := repo.EnsureSessionRow(ctx, SessionRow{
-		TenantID: uid, SessionID: sid, ProviderID: "p1", DefaultModel: "m1", ToolsJSON: "[]",
+		TenantID: uid, SessionID: sid, ProviderID: "p1", DefaultModel: "m1",
 	}); err != nil {
 		t.Fatalf("first EnsureSessionRow: %v", err)
 	}
 	if err := repo.EnsureSessionRow(ctx, SessionRow{
-		TenantID: uid, SessionID: sid, ProviderID: "p2", DefaultModel: "m2", ToolsJSON: "[1]",
+		TenantID: uid, SessionID: sid, ProviderID: "p2", DefaultModel: "m2",
 	}); err != nil {
 		t.Fatalf("second EnsureSessionRow: %v", err)
 	}
@@ -210,7 +236,42 @@ func TestEnsureSessionRow_UpdatesRuntimeFieldsOnConflict(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetSession: %v", err)
 	}
-	if got.ProviderID != "p2" || got.DefaultModel != "m2" || got.ToolsJSON != "[1]" {
+	if got.ProviderID != "p2" || got.DefaultModel != "m2" {
 		t.Errorf("runtime fields not updated on conflict: %+v", got)
+	}
+}
+
+// TestSessionToolsRegisterWritesRecordsOnly proves a migrated schema has no
+// tools_json column and that saving a session's tools writes tool records that
+// load back.
+func TestSessionToolsRegisterWritesRecordsOnly(t *testing.T) {
+	t.Parallel()
+	db := NewTestSQLite(t)
+	if err := AutoMigrate(db); err != nil {
+		t.Fatal(err)
+	}
+	if db.Migrator().HasColumn(&SessionRow{}, "tools_json") {
+		t.Fatal("llmd_sessions still has tools_json")
+	}
+	repo := NewSessionRepo(db)
+	ctx := context.Background()
+	sc := serverutil.Scope{TenantID: "t1", ScopeID: "s1"}
+	if err := repo.EnsureSessionRow(ctx, SessionRow{TenantID: sc.TenantID, ScopeID: sc.ScopeID, SessionID: "sess"}); err != nil {
+		t.Fatal(err)
+	}
+	defs := []*llmv1.ToolDefinition{{Name: "a", Description: "one"}}
+	if err := repo.SaveSessionTools(ctx, sc, "sess", defs); err != nil {
+		t.Fatal(err)
+	}
+	got, err := repo.LoadSessionTools(ctx, sc, "sess")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sameToolSet(got, defs) {
+		t.Fatalf("loaded %v, want %v", got, defs)
+	}
+	var n int64
+	if err := db.Model(&SessionToolSetRow{}).Where("tenant_id = ? AND session_id = ?", sc.TenantID, "sess").Count(&n).Error; err != nil || n != 1 {
+		t.Fatalf("session tool set rows = %d, err %v", n, err)
 	}
 }

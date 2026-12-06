@@ -10,10 +10,12 @@
  * @pyxis-llm/react automatically — the whole point of making them first-class
  * llmd vocabulary is that a host never has to re-implement this UI.
  *
+ * A card holds one or more questions (one per ask_user call of a round).
+ *
  * Two render modes, chosen purely by whether a response is present:
- *   - Unanswered: an interactive form (choice/text/file) with two submit
- *     buttons: "Answer & continue" (primary; the agent's next turn may run
- *     tools) and "Answer & stop" (the agent replies without running tools).
+ *   - Unanswered: an interactive form per question (choice/text/file) with two
+ *     submit buttons: "Answer & continue" (primary; the agent's next turn may
+ *     run tools) and "Answer & stop" (the agent replies without running tools).
  *   - Answered: a read-only summary of what was submitted.
  *
  * `onSubmit` is host-supplied because ANSWERING requires persisting the
@@ -28,12 +30,19 @@ import {
   CloseButton,
   FileInput,
   Group,
+  NativeSelect,
   Radio,
   Stack,
   Text,
   Textarea,
 } from '@mantine/core';
-import type { AskCard, AskCardResponse, AskChoiceOption } from '@pyxis-llm/core';
+import type {
+  AskCard,
+  AskCardResponse,
+  AskChoiceOption,
+  AskQuestion,
+  AskQuestionResponse,
+} from '@pyxis-llm/core';
 
 /**
  * The explanation under one choice: its one-line description, then (for the
@@ -72,10 +81,13 @@ function optionExplanation(cardId: string, option: AskChoiceOption | undefined):
  */
 export type AskCardSubmitOptions = {
   /**
-   * true ("Answer & continue"): the answer's turn may run tools, so the agent
-   * carries on working. false ("Answer & stop"): it replies without tools.
+   * ANSWER: normal turn. ANSWER_LIMITED ("Answer and do just this"): at most
+   * `maxToolRounds` rounds of tool calls, then a text-only reply. SAVE: no
+   * turn; the answer is attached to the user's next message.
    */
-  continueWithTools: boolean;
+  mode: 'ANSWER' | 'ANSWER_LIMITED' | 'SAVE';
+  /** Only set with ANSWER_LIMITED (selector value, default 1). */
+  maxToolRounds?: number;
 };
 
 export type AskCardViewProps = {
@@ -170,19 +182,19 @@ async function fileToBase64(file: File): Promise<string> {
   return btoa(binary);
 }
 
-function isAnswerable(
-  card: AskCard,
-  selected: string[],
-  text: string,
-  file: File | null
-): boolean {
-  if (card.type === 'choice') return selected.length > 0;
-  if (card.type === 'file') return file != null;
-  return text.trim().length > 0;
+/** The user's in-progress input for one question. */
+type Draft = { selected: string[]; text: string; additional: string; file: File | null };
+
+const EMPTY_DRAFT: Draft = { selected: [], text: '', additional: '', file: null };
+
+function isAnswerable(question: AskQuestion, d: Draft): boolean {
+  if (question.type === 'choice') return d.selected.length > 0;
+  if (question.type === 'file') return d.file != null;
+  return d.text.trim().length > 0;
 }
 
 /** One-line, human-readable summary of an answer ("Selected: A", "Uploaded: f.pdf", or the text). */
-export function answerSummary(response: AskCardResponse): string {
+export function answerSummary(response: AskQuestionResponse): string {
   if (response.type === 'choice' && response.choice) {
     return response.choice.selected.length > 0
       ? `Selected: ${response.choice.selected.join(', ')}`
@@ -194,52 +206,155 @@ export function answerSummary(response: AskCardResponse): string {
   return response.additionalText?.trim() || '(no answer)';
 }
 
+async function buildAnswer(question: AskQuestion, d: Draft): Promise<AskQuestionResponse | null> {
+  const note =
+    question.allowAdditionalText && d.additional.trim() ? { additionalText: d.additional.trim() } : {};
+  if (question.type === 'choice') {
+    return { questionId: question.id, type: 'choice', choice: { selected: d.selected }, ...note };
+  }
+  if (question.type === 'file') {
+    if (!d.file) return null;
+    return {
+      questionId: question.id,
+      type: 'file',
+      file: {
+        fileName: d.file.name,
+        mimeType: d.file.type,
+        sizeBytes: d.file.size,
+        contentBase64: await fileToBase64(d.file),
+      },
+      ...note,
+    };
+  }
+  return { questionId: question.id, type: 'text', additionalText: d.text.trim() };
+}
+
+function AskQuestionFields({
+  cardId,
+  question,
+  draft,
+  onChange,
+  disabled,
+}: {
+  cardId: string;
+  question: AskQuestion;
+  draft: Draft;
+  onChange: (d: Draft) => void;
+  disabled: boolean;
+}) {
+  // Test ids keep the single-question form (`ask-card-<id>-…`) for the first
+  // and only question; later questions are suffixed with their question id.
+  const tid = cardId;
+  const optionByLabel = new Map<string, AskChoiceOption>(
+    (question.choice?.options ?? []).map((o) => [o.label, o])
+  );
+  return (
+    <Stack gap={6}>
+      <Text fw={600} size="sm">
+        {question.title}
+      </Text>
+      {question.text && (
+        <Text size="sm" c="dimmed">
+          {question.text}
+        </Text>
+      )}
+
+      {question.type === 'choice' &&
+        question.choice &&
+        (question.choice.allowMultiple ? (
+          <Stack gap={6}>
+            {question.choice.choices.map((choice) => (
+              <Checkbox
+                key={choice}
+                label={choice}
+                description={optionExplanation(tid, optionByLabel.get(choice))}
+                checked={draft.selected.includes(choice)}
+                disabled={disabled}
+                onChange={(e) => {
+                  const checked = e.currentTarget.checked;
+                  onChange({
+                    ...draft,
+                    selected: checked
+                      ? [...draft.selected, choice]
+                      : draft.selected.filter((c) => c !== choice),
+                  });
+                }}
+                data-testid={`ask-card-${tid}-choice-${choice}`}
+              />
+            ))}
+          </Stack>
+        ) : (
+          <Radio.Group
+            value={draft.selected[0] ?? ''}
+            onChange={(v) => onChange({ ...draft, selected: [v] })}
+          >
+            <Stack gap={6}>
+              {question.choice.choices.map((choice) => (
+                <Radio
+                  key={choice}
+                  value={choice}
+                  label={choice}
+                  description={optionExplanation(tid, optionByLabel.get(choice))}
+                  disabled={disabled}
+                  data-testid={`ask-card-${tid}-choice-${choice}`}
+                />
+              ))}
+            </Stack>
+          </Radio.Group>
+        ))}
+
+      {question.type === 'text' && (
+        <Textarea
+          value={draft.text}
+          onChange={(e) => onChange({ ...draft, text: e.currentTarget.value })}
+          disabled={disabled}
+          data-testid={`ask-card-${tid}-text`}
+        />
+      )}
+
+      {question.type === 'file' && (
+        <FileInput
+          value={draft.file}
+          onChange={(f) => onChange({ ...draft, file: f })}
+          disabled={disabled}
+          accept={question.file?.acceptedMimeTypes?.join(',') || undefined}
+          data-testid={`ask-card-${tid}-file`}
+        />
+      )}
+
+      {question.allowAdditionalText && question.type !== 'text' && (
+        <Textarea
+          placeholder="Additional notes (optional)"
+          value={draft.additional}
+          onChange={(e) => onChange({ ...draft, additional: e.currentTarget.value })}
+          disabled={disabled}
+          data-testid={`ask-card-${tid}-additional`}
+        />
+      )}
+    </Stack>
+  );
+}
+
 export function AskCardView({ card, response, onSubmit, onDismiss, disabled }: AskCardViewProps) {
-  const [selected, setSelected] = useState<string[]>([]);
-  const [text, setText] = useState('');
-  const [additional, setAdditional] = useState('');
-  const [file, setFile] = useState<File | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [rounds, setRounds] = useState('1');
 
   const answered = response != null;
-  // Explanations by label (choices and options share labels, same order).
-  const optionByLabel = new Map<string, AskChoiceOption>(
-    (card.choice?.options ?? []).map((o) => [o.label, o])
-  );
+  const draftOf = (q: AskQuestion): Draft => drafts[q.id] ?? EMPTY_DRAFT;
+  const allAnswerable = card.questions.every((q) => isAnswerable(q, draftOf(q)));
 
-  async function handleSubmit(continueWithTools: boolean) {
+  async function handleSubmit(mode: AskCardSubmitOptions['mode']) {
     if (!onSubmit || submitting) return;
     setSubmitting(true);
     try {
-      let built: AskCardResponse;
-      if (card.type === 'choice') {
-        built = {
-          cardId: card.id,
-          type: 'choice',
-          choice: { selected },
-          ...(card.allowAdditionalText && additional.trim()
-            ? { additionalText: additional.trim() }
-            : {}),
-        };
-      } else if (card.type === 'file') {
-        if (!file) return;
-        built = {
-          cardId: card.id,
-          type: 'file',
-          file: {
-            fileName: file.name,
-            mimeType: file.type,
-            sizeBytes: file.size,
-            contentBase64: await fileToBase64(file),
-          },
-          ...(card.allowAdditionalText && additional.trim()
-            ? { additionalText: additional.trim() }
-            : {}),
-        };
-      } else {
-        built = { cardId: card.id, type: 'text', additionalText: text.trim() };
+      const answers: AskQuestionResponse[] = [];
+      for (const q of card.questions) {
+        const a = await buildAnswer(q, draftOf(q));
+        if (!a) return;
+        answers.push(a);
       }
-      onSubmit(built, { continueWithTools });
+      onSubmit({ cardId: card.id, answers }, mode === 'ANSWER_LIMITED' ? { mode, maxToolRounds: Number(rounds) || 1 } : { mode });
     } finally {
       setSubmitting(false);
     }
@@ -248,129 +363,93 @@ export function AskCardView({ card, response, onSubmit, onDismiss, disabled }: A
   if (answered) {
     return (
       <Stack gap={4} className="ask-card ask-card--answered" data-testid={`ask-card-${card.id}`}>
-        <Text fw={600} size="sm">
-          {card.title}
-        </Text>
-        {card.text && (
-          <Text size="sm" c="dimmed">
-            {card.text}
-          </Text>
-        )}
-        <Text size="sm" fw={500} data-testid={`ask-card-answer-${card.id}`}>
-          {answerSummary(response!)}
-        </Text>
-        {response!.type !== 'text' && response!.additionalText?.trim() && (
-          <Text size="sm" c="dimmed">
-            {response!.additionalText}
-          </Text>
-        )}
+        {card.questions.map((q) => {
+          const a = response!.answers.find((x) => x.questionId === q.id);
+          return (
+            <Stack key={q.id} gap={2}>
+              <Text fw={600} size="sm">
+                {q.title}
+              </Text>
+              {q.text && (
+                <Text size="sm" c="dimmed">
+                  {q.text}
+                </Text>
+              )}
+              {a && (
+                <Text size="sm" fw={500} data-testid={`ask-card-answer-${card.id}`}>
+                  {answerSummary(a)}
+                </Text>
+              )}
+              {a && a.type !== 'text' && a.additionalText?.trim() && (
+                <Text size="sm" c="dimmed">
+                  {a.additionalText}
+                </Text>
+              )}
+            </Stack>
+          );
+        })}
       </Stack>
     );
   }
 
   return (
     <Stack gap={6} className="ask-card" data-testid={`ask-card-${card.id}`}>
-      <Group justify="space-between" wrap="nowrap" align="flex-start" gap="xs">
-        <Text fw={600} size="sm">
-          {card.title}
-        </Text>
-        {onDismiss && <AskCardDismissButton cardId={card.id} onDismiss={onDismiss} />}
-      </Group>
-      {card.text && (
-        <Text size="sm" c="dimmed">
-          {card.text}
-        </Text>
+      {onDismiss && (
+        <Group justify="flex-end">
+          <AskCardDismissButton cardId={card.id} onDismiss={onDismiss} />
+        </Group>
       )}
-
-      {card.type === 'choice' &&
-        card.choice &&
-        (card.choice.allowMultiple ? (
-          <Stack gap={6}>
-            {card.choice.choices.map((choice) => (
-              <Checkbox
-                key={choice}
-                label={choice}
-                description={optionExplanation(card.id, optionByLabel.get(choice))}
-                checked={selected.includes(choice)}
-                disabled={disabled || submitting}
-                onChange={(e) => {
-                  // Read now: the updater runs later, after React has nulled
-                  // the event's currentTarget.
-                  const checked = e.currentTarget.checked;
-                  setSelected((prev) =>
-                    checked ? [...prev, choice] : prev.filter((c) => c !== choice)
-                  );
-                }}
-                data-testid={`ask-card-${card.id}-choice-${choice}`}
-              />
-            ))}
-          </Stack>
-        ) : (
-          <Radio.Group value={selected[0] ?? ''} onChange={(v) => setSelected([v])}>
-            <Stack gap={6}>
-              {card.choice.choices.map((choice) => (
-                <Radio
-                  key={choice}
-                  value={choice}
-                  label={choice}
-                  description={optionExplanation(card.id, optionByLabel.get(choice))}
-                  disabled={disabled || submitting}
-                  data-testid={`ask-card-${card.id}-choice-${choice}`}
-                />
-              ))}
-            </Stack>
-          </Radio.Group>
-        ))}
-
-      {card.type === 'text' && (
-        <Textarea
-          value={text}
-          onChange={(e) => setText(e.currentTarget.value)}
-          disabled={disabled || submitting}
-          data-testid={`ask-card-${card.id}-text`}
+      {card.questions.map((q) => (
+        <AskQuestionFields
+          key={q.id}
+          cardId={card.id}
+          question={q}
+          draft={draftOf(q)}
+          onChange={(d) => setDrafts((prev) => ({ ...prev, [q.id]: d }))}
+          disabled={!!disabled || submitting}
         />
-      )}
-
-      {card.type === 'file' && (
-        <FileInput
-          value={file}
-          onChange={setFile}
-          disabled={disabled || submitting}
-          accept={card.file?.acceptedMimeTypes?.join(',') || undefined}
-          data-testid={`ask-card-${card.id}-file`}
-        />
-      )}
-
-      {card.allowAdditionalText && card.type !== 'text' && (
-        <Textarea
-          placeholder="Additional notes (optional)"
-          value={additional}
-          onChange={(e) => setAdditional(e.currentTarget.value)}
-          disabled={disabled || submitting}
-          data-testid={`ask-card-${card.id}-additional`}
-        />
-      )}
+      ))}
 
       <Group justify="flex-end" gap="xs">
         <Button
           size="xs"
-          variant="light"
-          color="orange"
-          onClick={() => void handleSubmit(false)}
-          disabled={disabled || submitting || !isAnswerable(card, selected, text, file)}
-          title="Send the answer; the agent replies without running any tools"
-          data-testid={`ask-card-${card.id}-submit-stop`}
+          variant="subtle"
+          onClick={() => void handleSubmit('SAVE')}
+          disabled={disabled || submitting || !allAnswerable}
+          title="Save the answer; it is attached to your next message and no turn starts"
+          data-testid={`ask-card-${card.id}-save`}
         >
-          Answer &amp; stop
+          Save answer
         </Button>
         <Button
           size="xs"
-          onClick={() => void handleSubmit(true)}
-          disabled={disabled || submitting || !isAnswerable(card, selected, text, file)}
-          title="Send the answer and let the agent keep working"
+          variant="light"
+          color="orange"
+          onClick={() => void handleSubmit('ANSWER_LIMITED')}
+          disabled={disabled || submitting || !allAnswerable}
+          title="Send the answer; the agent runs only the chosen number of tool rounds, then replies"
+          data-testid={`ask-card-${card.id}-submit-limited`}
+        >
+          Answer and do just this
+        </Button>
+        <NativeSelect
+          size="xs"
+          w={60}
+          aria-label="Tool rounds"
+          value={rounds}
+          onChange={(e) => setRounds(e.currentTarget.value)}
+          data={['1', '2', '3', '4', '5']}
+          disabled={disabled || submitting}
+          data-testid={`ask-card-${card.id}-rounds`}
+        />
+        <Button
+          size="xs"
+          onClick={() => void handleSubmit('ANSWER')}
+          disabled={disabled || submitting || !allAnswerable}
+          title="Send the answer and let the agent take a normal turn"
           data-testid={`ask-card-${card.id}-submit`}
         >
-          Answer &amp; continue
+          Answer
         </Button>
       </Group>
     </Stack>

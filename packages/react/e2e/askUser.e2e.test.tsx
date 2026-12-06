@@ -208,8 +208,9 @@ describe('ChatPanel + useLlmdChatDriver: llmd-native ask_user tool', () => {
     const cardEntries = [...persisted.values()].filter((a) => a.kind === 'ask_card');
     expect(cardEntries).toHaveLength(1);
     const card = decodeAskCard(cardEntries[0]!.payloadJson)!;
-    expect(card.title).toBe('Should I proceed?');
-    expect(card.type).toBe('choice');
+    expect(card.questions).toHaveLength(1);
+    expect(card.questions[0]!.title).toBe('Should I proceed?');
+    expect(card.questions[0]!.type).toBe('choice');
 
     // No manual refetch: the card must show up from the live
     // attachment_upserted event alone.
@@ -260,8 +261,7 @@ describe('ChatPanel + useLlmdChatDriver: llmd-native ask_user tool', () => {
     expect(queuedAnswer?.content).toBe('In response to "Should I proceed?": Selected: Bake bread.');
     expect(JSON.parse(queuedAnswer!.payloadJson)).toMatchObject({
       cardId: card.id,
-      type: 'choice',
-      choice: { selected: ['Bake bread'] },
+      answers: [{ type: 'choice', choice: { selected: ['Bake bread'] } }],
     });
     // Not persisted as a session attachment until its turn runs.
     expect((await loadAttachmentIndex(sessionId)).get(`${card.id}:response`)).toBeUndefined();

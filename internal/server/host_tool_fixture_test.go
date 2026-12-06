@@ -30,9 +30,16 @@ import (
 // registerInlineBuiltin registers name as an inline builtin backed by handler.
 // Every fake below shares this so the registration shape is asserted once.
 func registerInlineBuiltin(name string, handler toolexec.Handler) func(*toolregistry.Registry, *toolexec.Handlers) error {
+	return registerTerminalInlineBuiltin(name, llmv1.TerminalKind_TERMINAL_KIND_NEVER, handler)
+}
+
+// registerTerminalInlineBuiltin is registerInlineBuiltin for a tool with a
+// declared terminal kind.
+func registerTerminalInlineBuiltin(name string, kind llmv1.TerminalKind, handler toolexec.Handler) func(*toolregistry.Registry, *toolexec.Handlers) error {
 	return func(reg *toolregistry.Registry, h *toolexec.Handlers) error {
 		def := &llmv1.ToolDefinition{
 			Name:           name,
+			TerminalKind:   kind,
 			Classification: llmv1.ToolClassification_TOOL_CLASSIFICATION_QUERY,
 			Execution: &llmv1.ToolDefinition_InlineBuiltin{
 				InlineBuiltin: &llmv1.ToolExecutionInlineBuiltin{},

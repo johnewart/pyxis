@@ -333,8 +333,8 @@ export type ChatMessageProps = {
   /**
    * Called when the user submits an ask card's interactive form. The host
    * owns persisting the response (UpsertSessionAttachment); omit to render
-   * ask cards read-only/disabled. `options.continueWithTools` says which
-   * button was used ("Answer & continue" vs "Answer & stop").
+   * ask cards read-only/disabled. `options.mode` says which
+   * button was used (ANSWER, ANSWER_LIMITED with `maxToolRounds`, or SAVE).
    */
   onAskCardSubmit?: (response: AskCardResponse, options: AskCardSubmitOptions) => void;
   /**

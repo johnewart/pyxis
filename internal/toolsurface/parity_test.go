@@ -106,6 +106,38 @@ func TestToolSurfaceParity(t *testing.T) {
 	}
 }
 
+// submit_result is a protected built-in, offered only in a turn with a ResultSpec.
+func TestSubmitResultProtectedAndTurnScoped(t *testing.T) {
+	ctx := context.Background()
+	spec, err := common.SubmitResultTool(resultSpec())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !spec.GetProtected() || !common.SubmitResultPlaceholder().GetProtected() {
+		t.Fatal("submit_result is not protected")
+	}
+	s, _ := testSurface(SessionState{}, true)
+	with, err := s.BeginTurn(ref, TurnOptions{ResultSpec: resultSpec()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !with.ForRound(ctx, RoundInfo{}).Has(common.SubmitResultToolName) {
+		t.Fatal("ResultSpec turn lacks submit_result")
+	}
+	with.End()
+	without, err := s.BeginTurn(ref, TurnOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer without.End()
+	if without.ForRound(ctx, RoundInfo{}).Has(common.SubmitResultToolName) {
+		t.Fatal("turn without ResultSpec offers submit_result")
+	}
+	if s.ClientTools([]*llmv1.ToolDefinition{spec}).Len() != 0 {
+		t.Fatal("ClientTools kept a protected turn-scoped tool")
+	}
+}
+
 // TestPolicyFilterToolsNotAppliedToListButEnforcedAtCall documents the one
 // per-surface difference: MCP tools/list shows a tool the policy hook removed
 // from the round, and Call refuses it.

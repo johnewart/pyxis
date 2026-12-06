@@ -1,9 +1,6 @@
 package merge
 
 import (
-	"strings"
-
-	"github.com/johnewart/pyxis/coretools"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 )
 
@@ -19,7 +16,7 @@ func IsMutationTool(def *llmv1.ToolDefinition) bool {
 	if def == nil {
 		return true
 	}
-	if coretools.IsCore(strings.TrimSpace(def.GetName())) {
+	if def.GetProtected() {
 		return false
 	}
 	switch def.GetClassification() {
@@ -30,6 +27,18 @@ func IsMutationTool(def *llmv1.ToolDefinition) bool {
 	default:
 		return true
 	}
+}
+
+// FilterDeclaredReadOnly keeps only tools declared read_only=true. Undeclared
+// tools (including core tools) are dropped.
+func FilterDeclaredReadOnly(defs []*llmv1.ToolDefinition) []*llmv1.ToolDefinition {
+	out := make([]*llmv1.ToolDefinition, 0, len(defs))
+	for _, d := range defs {
+		if d != nil && d.GetReadOnly() {
+			out = append(out, d)
+		}
+	}
+	return out
 }
 
 // FilterForReadOnly returns only query-classified tools from defs.

@@ -8,7 +8,7 @@ import (
 
 // TestEnsureSessionRow_persistsChatSurfaceOnConflict is a regression test for the
 // bug that made chat_surface look like it never persisted: EnsureSessionRow's
-// ON CONFLICT clause updated only provider_id/default_model/tools_json/updated_at,
+// ON CONFLICT clause updated only provider_id/default_model/updated_at,
 // so the surface landed on the initial INSERT and nowhere else. Any session whose
 // row already existed — the normal case once CreateSessionRowIfMissing has run —
 // silently dropped it.

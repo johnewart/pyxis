@@ -15,7 +15,6 @@ type SessionRow struct {
 	SessionID      string `gorm:"primaryKey;size:256"`
 	ProviderID     string `gorm:"size:128"`
 	DefaultModel   string `gorm:"size:256"`
-	ToolsJSON      string `gorm:"type:text"`
 	Title          string `gorm:"size:512"`
 	TodosJSON      string `gorm:"type:text"`
 	AttributesJSON string `gorm:"type:text"`
@@ -70,6 +69,9 @@ type SessionRow struct {
 	// created before it. See toolmerge.ParsePolicy for the parse (unrecognised
 	// values fail open to inherit).
 	ToolPolicy string `gorm:"column:tool_policy;size:32"`
+	// ReadOnly restricts the session to tools declared read-only. Added by
+	// GORM AutoMigrate with default false, so older rows read back as false.
+	ReadOnly bool `gorm:"column:read_only;not null;default:false"`
 	// ToolContextJSON is the session's default tool_context map (see
 	// llm.v1.EnsureSessionRequest.tool_context) as a JSON object. Empty = none;
 	// older rows read back as none. A ChatStreamRequest tool_context overrides

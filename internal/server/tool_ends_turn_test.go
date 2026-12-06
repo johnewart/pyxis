@@ -84,7 +84,7 @@ func runEndsTurnChat(t *testing.T, proposeFails bool) (rounds int, plainRan bool
 	}
 	var plain atomic.Bool
 	register := []func(*toolregistry.Registry, *toolexec.Handlers) error{
-		registerInlineBuiltin("propose_delta", func(context.Context, json.RawMessage, toolexec.Invocation) (toolexec.Result, error) {
+		registerTerminalInlineBuiltin("propose_delta", llmv1.TerminalKind_TERMINAL_KIND_POSSIBLY, func(context.Context, json.RawMessage, toolexec.Invocation) (toolexec.Result, error) {
 			if proposeFails {
 				return toolexec.Result{EndsTurn: true}, errors.New("proposal rejected")
 			}
@@ -133,15 +133,15 @@ func runEndsTurnChat(t *testing.T, proposeFails bool) (rounds int, plainRan bool
 	return be.rounds, plain.Load()
 }
 
-// A successful tool returning EndsTurn ends the turn after the WHOLE round
-// runs: no second model query, and the sibling tool call still executed.
+// A possibly-terminal tool whose result ends the turn stops the round: no
+// second model query, and the sibling tool call is not executed.
 func TestToolEndsTurn_SuccessEndsTurnAfterRound(t *testing.T) {
 	rounds, plainRan := runEndsTurnChat(t, false)
 	if rounds != 1 {
 		t.Fatalf("model queried %d times, want 1 (EndsTurn must stop the loop)", rounds)
 	}
-	if !plainRan {
-		t.Fatal("sibling tool call in the same round did not run")
+	if plainRan {
+		t.Fatal("sibling tool call ran after the turn ended")
 	}
 }
 

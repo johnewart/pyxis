@@ -75,6 +75,18 @@ type Manager struct {
 	hubOpts        session.HubOptions
 	sessionPersist *store.SessionRepo
 	newHist        func(sc serverutil.Scope, sessionID string) history.Store
+
+	// builtins is the server-wide registry whose protected tools win over a
+	// persisted session-registered tool of the same name (see RestoreSession).
+	builtins *toolregistry.Registry
+}
+
+// SetBuiltins sets the server-wide registry consulted by RestoreSession for
+// protected tool names. Call it once at wiring time, before sessions load.
+func (mgr *Manager) SetBuiltins(reg *toolregistry.Registry) {
+	mgr.mu.Lock()
+	defer mgr.mu.Unlock()
+	mgr.builtins = reg
 }
 
 // SessionRuntime is one session's live in-memory runtime: observation hub(s),
@@ -120,6 +132,8 @@ type SessionRuntime struct {
 
 	lastMS  atomic.Int64
 	streams atomic.Int32
+	// readOnly is the session's persisted read-only policy flag.
+	readOnly atomic.Bool
 	// loadedMS is when this runtime was constructed/restored into memory. Idle
 	// eviction keys off max(lastMS, loadedMS) so a runtime restored merely for a
 	// status read (lastMS = old CreatedAt) is not evicted and reloaded on every
@@ -201,6 +215,43 @@ func (rt *SessionRuntime) ToolPolicyName() string {
 		return ""
 	}
 	return rt.ToolPolicy
+}
+
+// ReadOnly reports the session's read-only policy flag. Nil-receiver safe.
+func (rt *SessionRuntime) ReadOnly() bool {
+	if rt == nil {
+		return false
+	}
+	return rt.readOnly.Load()
+}
+
+// UpdateReadOnly persists the session's read-only flag and refreshes the
+// loaded runtime so the next tool-surface call sees it.
+func (mgr *Manager) UpdateReadOnly(ctx context.Context, sc serverutil.Scope, sessionID string, readOnly bool) error {
+	sid := strings.TrimSpace(sessionID)
+	if sid == "" {
+		return fmt.Errorf("session_id is required")
+	}
+	sc = normScope(sc)
+	if sc.TenantID == "" {
+		return fmt.Errorf("tenant is required")
+	}
+	if err := mgr.EnsureLoaded(ctx, sc, sid); err != nil {
+		return err
+	}
+	rt, ok := mgr.Get(sc, sid)
+	if !ok {
+		return fmt.Errorf("%w: %q", ErrUnknownSession, sid)
+	}
+	if rt.Scope != sc {
+		return fmt.Errorf("%w", ErrWrongScope)
+	}
+	if err := mgr.sessionPersist.UpdateSessionReadOnly(ctx, sc, sid, readOnly); err != nil {
+		return fmt.Errorf("session %q read_only: %w", sid, err)
+	}
+	rt.readOnly.Store(readOnly)
+	rt.Touch()
+	return nil
 }
 
 // toolPolicyName maps the request enum to its persisted spelling. Kept here
@@ -336,7 +387,7 @@ func (mgr *Manager) EnsureLoaded(ctx context.Context, sc serverutil.Scope, sessi
 		return nil
 	}
 	if row, err := mgr.sessionPersist.GetSession(ctx, sc, sid); err == nil {
-		tools, err := store.UnmarshalToolsJSON(row.ToolsJSON)
+		tools, err := mgr.sessionPersist.LoadSessionTools(ctx, sc, sid)
 		if err != nil {
 			return fmt.Errorf("session %q tools: %w", sid, err)
 		}
@@ -442,11 +493,7 @@ func (mgr *Manager) PersistToolSnapshot(ctx context.Context, sc serverutil.Scope
 	if rt.Scope != sc {
 		return fmt.Errorf("%w", ErrWrongScope)
 	}
-	tj, err := store.MarshalToolsJSON(rt.Tools.Snapshot())
-	if err != nil {
-		return err
-	}
-	return mgr.sessionPersist.SaveToolsJSON(ctx, sc, sid, tj)
+	return mgr.sessionPersist.SaveSessionTools(ctx, sc, sid, rt.Tools.Snapshot())
 }
 
 // RestoreSession loads one chat session runtime from llmd_sessions into memory.
@@ -469,6 +516,16 @@ func (mgr *Manager) RestoreSession(row store.SessionRow, tools []*llmv1.ToolDefi
 		}
 		if err := llmtools.ValidateParametersJSON(td.GetParametersSchemaJson()); err != nil {
 			return err
+		}
+		// A snapshot saved before a name became protected may still hold a
+		// tool of that name. The protected built-in wins: drop the entry.
+		if mgr.builtins != nil {
+			if bd, ok := mgr.builtins.Get(td.GetName()); ok && bd.GetProtected() {
+				owner, _ := mgr.builtins.Owner(td.GetName())
+				llmdlog.Stdout(logModule, llmdlog.LevelWarn,
+					"restore session %q: dropping persisted tool %q; it collides with a protected tool owned by %q", sid, strings.TrimSpace(td.GetName()), owner)
+				continue
+			}
 		}
 		if err := reg.Register(td); err != nil {
 			return err
@@ -505,6 +562,7 @@ func (mgr *Manager) RestoreSession(row store.SessionRow, tools []*llmv1.ToolDefi
 	if rt.CreatedAt.IsZero() {
 		rt.CreatedAt = time.Now()
 	}
+	rt.readOnly.Store(row.ReadOnly)
 	rt.lastMS.Store(rt.CreatedAt.UnixMilli())
 	rt.loadedMS.Store(time.Now().UnixMilli())
 	mgr.sessions[key] = rt

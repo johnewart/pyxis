@@ -52,6 +52,7 @@ func TestWebhookEndsTurn_StopsLoop(t *testing.T) {
 	}
 	if err := llmSrv.Tools.Register(&llmv1.ToolDefinition{
 		Name:           "hook_tool",
+		TerminalKind:   llmv1.TerminalKind_TERMINAL_KIND_POSSIBLY,
 		Classification: llmv1.ToolClassification_TOOL_CLASSIFICATION_QUERY,
 		Execution: &llmv1.ToolDefinition_HttpWebhook{
 			HttpWebhook: &llmv1.ToolExecutionHttpWebhook{Url: ts.URL},

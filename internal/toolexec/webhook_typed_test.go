@@ -26,7 +26,8 @@ func runWebhookStatus(t *testing.T, status int, contentType, body string) (conte
 	}))
 	t.Cleanup(ts.Close)
 	def := &llmv1.ToolDefinition{
-		Name: "t",
+		Name:         "t",
+		TerminalKind: llmv1.TerminalKind_TERMINAL_KIND_POSSIBLY,
 		Execution: &llmv1.ToolDefinition_HttpWebhook{
 			HttpWebhook: &llmv1.ToolExecutionHttpWebhook{Url: ts.URL},
 		},

@@ -78,6 +78,12 @@ func NewRequest(serverWide, session []*llmv1.ToolDefinition, disabled map[string
 	return Request{serverWide: serverWide, session: session, disabled: disabled, policy: policy}
 }
 
+// WithoutDisabled returns the request with no disabled-tool exclusions.
+func (r Request) WithoutDisabled() Request {
+	r.disabled = nil
+	return r
+}
+
 // Entry is one tool of the effective set plus its provenance.
 type Entry struct {
 	Def    *llmv1.ToolDefinition
@@ -102,7 +108,7 @@ func Effective(req Request) []Entry {
 	out := make([]Entry, 0, len(merged))
 	for _, d := range merged {
 		name := strings.TrimSpace(d.GetName())
-		isCore := coretools.IsCore(name)
+		isCore := d.GetProtected()
 		_, registered := fromSession[name]
 
 		// Deny last and absolute.

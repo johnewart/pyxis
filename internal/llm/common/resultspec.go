@@ -47,7 +47,26 @@ func SubmitResultTool(spec *llmv1.ResultSpec) (*llmv1.ToolDefinition, error) {
 		Description: fmt.Sprintf("Submit the final %s result. Call this when you are done; the arguments must match the schema. "+
 			"If validation errors come back, fix them and call it again.", name),
 		ParametersSchemaJson: string(schema),
+		Protected:            true,
+		TerminalKind:         llmv1.TerminalKind_TERMINAL_KIND_ALWAYS,
 	}, nil
+}
+
+// SubmitResultBuiltinOwner is the owner recorded for the submit_result built-in.
+const SubmitResultBuiltinOwner = "llmd-turn"
+
+// SubmitResultPlaceholder is the definition registered server-wide as a
+// protected, turn-scoped built-in so no other tool can take the name. It has
+// no execution binding (the turn handles calls in-process); the surface never
+// offers it outside a turn with a ResultSpec.
+func SubmitResultPlaceholder() *llmv1.ToolDefinition {
+	return &llmv1.ToolDefinition{
+		Name:                 SubmitResultToolName,
+		Description:          "Submit the final typed result of a turn that requires one.",
+		ParametersSchemaJson: `{"type":"object"}`,
+		Protected:            true,
+		TerminalKind:         llmv1.TerminalKind_TERMINAL_KIND_ALWAYS,
+	}
 }
 
 // EffectiveMaxCorrections returns the correction budget for a spec.

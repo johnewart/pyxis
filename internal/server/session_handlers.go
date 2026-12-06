@@ -7,6 +7,7 @@ import (
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	claudecodeclillm "github.com/johnewart/pyxis/internal/llm/claudecode"
+	"github.com/johnewart/pyxis/internal/llm/common/roundhook"
 	llmtools "github.com/johnewart/pyxis/internal/llm/tools"
 	"github.com/johnewart/pyxis/internal/sessionmanager"
 	"github.com/johnewart/pyxis/internal/store"
@@ -67,6 +68,29 @@ func (s *LlmServer) UpdateSessionLlm(ctx context.Context, req *llmv1.UpdateSessi
 	return &llmv1.UpdateSessionLlmResponse{}, nil
 }
 
+// SetSessionReadOnly updates the session's read-only policy flag. It is a Go
+// method only (no RPC); the next tool-surface call sees the new value.
+func (s *LlmServer) SetSessionReadOnly(ctx context.Context, sessionID string, readOnly bool) error {
+	if s.SessionRuntimes == nil {
+		return status.Error(codes.FailedPrecondition, "session manager not configured")
+	}
+	sid, err := requireSessionID(sessionID)
+	if err != nil {
+		return err
+	}
+	sc, err := s.scope(ctx)
+	if err != nil {
+		return err
+	}
+	if err := s.SessionRuntimes.UpdateReadOnly(ctx, sc, sid, readOnly); err != nil {
+		if errors.Is(err, sessionmanager.ErrUnknownSession) || errors.Is(err, sessionmanager.ErrWrongScope) {
+			return status.Errorf(codes.NotFound, "unknown session_id %q", sid)
+		}
+		return status.Errorf(codes.Internal, "%v", err)
+	}
+	return nil
+}
+
 func (s *LlmServer) DestroySession(ctx context.Context, req *llmv1.DestroySessionRequest) (*llmv1.DestroySessionResponse, error) {
 	if s.SessionRuntimes == nil {
 		return nil, status.Error(codes.FailedPrecondition, "session manager not configured")
@@ -82,6 +106,7 @@ func (s *LlmServer) DestroySession(ctx context.Context, req *llmv1.DestroySessio
 	if !s.SessionRuntimes.Destroy(ctx, sc, sid) {
 		return nil, status.Errorf(codes.NotFound, "unknown session_id %q", sid)
 	}
+	roundhook.ClearNotExecuted(sid)
 	return &llmv1.DestroySessionResponse{}, nil
 }
 
@@ -105,6 +130,9 @@ func (s *LlmServer) RegisterSessionTool(ctx context.Context, req *llmv1.Register
 			return nil, status.Error(codes.InvalidArgument, "http_webhook.url is required")
 		}
 	}
+	if err := validateWebhookNoInlineSecrets(td); err != nil {
+		return nil, err
+	}
 	if s.SessionRuntimes == nil {
 		return nil, status.Error(codes.FailedPrecondition, "session manager not configured")
 	}
@@ -114,6 +142,12 @@ func (s *LlmServer) RegisterSessionTool(ctx context.Context, req *llmv1.Register
 	ma, ok := s.runtimeFor(ctx, sid)
 	if !ok {
 		return nil, status.Errorf(codes.NotFound, "unknown session_id %q", sid)
+	}
+	if s.Tools != nil {
+		if bd, ok := s.Tools.Get(td.GetName()); ok && bd.GetProtected() {
+			owner, _ := s.Tools.Owner(td.GetName())
+			return nil, status.Errorf(codes.FailedPrecondition, "tool %q is protected and owned by %q; it cannot be replaced", strings.TrimSpace(td.GetName()), owner)
+		}
 	}
 	if err := ma.Tools.Register(td); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "%v", err)
@@ -510,5 +544,6 @@ func (s *LlmServer) DeleteSession(ctx context.Context, req *llmv1.DeleteSessionR
 	// Best effort: the CLI transcripts only back --resume for this session. A
 	// failure is logged inside PurgeSessionTranscripts and must not fail the delete.
 	_ = claudecodeclillm.PurgeSessionTranscripts(sid)
+	roundhook.ClearNotExecuted(sid)
 	return &llmv1.DeleteSessionResponse{Success: true}, nil
 }

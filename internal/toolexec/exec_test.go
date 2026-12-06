@@ -8,10 +8,15 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"errors"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/llmdlog"
+	"github.com/johnewart/pyxis/toolseam"
 	"github.com/johnewart/pyxis/tenantscope"
 )
 
@@ -196,6 +201,112 @@ func TestRunWithHandlers_NonChatCallerInvocation(t *testing.T) {
 	content, ok, errMsg := RunWithHandlers(context.Background(), def, inv, handlers)
 	if !ok || errMsg != "" || content != "ok" {
 		t.Fatalf("ok=%v errMsg=%q content=%q", ok, errMsg, content)
+	}
+}
+
+type fakeResolver map[string]string // "tenant/ref" -> secret
+
+func (f fakeResolver) Resolve(_ context.Context, tenantID, ref string) (string, error) {
+	if s, ok := f[tenantID+"/"+ref]; ok {
+		return s, nil
+	}
+	return "", errors.New("webhook credential not found")
+}
+
+func captureLogs(t *testing.T) func() string {
+	t.Helper()
+	var mu sync.Mutex
+	var lines []string
+	llmdlog.SetSink(func(r llmdlog.Record) {
+		mu.Lock()
+		defer mu.Unlock()
+		lines = append(lines, r.Message)
+	})
+	t.Cleanup(func() { llmdlog.SetSink(nil) })
+	return func() string {
+		mu.Lock()
+		defer mu.Unlock()
+		return strings.Join(lines, "\n")
+	}
+}
+
+func TestRunHTTPWebhook_CredentialRefSendsSecret(t *testing.T) {
+	var auth, sig string
+	var body []byte
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = r.Header.Get("Authorization")
+		sig = r.Header.Get("X-Llmd-Signature")
+		body, _ = io.ReadAll(r.Body)
+		_, _ = w.Write([]byte("ok"))
+	}))
+	t.Cleanup(ts.Close)
+	br, hr := "cred_b", "cred_h"
+	def := &llmv1.ToolDefinition{
+		Name: "t",
+		Execution: &llmv1.ToolDefinition_HttpWebhook{
+			HttpWebhook: &llmv1.ToolExecutionHttpWebhook{Url: ts.URL, BearerCredentialRef: &br, HmacCredentialRef: &hr},
+		},
+	}
+	h := NewHandlers()
+	h.SetCredentialResolver(fakeResolver{"ten/cred_b": "tok123", "ten/cred_h": "s3cret"})
+	inv := Invocation{ToolCallID: "id1", Name: "t", Scope: tenantscope.Scope{TenantID: "ten"}}
+	content, ok, errMsg := RunWithHandlers(context.Background(), def, inv, h)
+	if !ok || errMsg != "" {
+		t.Fatalf("ok=%v errMsg=%q content=%q", ok, errMsg, content)
+	}
+	if auth != "Bearer tok123" {
+		t.Errorf("Authorization=%q", auth)
+	}
+	if sig != hmacHex(body) {
+		t.Errorf("signature %q does not match body", sig)
+	}
+}
+
+func TestRunHTTPWebhook_CredentialRefFailureLogsAndFails(t *testing.T) {
+	for name, resolver := range map[string]toolseam.CredentialResolver{
+		"other tenant": fakeResolver{"other/cred_x": "topsecret"},
+		"missing":      fakeResolver{},
+		"nil resolver": nil,
+	} {
+		t.Run(name, func(t *testing.T) {
+			logs := captureLogs(t)
+			calls := 0
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls++
+			}))
+			t.Cleanup(ts.Close)
+			ref := "cred_x"
+			def := &llmv1.ToolDefinition{
+				Name: "hook",
+				Execution: &llmv1.ToolDefinition_HttpWebhook{
+					HttpWebhook: &llmv1.ToolExecutionHttpWebhook{Url: ts.URL, BearerCredentialRef: &ref},
+				},
+			}
+			h := NewHandlers()
+			if resolver != nil {
+				h.SetCredentialResolver(resolver)
+			}
+			tc := &toolseam.TurnControl{}
+			ctx := toolseam.WithTurnControl(context.Background(), tc)
+			inv := Invocation{ToolCallID: "id1", Name: "hook", Scope: tenantscope.Scope{TenantID: "ten"}}
+			_, ok, errMsg := RunWithHandlers(ctx, def, inv, h)
+			if ok || errMsg == "" {
+				t.Fatalf("ok=%v errMsg=%q", ok, errMsg)
+			}
+			if calls != 0 {
+				t.Errorf("request sent %d times", calls)
+			}
+			if tc.EndRequested() {
+				t.Error("turn ended")
+			}
+			lg := logs()
+			if !strings.Contains(lg, "hook") || !strings.Contains(lg, "ten") {
+				t.Errorf("log lacks tool/tenant: %q", lg)
+			}
+			if strings.Contains(lg, "topsecret") || strings.Contains(errMsg, "topsecret") {
+				t.Error("secret leaked")
+			}
+		})
 	}
 }
 

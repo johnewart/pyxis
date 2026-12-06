@@ -108,6 +108,63 @@ func TestChatAttachmentRepo_RecordsTurnMessageID(t *testing.T) {
 	}
 }
 
+func TestChatAttachmentRepo_LoadRowsContaining(t *testing.T) {
+	t.Parallel()
+	db := NewTestSQLite(t)
+	repo := NewChatAttachmentRepo(db)
+	ctx := context.Background()
+	sc := serverutil.Scope{TenantID: "ws-like"}
+	other := serverutil.Scope{TenantID: "ws-other"}
+	const sid = "sess-like"
+	for _, s := range []serverutil.Scope{sc, other} {
+		seedAnchorMessage(t, db, s.TenantID, sid, "turn-1", "user-1", "user")
+		seedAnchorMessage(t, db, s.TenantID, "sess-2", "turn-1", "user-1", "user")
+	}
+	put := func(s serverutil.Scope, session, id, payload string) {
+		t.Helper()
+		if err := repo.Upsert(ctx, s, session, "user-1", AttachmentInput{ID: id, Kind: "k", PayloadJSON: payload}); err != nil {
+			t.Fatalf("Upsert %s: %v", id, err)
+		}
+	}
+	put(sc, sid, "hit", `{"savedAnswer":1}`)
+	put(sc, sid, "miss", `{"other":1}`)
+	put(sc, sid, "pct", `{"v":"100%_done\\x"}`)
+	put(sc, sid, "pct-miss", `{"v":"100Xdone"}`)
+	put(sc, "sess-2", "other-session", `{"savedAnswer":2}`)
+	put(other, sid, "other-tenant", `{"savedAnswer":3}`)
+
+	ids := func(needle string) []string {
+		t.Helper()
+		rows, err := repo.LoadRowsContaining(ctx, sc, sid, needle)
+		if err != nil {
+			t.Fatalf("LoadRowsContaining: %v", err)
+		}
+		var out []string
+		for _, r := range rows {
+			var c attachmentRowContent
+			if err := json.Unmarshal([]byte(r.Content), &c); err != nil {
+				t.Fatalf("decode: %v", err)
+			}
+			out = append(out, c.ID)
+		}
+		return out
+	}
+	if got := ids("savedAnswer"); len(got) != 1 || got[0] != "hit" {
+		t.Fatalf("savedAnswer rows = %v, want [hit]", got)
+	}
+	// % and _ are literal, not wildcards.
+	if got := ids("100%_done"); len(got) != 1 || got[0] != "pct" {
+		t.Fatalf("wildcard needle rows = %v, want [pct]", got)
+	}
+	// A backslash is literal too (stored JSON-escaped as two backslashes).
+	if got := ids(`\\x`); len(got) != 1 || got[0] != "pct" {
+		t.Fatalf("backslash needle rows = %v, want [pct]", got)
+	}
+	if got := ids(""); len(got) != 0 {
+		t.Fatalf("empty needle rows = %v, want none", got)
+	}
+}
+
 func TestChatAttachmentRepo_ListInjectableContent(t *testing.T) {
 	t.Parallel()
 	db := NewTestSQLite(t)

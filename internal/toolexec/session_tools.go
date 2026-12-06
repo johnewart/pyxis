@@ -178,7 +178,10 @@ func RegisterSessionTools(reg *toolregistry.Registry, handlers *Handlers, deps S
 				InlineBuiltin: &llmv1.ToolExecutionInlineBuiltin{},
 			},
 		}
-		if err := reg.Register(def); err != nil {
+		if d.name == ToolAskUser {
+			def.TerminalKind = llmv1.TerminalKind_TERMINAL_KIND_ALWAYS
+		}
+		if err := reg.RegisterBuiltin(def, "llmd-core"); err != nil {
 			return fmt.Errorf("register %s: %w", d.name, err)
 		}
 		if err := handlers.Register(d.name, d.handler); err != nil {
@@ -561,7 +564,8 @@ type askCardFile struct {
 	AcceptedMimeTypes []string `json:"acceptedMimeTypes"`
 }
 
-type askCardPayload struct {
+// askCardQuestion is one question on an ask card.
+type askCardQuestion struct {
 	ID                  string         `json:"id"`
 	Title               string         `json:"title"`
 	Text                string         `json:"text"`
@@ -569,7 +573,13 @@ type askCardPayload struct {
 	AllowAdditionalText bool           `json:"allowAdditionalText"`
 	Choice              *askCardChoice `json:"choice,omitempty"`
 	File                *askCardFile   `json:"file,omitempty"`
-	Status              string         `json:"status"`
+}
+
+// askCardPayload is one card holding the questions of one round.
+type askCardPayload struct {
+	ID        string            `json:"id"`
+	Questions []askCardQuestion `json:"questions"`
+	Status    string            `json:"status"`
 }
 
 // askUserHandler asks the human a structured question by persisting an
@@ -615,15 +625,20 @@ func askUserHandler(deps SessionToolsDeps) Handler {
 			return Result{}, fmt.Errorf("type must be one of text, choice, file (got %q)", parsed.Type)
 		}
 
+		// All ask_user calls of one round (same TurnID) share one card.
 		cardID := uuid.New().String()
-		payload := askCardPayload{
-			ID:                  cardID,
+		turnID := strings.TrimSpace(inv.TurnID)
+		if turnID != "" {
+			cardID = uuid.NewSHA1(uuid.NameSpaceOID, []byte("ask_card:"+sid+":"+turnID)).String()
+		}
+		question := askCardQuestion{
+			ID:                  uuid.New().String(),
 			Title:               title,
 			Text:                parsed.Text,
 			Type:                cardType,
 			AllowAdditionalText: parsed.AllowAdditionalText,
-			Status:              "pending",
 		}
+		payload := askCardPayload{ID: cardID, Status: "pending"}
 		switch cardType {
 		case "choice":
 			choice := &askCardChoice{Choices: parsed.Choices, AllowMultiple: parsed.AllowMultiple}
@@ -634,16 +649,37 @@ func askUserHandler(deps SessionToolsDeps) Handler {
 				}
 				choice.Options, choice.Choices = opts, labels
 			}
-			payload.Choice = choice
+			question.Choice = choice
 		case "file":
-			payload.File = &askCardFile{AcceptedMimeTypes: parsed.AcceptedMimeTypes}
+			question.File = &askCardFile{AcceptedMimeTypes: parsed.AcceptedMimeTypes}
 		}
+		toolCallID := strings.TrimSpace(inv.ToolCallID)
+		afterToolCallID := toolCallID
+		if turnID != "" {
+			existing, err := deps.Attachments.Find(ctx, sc, sid, cardID)
+			if err != nil {
+				return Result{}, fmt.Errorf("load ask card: %w", err)
+			}
+			if existing != nil {
+				upgraded, _, uerr := UpgradeAskCardPayload(existing.PayloadJSON)
+				if uerr != nil {
+					return Result{}, fmt.Errorf("upgrade existing ask card: %w", uerr)
+				}
+				if err := json.Unmarshal([]byte(upgraded), &payload); err != nil {
+					return Result{}, fmt.Errorf("decode existing ask card: %w", err)
+				}
+				payload.ID = cardID
+				if existing.AfterToolCallID != "" {
+					afterToolCallID = existing.AfterToolCallID
+				}
+			}
+		}
+		payload.Questions = append(payload.Questions, question)
 		payloadJSON, err := json.Marshal(payload)
 		if err != nil {
 			return Result{}, fmt.Errorf("encode ask card: %w", err)
 		}
 
-		toolCallID := strings.TrimSpace(inv.ToolCallID)
 		// The anchor need not resolve to a real message: ChatAttachmentRepo
 		// falls back to the latest assistant turn when it doesn't (see
 		// resolveAnchorTurn), which is exactly right here — the assistant
@@ -653,9 +689,15 @@ func askUserHandler(deps SessionToolsDeps) Handler {
 			ID:              cardID,
 			Kind:            "ask_card",
 			PayloadJSON:     string(payloadJSON),
-			AfterToolCallID: toolCallID,
+			AfterToolCallID: afterToolCallID,
 		}); err != nil {
-			return Result{}, fmt.Errorf("persist ask card: %w", err)
+			// The question was asked; only its card could not be saved. The
+			// turn still ends: the model must not carry on as if unanswered.
+			llmdlog.Stdout("toolexec", llmdlog.LevelError,
+				"ask_user card save failed; ending the turn anyway: session=%q card=%s err=%v", sid, cardID, err)
+			return Result{Content: fmt.Sprintf(
+				"The user's question card could not be saved (%v). Your turn has ended; do not generate further output now.", err),
+				EndsTurn: true}, nil
 		}
 		// Tell watching clients the card exists. Without this the card sits in
 		// storage and only appears on a session reload. message_id is left
@@ -668,14 +710,14 @@ func askUserHandler(deps SessionToolsDeps) Handler {
 					SessionId:       sid,
 					AttachmentId:    cardID,
 					Kind:            "ask_card",
-					AfterToolCallId: toolCallID,
+					AfterToolCallId: afterToolCallID,
 					PayloadJson:     string(payloadJSON),
 				},
 			},
 		})
 		return Result{Content: fmt.Sprintf(
-			"Asked the user (card %s). Your turn has ended automatically; do not generate further output now. "+
-				"Their response will arrive as a new message once they answer.", cardID),
+			"Asked the user question %d (%q) on card %s. Your turn has ended automatically; do not generate further output now. "+
+				"Their response will arrive as a new message once they answer.", len(payload.Questions), title, cardID),
 			// The card is up and the handler doesn't block, so the loop must
 			// not re-query the model; only this success path ends the turn —
 			// on any error above no card was shown and the model may explain.

@@ -35,13 +35,21 @@ func def(name string, class llmv1.ToolClassification) *llmv1.ToolDefinition {
 		Execution: &llmv1.ToolDefinition_InlineBuiltin{InlineBuiltin: &llmv1.ToolExecutionInlineBuiltin{}}}
 }
 
+// protectedBuiltin is a server definition registered as a built-in.
+func protectedBuiltin(name string, class llmv1.ToolClassification) *llmv1.ToolDefinition {
+	d := def(name, class)
+	d.Protected = true
+	return d
+}
+
 const schema = `{"type":"object","properties":{"n":{"type":"integer"}},"required":["n"]}`
 
 func testSurface(st SessionState, ok bool) (*Surface, *fakeDispatcher) {
 	q := llmv1.ToolClassification_TOOL_CLASSIFICATION_QUERY
 	m := llmv1.ToolClassification_TOOL_CLASSIFICATION_MUTATION
 	reg := fakeRegistry{defs: []*llmv1.ToolDefinition{
-		def("read_code", q), def("write_file", m), def(coretools.SetStatus, m), def(coretools.AskUser, m),
+		def("read_code", q), def("write_file", m), protectedBuiltin(coretools.SetStatus, m), protectedBuiltin(coretools.AskUser, m),
+		common.SubmitResultPlaceholder(),
 	}}
 	d := &fakeDispatcher{}
 	return New(Deps{Registry: reg, Runtimes: fakeRuntimes{st: st, ok: ok}, Dispatcher: d}), d
@@ -210,11 +218,11 @@ func TestCallAcceptsExactlyListedNames(t *testing.T) {
 	}
 
 	res, err := s.Call(ctx, ref, ToolCall{Name: common.SubmitResultToolName, ArgumentsJSON: `{"n":"x"}`})
-	if err != nil || res.TurnDone || tr.Done() {
+	if err != nil || tr.Ended() {
 		t.Fatalf("invalid submit: %+v %v", res, err)
 	}
 	res, err = s.Call(ctx, ref, ToolCall{Name: common.SubmitResultToolName, ArgumentsJSON: `{"n":1}`})
-	if err != nil || !res.TurnDone || !tr.Done() {
+	if err != nil || !tr.Ended() {
 		t.Fatalf("valid submit: %+v %v", res, err)
 	}
 	r, outcome := tr.Result(false)
@@ -224,7 +232,7 @@ func TestCallAcceptsExactlyListedNames(t *testing.T) {
 
 	// A submission after acceptance must not change the recorded result.
 	res, err = s.Call(ctx, ref, ToolCall{Name: common.SubmitResultToolName, ArgumentsJSON: `{"n":2}`})
-	if err != nil || !res.TurnDone || res.Content != ResultAlreadyRecordedMessage {
+	if err != nil || res.Content != ResultAlreadyRecordedMessage {
 		t.Fatalf("late valid submit: %+v %v", res, err)
 	}
 	res, err = s.Call(ctx, ref, ToolCall{Name: common.SubmitResultToolName, ArgumentsJSON: `{"n":"bad"}`})

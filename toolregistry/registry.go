@@ -2,6 +2,7 @@ package toolregistry
 
 import (
 	"fmt"
+	"log/slog"
 	"sort"
 	"strings"
 	"sync"
@@ -14,14 +15,43 @@ import (
 type Registry struct {
 	mu     sync.RWMutex
 	byName map[string]*llmv1.ToolDefinition
+	owners map[string]string
 }
 
 func New() *Registry {
-	return &Registry{byName: make(map[string]*llmv1.ToolDefinition)}
+	return &Registry{byName: make(map[string]*llmv1.ToolDefinition), owners: make(map[string]string)}
 }
 
-// Register upserts a tool by name.
+// RegisterBuiltin registers a tool the server needs in order to operate. The
+// tool is always protected and records owner.
+func (r *Registry) RegisterBuiltin(t *llmv1.ToolDefinition, owner string) error {
+	if t == nil {
+		return fmt.Errorf("tool is nil")
+	}
+	cp := proto.Clone(t).(*llmv1.ToolDefinition)
+	cp.Protected = true
+	if strings.TrimSpace(owner) == "" {
+		owner = "builtin"
+	}
+	return r.register(cp, owner)
+}
+
+// Owner returns the recorded owner of a tool.
+func (r *Registry) Owner(name string) (string, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	o, ok := r.owners[strings.TrimSpace(name)]
+	return o, ok
+}
+
+// Register adds a tool, or replaces an existing tool of the same name when
+// that tool is not protected. A tool may set Protected to declare itself
+// non-replaceable.
 func (r *Registry) Register(t *llmv1.ToolDefinition) error {
+	return r.register(t, "")
+}
+
+func (r *Registry) register(t *llmv1.ToolDefinition, owner string) error {
 	if t == nil {
 		return fmt.Errorf("tool is nil")
 	}
@@ -31,12 +61,25 @@ func (r *Registry) Register(t *llmv1.ToolDefinition) error {
 	}
 	cp := proto.Clone(t).(*llmv1.ToolDefinition)
 	cp.Name = name
+	if owner == "" {
+		owner = "late-binding"
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.byName == nil {
 		r.byName = make(map[string]*llmv1.ToolDefinition)
 	}
+	if r.owners == nil {
+		r.owners = make(map[string]string)
+	}
+	if old, ok := r.byName[name]; ok && old != nil {
+		if old.GetProtected() {
+			return fmt.Errorf("tool %q is protected and owned by %q; it cannot be replaced", name, r.owners[name])
+		}
+		slog.Info("toolregistry: replacing tool", "tool", name, "previous_owner", r.owners[name], "owner", owner)
+	}
 	r.byName[name] = cp
+	r.owners[name] = owner
 	return nil
 }
 
@@ -55,6 +98,7 @@ func (r *Registry) Unregister(name string) bool {
 		return false
 	}
 	delete(r.byName, name)
+	delete(r.owners, name)
 	return true
 }
 

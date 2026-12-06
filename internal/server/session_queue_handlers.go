@@ -97,7 +97,7 @@ func (s *LlmServer) EnqueueMessage(ctx context.Context, req *llmv1.EnqueueMessag
 	if err != nil {
 		return nil, err
 	}
-	opts := store.QueuedTurnOptions{DisableTools: req.GetTurnOptions().GetDisableTools()}
+	opts := store.QueuedTurnOptions{DisableTools: req.GetTurnOptions().GetDisableTools(), MaxToolRounds: int(req.GetTurnOptions().GetMaxToolRounds())}
 	row, err := s.SessionQueue.EnqueueWithAttachments(ctx, sc, sid, req.GetContent(), atts, opts)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "enqueue: %v", err)
@@ -313,8 +313,8 @@ func queuedMessageToProto(row store.SessionQueuedMessageRow) *llmv1.QueuedMessag
 		llmdlog.Stdout("server", llmdlog.LevelWarn, "queue: entry=%q has undecodable attachments: %v", row.ID, err)
 	}
 	msg.Attachments = queuedAttachmentsToProto(atts)
-	if row.DisableTools {
-		msg.TurnOptions = &llmv1.TurnOptions{DisableTools: true}
+	if row.DisableTools || row.MaxToolRounds > 0 {
+		msg.TurnOptions = &llmv1.TurnOptions{DisableTools: row.DisableTools, MaxToolRounds: int32(row.MaxToolRounds)}
 	}
 	return msg
 }

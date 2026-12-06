@@ -41,7 +41,7 @@ func (mgr *Manager) EnsureSession(ctx context.Context, req *llmv1.EnsureSessionR
 	}
 
 	if row, err := mgr.sessionPersist.GetSession(ctx, sc, sid); err == nil {
-		tools, err := store.UnmarshalToolsJSON(row.ToolsJSON)
+		tools, err := mgr.sessionPersist.LoadSessionTools(ctx, sc, sid)
 		if err != nil {
 			return fmt.Errorf("session %q tools: %w", sid, err)
 		}
@@ -116,18 +116,12 @@ func (mgr *Manager) EnsureSession(ctx context.Context, req *llmv1.EnsureSessionR
 	rt.loadedMS.Store(now.UnixMilli())
 	mgr.sessions[key] = rt
 
-	tj, err := store.MarshalToolsJSON(reg.Snapshot())
-	if err != nil {
-		delete(mgr.sessions, key)
-		return err
-	}
 	row := store.SessionRow{
 		TenantID:                 sc.TenantID,
 		ScopeID:                  sc.ScopeID,
 		SessionID:                sid,
 		ProviderID:               providerID,
 		DefaultModel:             defaultModel,
-		ToolsJSON:                tj,
 		SystemPromptSectionsJSON: sectionsJSON,
 		// "" when the caller omits disabled_tools; the conflict clause keeps any
 		// previously-stored set (keepIfBlank) rather than blanking it.
@@ -146,6 +140,10 @@ func (mgr *Manager) EnsureSession(ctx context.Context, req *llmv1.EnsureSessionR
 	// columns so that compression settings pre-written by UpdateSessionCompressionSettings
 	// (before the first turn) are preserved rather than overwritten with NULL.
 	if err := mgr.sessionPersist.EnsureSessionRow(ctx, row); err != nil {
+		delete(mgr.sessions, key)
+		return err
+	}
+	if err := mgr.sessionPersist.SaveSessionTools(ctx, sc, sid, reg.Snapshot()); err != nil {
 		delete(mgr.sessions, key)
 		return err
 	}
@@ -241,11 +239,7 @@ func (mgr *Manager) applySessionLlmUpdateLocked(ctx context.Context, sc serverut
 		if err := replaceSessionTools(rt.Tools, req.GetInitialTools()); err != nil {
 			return fmt.Errorf("session %q replace_tools: %w", sid, err)
 		}
-		tj, err := store.MarshalToolsJSON(rt.Tools.Snapshot())
-		if err != nil {
-			return err
-		}
-		if err := mgr.sessionPersist.SaveToolsJSON(ctx, sc, sid, tj); err != nil {
+		if err := mgr.sessionPersist.SaveSessionTools(ctx, sc, sid, rt.Tools.Snapshot()); err != nil {
 			return fmt.Errorf("session %q replace_tools: %w", sid, err)
 		}
 	}

@@ -1,11 +1,13 @@
 package store
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
 	"time"
 
+	"github.com/johnewart/pyxis/internal/serverutil"
 	"gorm.io/gorm"
 )
 
@@ -27,6 +29,7 @@ const (
 	schemaMigrationSessionSurfaceIndex              = 12
 	schemaMigrationBackfillSessionLastMessageAt     = 13
 	schemaMigrationDropRawChunksAndEventLookupIndex = 14
+	schemaMigrationToolsJSONToToolRecords           = 15
 )
 
 // staleAgentSessionFilter matches chat rows that should use agent_id = session_id.
@@ -47,6 +50,7 @@ func runDataMigrations(db *gorm.DB, trace StepFunc) error {
 	}{
 		{schemaMigrationBackfillSessionLastMessageAt, "backfill session last_message_at", migrateBackfillSessionLastMessageAt},
 		{schemaMigrationDropRawChunksAndEventLookupIndex, "drop raw chunks table", migrateDropRawChunksAndEventLookupIndex},
+		{schemaMigrationToolsJSONToToolRecords, "move session tools_json to tool records", migrateToolsJSONToToolRecords},
 	}
 	for _, step := range steps {
 		applied, err := isSchemaMigrationApplied(db, step.version)
@@ -118,6 +122,44 @@ func migrateDropRawChunksAndEventLookupIndex(db *gorm.DB) error {
 		if err := db.Exec(stmt).Error; err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// migrateToolsJSONToToolRecords (data migration id 15) copies each session's
+// llmd_sessions.tools_json into the tool record tables, then drops the column.
+// It does nothing when the column is absent.
+func migrateToolsJSONToToolRecords(db *gorm.DB) error {
+	if !db.Migrator().HasColumn(&SessionRow{}, "tools_json") {
+		return nil
+	}
+	type legacy struct {
+		TenantID  string
+		ScopeID   string
+		SessionID string
+		ToolsJSON string
+	}
+	var rows []legacy
+	if err := db.Raw(`SELECT tenant_id, scope_id, session_id, tools_json FROM llmd_sessions WHERE tools_json IS NOT NULL AND tools_json != ''`).Scan(&rows).Error; err != nil {
+		return fmt.Errorf("read legacy tools_json: %w", err)
+	}
+	repo := NewSessionRepo(db)
+	ctx := context.Background()
+	for _, r := range rows {
+		defs, err := decodeLegacyToolsJSON(r.ToolsJSON)
+		if err != nil {
+			return fmt.Errorf("decode tools_json for session %q (tenant %q, scope %q): %w", r.SessionID, r.TenantID, r.ScopeID, err)
+		}
+		if len(defs) == 0 {
+			continue
+		}
+		sc := serverutil.Scope{TenantID: r.TenantID, ScopeID: r.ScopeID}
+		if err := repo.SaveSessionTools(ctx, sc, r.SessionID, defs); err != nil {
+			return fmt.Errorf("save tools for session %q (tenant %q, scope %q): %w", r.SessionID, r.TenantID, r.ScopeID, err)
+		}
+	}
+	if err := db.Migrator().DropColumn(&SessionRow{}, "tools_json"); err != nil {
+		return fmt.Errorf("drop tools_json column: %w", err)
 	}
 	return nil
 }
@@ -261,8 +303,8 @@ func backfillSessionRows(db *gorm.DB) error {
 		return nil
 	}
 	return db.Exec(`
-INSERT OR IGNORE INTO llmd_sessions (user_id, session_id, provider_id, default_model, tools_json, created_at, updated_at)
-SELECT a.user_id, a.id, a.provider_id, a.default_model, a.tools_json, a.created_at, a.updated_at
+INSERT OR IGNORE INTO llmd_sessions (user_id, session_id, provider_id, default_model, created_at, updated_at)
+SELECT a.user_id, a.id, a.provider_id, a.default_model, a.created_at, a.updated_at
 FROM llmd_agents a
 WHERE EXISTS (
   SELECT 1 FROM llmd_chat_messages m

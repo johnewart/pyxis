@@ -417,11 +417,27 @@ func New(cfg Config) (*Host, error) {
 	// Executor-bound tools dispatch through the hub; inline names are read
 	// live from the registry (tools are installed after New returns).
 	h.llm.HandlerSet().SetExecutor(h.toolHub)
+	h.llm.HandlerSet().SetCredentialResolver(store.NewWebhookCredentialRepo(db))
 	// Every tool dispatch (chat loop, MCP, InvokeTool) goes through this one
 	// handler set, so observing it here counts all of them.
 	h.llm.HandlerSet().SetObserver(metrics.NewTools(h.metrics))
 	h.llm.ResultMetrics = metrics.NewTurnResults(h.metrics)
+	if toolRecords := store.NewToolRecordRepo(db); toolRecords != nil {
+		h.llm.ToolRecords = toolRecords
+	}
+	h.llm.ToolRecordMetrics = metrics.NewToolRecords(h.metrics)
 	llmSrv := h.llm
+	h.toolHub.ProtectedOwner = func(name string) (string, bool) {
+		if llmSrv.Tools == nil {
+			return "", false
+		}
+		def, ok := llmSrv.Tools.Get(name)
+		if !ok || !def.GetProtected() {
+			return "", false
+		}
+		owner, _ := llmSrv.Tools.Owner(name)
+		return owner, true
+	}
 	h.toolHub.InlineNames = func() map[string]struct{} {
 		out := map[string]struct{}{}
 		if llmSrv.Tools == nil {
@@ -442,6 +458,7 @@ func New(cfg Config) (*Host, error) {
 	// or keep a todo list — with no error, because registration is additive and
 	// an unregistered tool is simply never advertised. A Host cannot half-wire
 	// an agent, which is the main reason this facade exists at all.
+	runtimes.SetBuiltins(h.llm.Tools)
 	if err := server.InstallCoreTools(h.llm, toolexec.SessionToolsDeps{
 		Sessions:    h.sessionRepo,
 		Events:      h.sessionEventRepo,

@@ -88,6 +88,8 @@ export type {
   AskChoiceOption,
   AskFileCard,
   AskCard,
+  AskQuestion,
+  AskQuestionResponse,
   AskChoiceResponse,
   AskFileResponse,
   AskCardResponse,

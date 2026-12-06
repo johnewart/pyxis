@@ -235,5 +235,75 @@ func chatUntilMCPWrite(
 	return cli.client.Chat(resumeCtx, []*llmv1.Message{{Role: "user", Content: followUp}}, cli.opt, toolsurface.ToolSet{})
 }
 
+// AssistantMessageBeforeMCPCalls records the last observed ordering for the next task:
+// true means the full assistant message (all tool_use blocks) arrived on the stream before
+// the first MCP tools/call (hold-until-message mode is possible); false means arrival order
+// must be used. Valid only when AssistantOrderingObserved is true.
+var (
+	AssistantMessageBeforeMCPCalls bool
+	AssistantOrderingObserved      bool
+)
+
+// maxToolUseBlocks returns the largest tool_use count in any assistant message in msgs.
+func maxToolUseBlocks(msgs []*llmv1.Message) int {
+	best := 0
+	for _, m := range msgs {
+		if m.GetRole() == "assistant" && len(m.GetToolCalls()) > best {
+			best = len(m.GetToolCalls())
+		}
+	}
+	return best
+}
+
+func TestIntegrationV2AssistantMessageBeforeMCPCalls(t *testing.T) {
+	cli, stub := newIntegrationMCPCLI(t)
+	ctx := claudecode.IntegrationChatContext(t)
+	sink := &claudecode.ToolCaptureSink{}
+	ctx = claudecode.ContextWithToolCaptureSink(ctx, sink)
+
+	toolName := "mcp__" + integrationMCPServerName + "__write_file"
+	prompt := strings.Join([]string{
+		"In a single response, call the MCP tool " + toolName + " twice in parallel:",
+		"once with path=\"a.txt\" content=\"a\" and once with path=\"b.txt\" content=\"b\".",
+		"Emit both tool calls together in the same message, not one after the other.",
+		"Do not output XML or describe the calls in prose. After both succeed, reply with exactly: done",
+	}, " ")
+
+	// At the first tools/call, drain the sink: if an assistant message with tool_use blocks
+	// is already there, it arrived on the stream before the call.
+	var (
+		seenBeforeFirstCall []*llmv1.Message
+		firstCallSeq        int
+	)
+	stub.setOnToolsCall(func(seq int, _ string) {
+		if seq == 1 {
+			firstCallSeq = seq
+			seenBeforeFirstCall = sink.Take()
+		}
+	})
+
+	msgs := []*llmv1.Message{{Role: "user", Content: prompt}}
+	err := cli.client.ChatStream(ctx, msgs, cli.opt, toolsurface.ToolSet{}, func(*llmv1.ConversationStreamFrame) error { return nil })
+	if err != nil {
+		t.Fatalf("ChatStream: %v", err)
+	}
+	after := sink.Take()
+	calls := stub.receivedCalls()
+	t.Logf("MCP tools/call arrivals: %+v", calls)
+
+	before := maxToolUseBlocks(seenBeforeFirstCall)
+	later := maxToolUseBlocks(after)
+	if before < 2 && later < 2 {
+		t.Fatalf("no round with two or more tool_use blocks observed (before first call max=%d, after max=%d, mcp calls=%d)",
+			before, later, len(calls))
+	}
+	if firstCallSeq == 0 {
+		t.Fatalf("no MCP tools/call observed")
+	}
+	AssistantOrderingObserved = true
+	AssistantMessageBeforeMCPCalls = before >= 2
+	t.Logf("RESULT: assistant message with all tool_use blocks arrived before first MCP tools/call = %v", AssistantMessageBeforeMCPCalls)
+}
+
 // TestIntegrationBuildTagActive confirms this package only compiles with -tags=integration.
 func TestIntegrationBuildTagActive(t *testing.T) {}

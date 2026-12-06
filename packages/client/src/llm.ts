@@ -29,6 +29,7 @@ import {
   type SystemPromptSectionWire,
 } from "./systemPromptSectionsWire.js";
 import {
+  AskCardAnswerMode,
   CacheOptions_PromptCacheMode,
   CallOptionsSchema,
   ChatStreamRequestSchema,
@@ -43,6 +44,7 @@ import {
   type OpenRouterCallOptions,
   ResponseFormat_Kind,
   ResponseFormatSchema,
+  TerminalKind,
   ToolClassification,
   ToolDefinitionSchema,
   type AssistantReply,
@@ -156,6 +158,12 @@ export type ClientTool = {
   ) => Promise<string | ClientToolResult> | string | ClientToolResult;
   /** Query vs mutation for llmd read-only enforcement. Defaults to mutation when unset. */
   classification?: ToolClassification;
+  /** Declares the tool read-only; unset means not read-only. */
+  readOnly?: boolean;
+  /** Declares the tool non-replaceable: later registrations of the same name are rejected. */
+  protected?: boolean;
+  /** Whether a call ends the turn: NEVER (default), ALWAYS, or POSSIBLY (the result decides). */
+  terminalKind?: TerminalKind;
 };
 
 function toolArgsFromJson(s: string | undefined): Record<string, unknown> {
@@ -188,6 +196,9 @@ export function clientToolToRegisterProto(t: ClientTool): ToolDefinition {
     description: grpcSafeString(t.description ?? ""),
     parametersSchemaJson: grpcSafeString(parametersSchemaJson),
     classification,
+    readOnly: t.readOnly ?? false,
+    protected: t.protected ?? false,
+    terminalKind: t.terminalKind ?? TerminalKind.NEVER,
     // protobuf-es models oneofs as a tagged union rather than ts-proto's flat
     // optional fields, so the execution variant is selected by `case`.
     ...(t.execute
@@ -942,19 +953,27 @@ export class LlmdClient {
    * answer, or — once sent — updates it in place without a new turn
    * (`updatedExisting`, no `entry`).
    *
-   * `continueWithTools`: the answer's turn runs with tools enabled ("answer and
-   * continue"). Default false ("answer and stop"): the agent replies without
-   * running tools. Only the first answer's choice applies.
+   * `mode`: ANSWER (default; normal turn), ANSWER_LIMITED (at most
+   * `maxToolRounds` rounds of tool calls, default 1, then a text-only reply)
+   * or SAVE (no turn; attached to the user's next message). Only the first
+   * answer's choice applies.
    */
   async answerAskCard(
     cardId: string,
     responseJson: string,
-    opts?: { continueWithTools?: boolean }
+    opts?: { mode?: "ANSWER" | "ANSWER_LIMITED" | "SAVE"; maxToolRounds?: number }
   ): Promise<{ entry?: QueuedMessage; updatedExisting: boolean }> {
     const sid = this.requireSessionId("answerAskCard");
-    const continueWithTools = opts?.continueWithTools === true;
+    const answerMode =
+      opts?.mode === "ANSWER_LIMITED"
+        ? AskCardAnswerMode.ANSWER_LIMITED
+        : opts?.mode === "SAVE"
+          ? AskCardAnswerMode.SAVE
+          : AskCardAnswerMode.ANSWER;
+    const maxToolRounds = opts?.maxToolRounds ?? 0;
     const res = await callUnary(
-      (o) => this.client.answerAskCard({ sessionId: sid, cardId, responseJson, continueWithTools }, o),
+      (o) =>
+        this.client.answerAskCard({ sessionId: sid, cardId, responseJson, answerMode, maxToolRounds }, o),
       this.headers,
       undefined,
       { label: "answerAskCard" }

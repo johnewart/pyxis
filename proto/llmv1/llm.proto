@@ -76,7 +76,8 @@ message AskFileCard {
   repeated string accepted_mime_types = 1;
 }
 
-message AskCard {
+// One typed question inside an AskCard.
+message AskQuestion {
   string id = 1;
   string title = 2;
   string text = 3;
@@ -89,6 +90,13 @@ message AskCard {
     AskFileCard file = 7;
     // TEXT needs no body — title/text carries the whole question.
   }
+}
+
+// An ask card holds one or more typed questions.
+message AskCard {
+  string id = 1;
+  string title = 2;
+  repeated AskQuestion questions = 3;
 }
 
 message AskChoiceResponse {
@@ -104,15 +112,23 @@ message AskFileResponse {
   bytes content = 4;
 }
 
-message AskCardResponse {
-  // Correlator: the AskCard.id being answered.
-  string card_id = 1;
+// The answer to one AskQuestion.
+message AskQuestionAnswer {
+  // Correlator: the AskQuestion.id being answered.
+  string question_id = 1;
   AskCardType type = 2;
   string additional_text = 3;
   oneof body {
     AskChoiceResponse choice = 4;
     AskFileResponse file = 5;
   }
+}
+
+message AskCardResponse {
+  // Correlator: the AskCard.id being answered.
+  string card_id = 1;
+  // One answer per question.
+  repeated AskQuestionAnswer answers = 2;
 }
 
 // A tracked document attached to a turn: the full CURRENT body (frontmatter
@@ -416,9 +432,15 @@ message ToolExecutionHttpWebhook {
   string url = 1;
   // 0 = server default timeout for webhook tools.
   int32 timeout_seconds = 2;
+  // Inline secret: rejected at registration; kept only for wire compatibility.
   optional string bearer_token = 3;
+  // Inline secret: rejected at registration; kept only for wire compatibility.
   // If set, hex-encoded HMAC-SHA256 of the raw JSON body, sent as X-Llmd-Signature.
   optional string hmac_secret = 4;
+  // Name of a stored tenant credential used as the bearer token.
+  optional string bearer_credential_ref = 5;
+  // Name of a stored tenant credential used as the HMAC-SHA256 key.
+  optional string hmac_credential_ref = 6;
 }
 
 // Client runs the tool; llmd blocks until the result arrives (or timeout).
@@ -454,6 +476,22 @@ message ToolDefinition {
   // Execution order hint: lower runs first; unset means default. Affects
   // execution order only, not transcript order.
   optional int32 priority = 15;
+  // Declares the tool read-only (changes nothing). Unset means false: not
+  // read-only. Independent of classification; nothing is inferred from it.
+  bool read_only = 16;
+  // Declares the tool non-replaceable: registering another tool with the same
+  // name fails. Built-in registrations are always protected.
+  bool protected = 17;
+  // Whether a call to this tool ends the turn. Default NEVER.
+  TerminalKind terminal_kind = 18;
+}
+
+// Whether a tool call ends the turn: NEVER (default), ALWAYS, or POSSIBLY
+// (the call's result decides).
+enum TerminalKind {
+  TERMINAL_KIND_NEVER = 0;
+  TERMINAL_KIND_ALWAYS = 1;
+  TERMINAL_KIND_POSSIBLY = 2;
 }
 
 // Execution binding: the tool runs on a connected executor (ToolProviderService
@@ -1824,6 +1862,9 @@ message TurnOptions {
   // between one turn ending and the next queued one starting never jumps the
   // queue. Ignored on queued entries.
   bool queue_if_busy = 2;
+  // Limits the turn to N rounds that can call tools, then one text-only
+  // round. 0 = no limit.
+  int32 max_tool_rounds = 3;
 }
 
 // ChatStream with turn_options.queue_if_busy found the session busy and put
@@ -1961,9 +2002,23 @@ message AnswerAskCardRequest {
   // JSON-encoded AskCardResponse (packages/core/src/askCard.ts); its cardId
   // must equal card_id. The provider-facing summary is built server-side.
   string response_json = 3;
-  // When true, the answer's turn runs with tools enabled so the agent can
-  // carry on working. Default false: tools disabled on the answer's turn.
-  bool continue_with_tools = 4;
+  // Deprecated and unused: use answer_mode / max_tool_rounds.
+  bool continue_with_tools = 4 [deprecated = true];
+  AskCardAnswerMode answer_mode = 5;
+  // With ANSWER_LIMITED: N rounds of tool calls then a text-only reply
+  // (0 = default 1).
+  int32 max_tool_rounds = 6;
+}
+
+enum AskCardAnswerMode {
+  // Same as ANSWER.
+  ASK_CARD_ANSWER_MODE_UNSPECIFIED = 0;
+  // Normal turn.
+  ASK_CARD_ANSWER_MODE_ANSWER = 1;
+  // Turn limited to max_tool_rounds tool rounds, then a text-only reply.
+  ASK_CARD_ANSWER_MODE_ANSWER_LIMITED = 2;
+  // No turn; the answer attaches to the user's next message.
+  ASK_CARD_ANSWER_MODE_SAVE = 3;
 }
 message AnswerAskCardResponse {
   // The queued entry carrying the answer; unset when an already-sent answer

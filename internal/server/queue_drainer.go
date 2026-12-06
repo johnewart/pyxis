@@ -10,6 +10,7 @@ import (
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/serverutil"
 	"github.com/johnewart/pyxis/internal/store"
+	"github.com/johnewart/pyxis/internal/toolexec"
 	"github.com/johnewart/pyxis/llmdlog"
 	"google.golang.org/grpc/metadata"
 )
@@ -332,6 +333,7 @@ func (s *LlmServer) runQueuedEntry(ctx context.Context, sc serverutil.Scope, sid
 	if entry.TurnOptions().DisableTools {
 		req.TurnOptions = &llmv1.TurnOptions{DisableTools: true}
 	}
+	applyQueuedRoundLimit(req, entry.TurnOptions().MaxToolRounds)
 	err = s.ChatStream(req, stream)
 	close(stopHB)
 	<-hbDone
@@ -342,6 +344,28 @@ func (s *LlmServer) runQueuedEntry(ctx context.Context, sc serverutil.Scope, sid
 		llmdlog.Stdout("server", llmdlog.LevelDebug, "queue drain: entry=%q started without a recorded turn id", entry.ID)
 	}
 	return didStart, err
+}
+
+// applyQueuedRoundLimit limits req's turn to n rounds that can call tools,
+// then one text-only round: MaxToolRounds = n+1 with the final round enabled
+// (the wrapUp branch of ChatStream). n <= 0 leaves the request unchanged; n is
+// capped at toolexec.MaxToolRoundsCap-1.
+func applyQueuedRoundLimit(req *llmv1.ChatStreamRequest, n int) {
+	if n <= 0 {
+		return
+	}
+	if n > toolexec.MaxToolRoundsCap-1 {
+		n = toolexec.MaxToolRoundsCap - 1
+	}
+	if req.TurnOptions == nil {
+		req.TurnOptions = &llmv1.TurnOptions{}
+	}
+	req.TurnOptions.MaxToolRounds = int32(n)
+	total := int32(n + 1)
+	req.Options = &llmv1.CallOptions{
+		MaxToolRounds: &total,
+		FinalRound:    &llmv1.FinalRoundOptions{Enabled: true},
+	}
 }
 
 // firstClientOwnedTool returns the name of a delegate_to_client tool the model

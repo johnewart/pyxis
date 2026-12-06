@@ -322,7 +322,7 @@ export interface AskCardAnswerCapableClient {
   answerAskCard(
     cardId: string,
     responseJson: string,
-    opts?: { continueWithTools?: boolean }
+    opts?: { mode?: 'ANSWER' | 'ANSWER_LIMITED' | 'SAVE'; maxToolRounds?: number }
   ): Promise<{ entry?: QueuedMessage; updatedExisting: boolean }>;
 }
 
@@ -629,8 +629,8 @@ export type LlmdChatDriver = {
    * writing the answer attachment directly (recorded, but the agent does not
    * resume). Wire to `ChatPanel`'s `onAskCardSubmit`.
    *
-   * `options.continueWithTools` ("Answer & continue") lets the answer's turn
-   * run tools; omitted or false ("Answer & stop") runs it with tools off.
+   * `options.mode` is ANSWER (normal turn), ANSWER_LIMITED (`maxToolRounds`
+   * rounds of tools, then text only) or SAVE (no turn).
    */
   submitAskCard: (response: AskCardResponse, options?: AskCardSubmitOptions) => Promise<void>;
   /**
@@ -2146,7 +2146,8 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
       // persisted attachment once its turn runs.
       try {
         await c.answerAskCard(card.id, encodeAskCardResponse(response), {
-          continueWithTools: options?.continueWithTools === true,
+          mode: options?.mode ?? 'ANSWER',
+          ...(options?.maxToolRounds !== undefined ? { maxToolRounds: options.maxToolRounds } : {}),
         });
         setAttachmentsError(undefined);
       } catch (err) {

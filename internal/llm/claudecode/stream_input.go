@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/internal/llm/common/roundhook"
 )
 
 type streamUserEnvelope struct {
@@ -75,8 +76,17 @@ func writeStreamUserLines(w io.Writer, lines []string) error {
 // injected assistant frames as untrusted), and a tool_result block without its
 // tool_use would be rejected by the API.
 func messagesToStreamUserLines(messages []*llmv1.Message, resumeSessionID string) ([]string, error) {
+	return messagesToStreamUserLinesNote(messages, resumeSessionID, nil)
+}
+
+// messagesToStreamUserLinesNote is messagesToStreamUserLines with a note, built
+// from the previous turn's not-executed calls, prepended as the first block.
+func messagesToStreamUserLinesNote(messages []*llmv1.Message, resumeSessionID string, notExecuted []roundhook.NotExecuted) ([]string, error) {
 	resumed := strings.TrimSpace(resumeSessionID) != ""
 	var blocks []map[string]any
+	if note := notExecutedNote(notExecuted); note != "" && resumed {
+		blocks = append(blocks, map[string]any{"type": "text", "text": note})
+	}
 	for _, m := range messages {
 		if text, ok := messageToStreamText(m, resumed); ok {
 			blocks = append(blocks, map[string]any{"type": "text", "text": text})
@@ -90,6 +100,23 @@ func messagesToStreamUserLines(messages []*llmv1.Message, resumeSessionID string
 		return nil, err
 	}
 	return []string{line}, nil
+}
+
+// notExecutedNote lists the calls answered "Not executed" in the previous turn.
+func notExecutedNote(calls []roundhook.NotExecuted) string {
+	if len(calls) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("[Note: these tool calls from the previous turn were not executed]\n")
+	for _, c := range calls {
+		b.WriteString("- " + c.Name)
+		if c.CallID != "" {
+			b.WriteString(" (call " + c.CallID + ")")
+		}
+		b.WriteString(": " + c.Reason + "\n")
+	}
+	return strings.TrimRight(b.String(), "\n")
 }
 
 // messageToStreamText renders one llmd message as a text block for the single

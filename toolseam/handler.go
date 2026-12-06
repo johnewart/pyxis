@@ -76,6 +76,9 @@ type Invocation struct {
 	TurnID string
 	// Origin records which dispatch path produced this invocation.
 	Origin Origin
+	// TerminalKind is the tool definition's declared terminal kind. A result's
+	// ends_turn is honored only for ALWAYS and POSSIBLY tools.
+	TerminalKind llmv1.TerminalKind
 }
 
 // Origin identifies the dispatch path a tool invocation came from.
@@ -125,6 +128,31 @@ type Handlers struct {
 	cards CardSink
 	// observer sees every dispatch through this set; guarded by mu.
 	observer InvocationObserver
+	// credentials resolves webhook credential references; guarded by mu.
+	credentials CredentialResolver
+}
+
+// CredentialResolver returns the secret stored under ref for tenantID. It
+// must not return another tenant's secret.
+type CredentialResolver interface {
+	Resolve(ctx context.Context, tenantID, ref string) (secret string, err error)
+}
+
+// SetCredentialResolver installs (or clears, with nil) the credential resolver.
+func (h *Handlers) SetCredentialResolver(r CredentialResolver) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.credentials = r
+}
+
+// CredentialResolver returns the installed resolver, or nil. Safe on a nil receiver.
+func (h *Handlers) CredentialResolver() CredentialResolver {
+	if h == nil {
+		return nil
+	}
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return h.credentials
 }
 
 // Binding names how a tool definition executes.
@@ -315,7 +343,7 @@ func RunInlineBuiltin(ctx context.Context, name string, handlers *Handlers, inv 
 		}
 	}
 	if res.EndsTurn {
-		TurnControlFrom(ctx).RequestEnd(EndTurnRequest{ToolCallID: inv.ToolCallID, ToolName: name, Source: "inline"})
+		RequestEndFromResult(ctx, inv.TerminalKind, EndTurnRequest{ToolCallID: inv.ToolCallID, ToolName: name, Source: "inline"})
 	}
 	return res.Content, true, ""
 }

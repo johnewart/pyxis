@@ -59,6 +59,7 @@ func (r surfaceRuntimes) SessionState(ctx context.Context, ref toolsurface.Sessi
 		Registered: ma.Tools.Snapshot(),
 		Disabled:   ma.DisabledToolSet(),
 		PolicyName: ma.ToolPolicyName(),
+		ReadOnly:   ma.ReadOnly(),
 	}, true
 }
 
@@ -136,6 +137,15 @@ func (s *LlmServer) refuseUnoffered(ctx context.Context, def *llmv1.ToolDefiniti
 	default:
 		return "tool is not registered", nil
 	}
+}
+
+// isReadOnlyPolicy reports whether err is the surface's refusal under the session read-only policy.
+func isReadOnlyPolicy(err error) bool { return errors.Is(err, toolsurface.ErrReadOnlyPolicy) }
+
+// readOnlyPolicyMessage is the failed tool result for a call refused by the
+// session read-only policy. It never ends the turn.
+func readOnlyPolicyMessage(name string) string {
+	return "tool " + name + " is not permitted: this session is read-only"
 }
 
 // isNotOffered reports whether err is the surface's refusal of an unoffered tool.

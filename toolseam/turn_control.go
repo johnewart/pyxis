@@ -3,6 +3,9 @@ package toolseam
 import (
 	"context"
 	"sync"
+
+	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/llmdlog"
 )
 
 // EndTurnRequest records one tool's request to end the current chat turn.
@@ -12,6 +15,8 @@ type EndTurnRequest struct {
 	// Source names the dispatch path that observed the request
 	// ("inline", "executor", "provider", "client").
 	Source string
+	// Reason says why the turn ends, for logs and the failed turn result.
+	Reason string
 }
 
 // TurnControl collects end-turn requests from the tool calls of one agent-loop
@@ -56,6 +61,53 @@ func (t *TurnControl) Requests() []EndTurnRequest {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return append([]EndTurnRequest(nil), t.requests...)
+}
+
+// First returns the earliest recorded end-turn request, and false when there
+// is none. The round planner reads it to learn who decided the turn's end.
+func (t *TurnControl) First() (EndTurnRequest, bool) {
+	if t == nil {
+		return EndTurnRequest{}, false
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if len(t.requests) == 0 {
+		return EndTurnRequest{}, false
+	}
+	return t.requests[0], true
+}
+
+// toolErrorLog reports a tool misusing the end-turn contract. Tests replace it.
+var toolErrorLog = func(format string, args ...any) {
+	llmdlog.Stdout("toolseam", llmdlog.LevelError, format, args...)
+}
+
+// RequestEndFromResult handles a tool result that says ends_turn. Only a
+// POSSIBLY terminal tool may end the turn by its result (an ALWAYS tool ends
+// it regardless): for a NEVER tool the claim is logged as a tool error and no
+// end is requested. It reports whether an end was requested.
+func RequestEndFromResult(ctx context.Context, kind llmv1.TerminalKind, req EndTurnRequest) bool {
+	if kind != llmv1.TerminalKind_TERMINAL_KIND_POSSIBLY && kind != llmv1.TerminalKind_TERMINAL_KIND_ALWAYS {
+		toolErrorLog("tool returned ends_turn but is not terminal: tool=%q call=%q source=%s kind=%s; the turn continues",
+			req.ToolName, req.ToolCallID, req.Source, kind)
+		return false
+	}
+	TurnControlFrom(ctx).RequestEnd(req)
+	return true
+}
+
+type terminalKindKey struct{}
+
+// WithTerminalKind attaches the called tool's declared terminal kind to ctx,
+// for dispatch paths that receive no ToolDefinition (the provider hub).
+func WithTerminalKind(ctx context.Context, kind llmv1.TerminalKind) context.Context {
+	return context.WithValue(ctx, terminalKindKey{}, kind)
+}
+
+// TerminalKindFrom returns the kind set by WithTerminalKind, NEVER when none.
+func TerminalKindFrom(ctx context.Context) llmv1.TerminalKind {
+	k, _ := ctx.Value(terminalKindKey{}).(llmv1.TerminalKind)
+	return k
 }
 
 // turnControlKey is the unexported context key for TurnControl; the only way

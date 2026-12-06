@@ -17,6 +17,7 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/common"
 	"github.com/johnewart/pyxis/internal/llm/common/assistanttext"
 	"github.com/johnewart/pyxis/internal/llm/common/memctx"
+	"github.com/johnewart/pyxis/internal/llm/common/roundhook"
 	"github.com/johnewart/pyxis/internal/llm/common/suffixwire"
 	"github.com/johnewart/pyxis/internal/llm/llmerr"
 	"github.com/johnewart/pyxis/llmdlog"
@@ -187,7 +188,8 @@ func (c *V2Client) runStreamAttemptV2(
 	}
 
 	resumeID := ResumeSessionIDFromContext(ctx)
-	userLines, err := messagesToStreamUserLines(messages, resumeID)
+	notExec := takeNotExecutedForTurn(ctx, resumeID)
+	userLines, err := messagesToStreamUserLinesNote(messages, resumeID, notExec)
 	if err != nil {
 		return nil, err
 	}
@@ -233,6 +235,15 @@ func (c *V2Client) runStreamAttemptV2(
 	registerClaudeAgentPID(ctx, cmd)
 
 	kill := func() { killClaudeCLIProcessTree(cmd) }
+	// Register the turn so the MCP round gate can stop this process and
+	// receive the assistant message's tool_use names.
+	var gateKeys []string
+	if run, ok := agentpid.FromContext(ctx); ok {
+		gateKeys = []string{run.SessionID, run.AgentID}
+	}
+	gateTurn, endGateTurn := roundhook.Begin(kill, gateKeys...)
+	defer endGateTurn()
+	ctx = roundhook.WithTurn(ctx, gateTurn)
 	procDone := make(chan struct{})
 	go func() {
 		_ = cmd.Wait()
@@ -566,6 +577,11 @@ func (c *V2Client) consumeStreamV2(
 				visAsstRaw = full
 				reconcileVisible()
 			}
+			if t := roundhook.FromContext(ctx); t != nil {
+				if names := assistantToolUseNames(msg); len(names) > 0 {
+					t.Announce(names)
+				}
+			}
 			// Capture tool_use blocks for persistence in SQLite.
 			if sink := ToolCaptureSinkFromContext(ctx); sink != nil {
 				captureAssistantMessage(sink, msg)
@@ -691,4 +707,18 @@ func reconcileClaudeVisibleSuffix(fedRaw, canonical string) (suffix, newFed stri
 		return canonical, canonical
 	}
 	return canonical, canonical
+}
+
+// takeNotExecutedForTurn returns the not-executed records for this turn's
+// session. It takes them only on a resumed turn: that is the only turn that
+// shows the note, so a non-resumed turn leaves them for the next resume.
+func takeNotExecutedForTurn(ctx context.Context, resumeID string) []roundhook.NotExecuted {
+	if strings.TrimSpace(resumeID) == "" {
+		return nil
+	}
+	run, ok := agentpid.FromContext(ctx)
+	if !ok {
+		return nil
+	}
+	return roundhook.TakeNotExecuted(run.SessionID, run.AgentID)
 }

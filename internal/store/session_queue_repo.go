@@ -195,7 +195,8 @@ func (r *SessionQueueRepo) enqueue(ctx context.Context, sc serverutil.Scope, ses
 		State:     string(QueuedPending),
 		Position:  float64(r.clock().UnixNano()),
 
-		DisableTools: opts.DisableTools,
+		DisableTools:  opts.DisableTools,
+		MaxToolRounds: opts.MaxToolRounds,
 	}
 	if front {
 		row.Position -= frontPositionOffset

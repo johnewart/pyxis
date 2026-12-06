@@ -19,6 +19,7 @@ import (
 
 	"github.com/johnewart/pyxis/llmdlog"
 
+	"github.com/johnewart/pyxis/internal/llm/common"
 	"github.com/johnewart/pyxis/internal/toolexec"
 	"github.com/johnewart/pyxis/llmdtools"
 	"github.com/johnewart/pyxis/toolregistry"
@@ -66,6 +67,9 @@ func InstallCoreTools(s *LlmServer, deps toolexec.SessionToolsDeps, extra ...llm
 	}
 	if err := toolexec.RegisterSessionTools(s.Tools, handlers, deps); err != nil {
 		return fmt.Errorf("register session tools: %w", err)
+	}
+	if err := s.Tools.RegisterBuiltin(common.SubmitResultPlaceholder(), common.SubmitResultBuiltinOwner); err != nil {
+		return fmt.Errorf("register submit_result built-in: %w", err)
 	}
 	return nil
 }
