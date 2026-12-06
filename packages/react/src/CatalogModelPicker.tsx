@@ -84,6 +84,8 @@ export type CatalogModelPickerProps = {
    * columns; 'flat' lists every provider's models at once.
    */
   layout?: 'columns' | 'flat';
+  /** The size of the badge showing the selection (default 'sm'). */
+  badgeSize?: 'xs' | 'sm' | 'md' | 'lg';
 };
 
 export function formatCatalogModelPickerLabel(
@@ -132,6 +134,7 @@ export function CatalogModelPicker({
   buildTree,
   keepOrder,
   layout,
+  badgeSize = 'sm',
 }: CatalogModelPickerProps) {
   const allModelOptions = options;
 
@@ -252,7 +255,7 @@ export function CatalogModelPicker({
       }}
     >
       <Badge
-        size="sm"
+        size={badgeSize}
         variant="light"
         color="violet"
         radius="sm"
