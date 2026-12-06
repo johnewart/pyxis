@@ -109,6 +109,10 @@ type Options struct {
 	// MaxParallelSessions bounds the child steps one run executes at once,
 	// across its fan_out steps; <=0 uses DefaultMaxParallelSessions.
 	MaxParallelSessions int
+	// EventRing and EventBuffer size the per-run event ring and each
+	// subscriber's channel; <=0 uses the defaults.
+	EventRing   int
+	EventBuffer int
 }
 
 // Engine executes pipeline runs.
@@ -126,6 +130,11 @@ type Engine struct {
 	stopping bool
 	subs     map[string][]chan ProgressFrame
 	lastProg map[string]ProgressFrame
+
+	// bus holds the per-run event buses; eventRing and eventBuf size them.
+	bus       map[string]*runBus
+	eventRing int
+	eventBuf  int
 }
 
 type activeRun struct {
@@ -147,8 +156,16 @@ func New(repo *store.PipelineRunRepo, runner StepRunner, opts Options) *Engine {
 	if sl <= 0 {
 		sl = DefaultMaxParallelSessions
 	}
+	ring, buf := opts.EventRing, opts.EventBuffer
+	if ring <= 0 {
+		ring = DefaultEventRing
+	}
+	if buf <= 0 {
+		buf = DefaultEventBuffer
+	}
 	return &Engine{repo: repo, runner: runner, limit: limit, metrics: opts.Metrics, hooks: opts.Hooks, sessionLimit: sl,
-		active: map[string]*activeRun{}, subs: map[string][]chan ProgressFrame{}, lastProg: map[string]ProgressFrame{}}
+		active: map[string]*activeRun{}, subs: map[string][]chan ProgressFrame{}, lastProg: map[string]ProgressFrame{},
+		bus: map[string]*runBus{}, eventRing: ring, eventBuf: buf}
 }
 
 // Progress is the concrete definition of progress between two consecutive
@@ -184,7 +201,7 @@ func (e *Engine) StartRun(ctx context.Context, sc serverutil.Scope, id, name str
 		ID: id, PipelineName: name, DefinitionJSON: string(defJSON), InputJSON: inputJSON,
 		Status: store.PipelineRunRunning,
 	}
-	if err := e.repo.CreateRun(ctx, sc, row); err != nil {
+	if err := e.createRun(ctx, sc, row); err != nil {
 		return fmt.Errorf("start pipeline run: %w", err)
 	}
 	e.launch(sc, row)
@@ -317,7 +334,7 @@ func (e *Engine) finish(ctx context.Context, sc serverutil.Scope, row *store.Pip
 	if status == store.PipelineRunCanceled {
 		row.FailureReason = ""
 	}
-	if err := e.repo.UpdateRun(context.WithoutCancel(ctx), sc, row); err != nil {
+	if err := e.updateRun(context.WithoutCancel(ctx), sc, row); err != nil {
 		return fmt.Errorf("finish pipeline run %s: %w", row.ID, err)
 	}
 	return nil
@@ -345,7 +362,7 @@ func (e *Engine) loop(ctx context.Context, ar *activeRun, sc serverutil.Scope, r
 	}
 	if row.Status != store.PipelineRunRunning {
 		row.Status = store.PipelineRunRunning
-		if err := e.repo.UpdateRun(ctx, sc, row); err != nil {
+		if err := e.updateRun(ctx, sc, row); err != nil {
 			return store.PipelineRunFailed, fmt.Errorf("mark run running: %w", err)
 		}
 	}
@@ -391,7 +408,7 @@ func (e *Engine) loop(ctx context.Context, ar *activeRun, sc serverutil.Scope, r
 		}
 		row.OutputJSON = out
 		row.CurrentStep++
-		if err := e.repo.UpdateRun(ctx, sc, row); err != nil {
+		if err := e.updateRun(ctx, sc, row); err != nil {
 			return store.PipelineRunFailed, fmt.Errorf("store step output: %w", err)
 		}
 	}
@@ -436,7 +453,7 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 			// Left over from an interrupted engine: record it and move on.
 			now := time.Now()
 			a.Status, a.FinishedAt = "interrupted", &now
-			if err := e.repo.UpdateAttempt(ctx, sc, a); err != nil {
+			if err := e.updateAttempt(ctx, sc, a); err != nil {
 				return "", nil, false, fmt.Errorf("close interrupted attempt: %w", err)
 			}
 		}
@@ -455,7 +472,7 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 			StepIndex: row.CurrentStep, Attempt: attempt, StepName: step.Name,
 			Status: "running", InputJSON: input, SessionID: row.SessionID,
 		}
-		if err := e.repo.CreateAttempt(ctx, sc, att); err != nil {
+		if err := e.createAttempt(ctx, sc, att); err != nil {
 			return "", nil, false, fmt.Errorf("create attempt: %w", err)
 		}
 		start := time.Now()
@@ -505,7 +522,7 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 			}
 			att.Reasons = string(b)
 		}
-		if err := e.repo.UpdateAttempt(context.WithoutCancel(ctx), sc, att); err != nil {
+		if err := e.updateAttempt(context.WithoutCancel(ctx), sc, att); err != nil {
 			return "", nil, false, fmt.Errorf("update attempt: %w", err)
 		}
 		e.metrics.StepAttempt(outcome, time.Since(start))

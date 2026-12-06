@@ -22,15 +22,22 @@ import (
 const (
 	defaultRunListPage = 50
 	maxRunListPage     = 500
-	watchPollInterval  = 200 * time.Millisecond
 )
+
+// RunReader is the read side of the run repository the server uses. Tests
+// wrap it to count reads.
+type RunReader interface {
+	GetRun(ctx context.Context, sc serverutil.Scope, id string) (*store.PipelineRunRow, error)
+	ListRunsPage(ctx context.Context, sc serverutil.Scope, statuses []string, limit int, afterID string) ([]store.PipelineRunRow, error)
+	ListAttempts(ctx context.Context, sc serverutil.Scope, runID string) ([]store.PipelineStepAttemptRow, error)
+}
 
 // PipelineServer implements pipeline.v1.PipelineService over the pipeline
 // engine and its run repository.
 type PipelineServer struct {
 	pipelinev1.UnimplementedPipelineServiceServer
 	Engine *pipeline.Engine
-	Repo   *store.PipelineRunRepo
+	Repo   RunReader
 }
 
 var _ pipelinev1.PipelineServiceServer = (*PipelineServer)(nil)
@@ -225,68 +232,133 @@ func (s *PipelineServer) WatchRun(req *pipelinev1.WatchRunRequest, stream pipeli
 	if strings.TrimSpace(req.GetRunId()) == "" {
 		return status.Error(codes.InvalidArgument, "run_id is required")
 	}
-	run, err := s.loadRun(ctx, sc, req.GetRunId())
-	if err != nil {
-		return err
-	}
-	if err := stream.Send(&pipelinev1.RunEvent{
-		RunId: run.GetRunId(), RunStatus: run.GetStatus(), Snapshot: run, AtUnixMs: time.Now().UnixMilli(),
-	}); err != nil {
-		return err
-	}
-	seen := map[string]pipelinev1.RunStatus{}
-	for _, a := range run.GetAttempts() {
-		seen[attemptKey(a)] = a.GetStatus()
-	}
-	last := run.GetStatus()
-	t := time.NewTicker(watchPollInterval)
-	defer t.Stop()
-	progress, stopProgress := s.Engine.WatchProgress(req.GetRunId())
+	id := req.GetRunId()
+	progress, stopProgress := s.Engine.WatchProgress(id)
 	defer stopProgress()
-	for !isTerminal(last) {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case f, ok := <-progress:
-			if !ok {
-				progress = nil
-				continue
-			}
-			if err := stream.Send(&pipelinev1.RunEvent{
-				RunId: f.RunID, RunStatus: last, AtUnixMs: time.Now().UnixMilli(),
-				FanOutProgress: &pipelinev1.FanOutProgress{Completed: int32(f.Completed), Total: int32(f.Total)},
-			}); err != nil {
-				return err
-			}
-			continue
-		case <-t.C:
-		}
-		cur, err := s.loadRun(ctx, sc, req.GetRunId())
-		if err != nil {
+	after := req.GetAfterSeq()
+	for {
+		sub := s.Engine.SubscribeEvents(id, after)
+		again, err := s.watchEvents(ctx, sc, id, after > 0 && sub.OK, sub, &progress, stream)
+		sub.Cancel()
+		if err != nil || !again {
 			return err
 		}
-		for _, a := range cur.GetAttempts() {
-			k := attemptKey(a)
-			if st, ok := seen[k]; ok && st == a.GetStatus() {
-				continue
+		after = 0
+	}
+}
+
+// watchEvents serves one bus subscription. It returns again=true when the
+// subscriber lagged and must be re-subscribed after a fresh snapshot.
+func (s *PipelineServer) watchEvents(ctx context.Context, sc serverutil.Scope, id string, replay bool, sub pipeline.EventSubscription,
+	progress *<-chan pipeline.ProgressFrame, stream pipelinev1.PipelineService_WatchRunServer) (bool, error) {
+	seen := map[string]pipelinev1.RunStatus{}
+	last := pipelinev1.RunStatus_RUN_STATUS_RUNNING
+	send := func(ev *pipelinev1.RunEvent) error {
+		ev.AtUnixMs = time.Now().UnixMilli()
+		return stream.Send(ev)
+	}
+	handle := func(ev pipeline.Event) error {
+		switch ev.Kind {
+		case pipeline.EventRun:
+			if ev.Run == nil {
+				return nil
 			}
-			seen[k] = a.GetStatus()
-			if err := stream.Send(&pipelinev1.RunEvent{
-				RunId: cur.GetRunId(), RunStatus: cur.GetStatus(), Attempt: a, AtUnixMs: time.Now().UnixMilli(),
-			}); err != nil {
+			last = runStatusToProto(ev.Run.Status)
+			return send(&pipelinev1.RunEvent{RunId: id, RunStatus: last, Seq: ev.Seq})
+		case pipeline.EventAttempt:
+			if ev.Attempt == nil {
+				return nil
+			}
+			pa, err := attemptToProto(ev.Attempt)
+			if err != nil {
 				return err
+			}
+			k := attemptKey(pa)
+			if st, ok := seen[k]; ok && st == pa.GetStatus() && isTerminal(st) {
+				return nil
+			}
+			seen[k] = pa.GetStatus()
+			return send(&pipelinev1.RunEvent{RunId: id, RunStatus: last, Attempt: pa, Seq: ev.Seq})
+		}
+		return nil
+	}
+	if replay {
+		for _, ev := range sub.Replay {
+			if err := handle(ev); err != nil {
+				return false, err
+			}
+			if isTerminal(last) {
+				return false, nil
 			}
 		}
-		if cur.GetStatus() != last {
-			last = cur.GetStatus()
-			if err := stream.Send(&pipelinev1.RunEvent{
-				RunId: cur.GetRunId(), RunStatus: last, AtUnixMs: time.Now().UnixMilli(),
+	} else {
+		run, err := s.loadRun(ctx, sc, id)
+		if err != nil {
+			return false, err
+		}
+		if err := send(&pipelinev1.RunEvent{RunId: id, RunStatus: run.GetStatus(), Snapshot: run}); err != nil {
+			return false, err
+		}
+		for _, a := range run.GetAttempts() {
+			seen[attemptKey(a)] = a.GetStatus()
+		}
+		last = run.GetStatus()
+		if isTerminal(last) {
+			return false, nil
+		}
+	}
+	events := sub.Events
+	for {
+		select {
+		case <-ctx.Done():
+			return false, ctx.Err()
+		case f, ok := <-*progress:
+			if !ok {
+				*progress = nil
+				continue
+			}
+			if err := send(&pipelinev1.RunEvent{
+				RunId: f.RunID, RunStatus: last,
+				FanOutProgress: &pipelinev1.FanOutProgress{Completed: int32(f.Completed), Total: int32(f.Total)},
 			}); err != nil {
-				return err
+				return false, err
+			}
+		case ev, ok := <-events:
+			if !ok {
+				select {
+				case <-sub.Lagged:
+					return true, nil
+				default:
+				}
+				// The run ended or the subscription was canceled.
+				return false, nil
+			}
+			if err := handle(ev); err != nil {
+				return false, err
+			}
+			if isTerminal(last) {
+				return false, nil
 			}
 		}
 	}
-	return nil
+}
+
+func attemptToProto(a *store.PipelineStepAttemptRow) (*pipelinev1.StepAttempt, error) {
+	pa := &pipelinev1.StepAttempt{
+		StepIndex: int32(a.StepIndex), StepName: a.StepName, Attempt: int32(a.Attempt),
+		Status: runStatusToProto(a.Status), InputJson: a.InputJSON, OutputJson: a.OutputJSON,
+		StartedAtUnixMs: a.CreatedAt.UnixMilli(),
+	}
+	if a.FinishedAt != nil {
+		pa.FinishedAtUnixMs = a.FinishedAt.UnixMilli()
+	}
+	if a.Reasons != "" {
+		if err := json.Unmarshal([]byte(a.Reasons), &pa.FailureReasons); err != nil {
+			log.Printf("pipeline server: run %s: decode reasons: %v", a.RunID, err)
+			return nil, status.Error(codes.Internal, "stored failure reasons are invalid")
+		}
+	}
+	return pa, nil
 }
 
 func attemptKey(a *pipelinev1.StepAttempt) string {

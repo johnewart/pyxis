@@ -19,6 +19,19 @@ export function createPipelineClient(transport: Transport): PipelineServiceClien
   return createClient(PipelineService, transport);
 }
 
+/**
+ * Watches a run, resuming after `afterSeq` (0 starts with a snapshot). Each
+ * yielded RunEvent carries its per-run `seq`; keep the last one to resume.
+ */
+export function watchRun(
+  client: PipelineServiceClient,
+  runId: string,
+  afterSeq: bigint | number = 0,
+  options?: { headers: Headers },
+) {
+  return client.watchRun({ runId, afterSeq: BigInt(afterSeq) }, options);
+}
+
 /** Call options that carry the tenant/scope metadata PipelineService requires. */
 export function pipelineCallOptions(scope: ScopeIdentity): { headers: Headers } {
   return { headers: scopeHeaders(scope) };

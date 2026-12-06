@@ -166,6 +166,8 @@ message CancelRunResponse {
 
 message WatchRunRequest {
   string run_id = 1;
+  // Resume after this event seq; 0 starts with a snapshot.
+  int64 after_seq = 2;
 }
 
 message RunEvent {
@@ -179,4 +181,6 @@ message RunEvent {
   int64 at_unix_ms = 5;
   // Set while a fan_out step runs.
   optional FanOutProgress fan_out_progress = 6;
+  // Per-run increasing event sequence number.
+  int64 seq = 7;
 }

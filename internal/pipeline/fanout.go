@@ -131,6 +131,7 @@ func (e *Engine) closeProgress(runID string) {
 	}
 	delete(e.subs, runID)
 	delete(e.lastProg, runID)
+	e.closeBusLocked(runID)
 }
 
 func (e *Engine) publishProgress(f ProgressFrame) {
@@ -206,12 +207,12 @@ func (e *Engine) runFanOut(ctx context.Context, ar *activeRun, sc serverutil.Sco
 			ID: fmt.Sprintf("%s-s%d-a1", row.ID, row.CurrentStep), RunID: row.ID, StepIndex: row.CurrentStep, Attempt: 1,
 			StepName: step.Name, Status: "running", InputJSON: string(itemsJSON), SessionID: row.SessionID,
 		}
-		if err := e.repo.CreateAttempt(ctx, sc, parent); err != nil {
+		if err := e.createAttempt(ctx, sc, parent); err != nil {
 			return "", nil, false, fmt.Errorf("create fan_out attempt: %w", err)
 		}
 	} else {
 		parent.Status, parent.FinishedAt, parent.InputJSON = "running", nil, string(itemsJSON)
-		if err := e.repo.UpdateAttempt(ctx, sc, parent); err != nil {
+		if err := e.updateAttempt(ctx, sc, parent); err != nil {
 			return "", nil, false, fmt.Errorf("reopen fan_out attempt: %w", err)
 		}
 	}
@@ -337,7 +338,7 @@ loop:
 	}
 	now := time.Now()
 	parent.Status, parent.OutputJSON, parent.FinishedAt = "succeeded", string(b), &now
-	if err := e.repo.UpdateAttempt(context.WithoutCancel(ctx), sc, parent); err != nil {
+	if err := e.updateAttempt(context.WithoutCancel(ctx), sc, parent); err != nil {
 		return "", nil, false, fmt.Errorf("update fan_out attempt: %w", err)
 	}
 	return string(b), nil, false, nil

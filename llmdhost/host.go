@@ -51,6 +51,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/test/bufconn"
 	"gorm.io/gorm"
 )
 
@@ -120,6 +121,45 @@ type Host struct {
 	// hooks is the guarded policy hook; never nil (no-op when unconfigured).
 	hooks      *policyhook.Guard
 	policyConn *grpc.ClientConn
+
+	// clientConn is the shared in-process connection (see ClientConn).
+	clientMu   sync.Mutex
+	clientConn *grpc.ClientConn
+	clientLis  *bufconn.Listener
+	clientErr  error
+}
+
+const clientConnBufSize = 1 << 20
+
+// ClientConn returns one shared in-process connection to every Pyxis service
+// on this Host. It is created on first use and closed by Close. The calls go
+// through llmd's own gRPC server, so configured interceptors (and the scope
+// metadata they read) apply exactly as for any other in-process caller. Do
+// not close the returned connection yourself.
+func (h *Host) ClientConn() (*grpc.ClientConn, error) {
+	h.clientMu.Lock()
+	defer h.clientMu.Unlock()
+	if h.clientConn != nil || h.clientErr != nil {
+		return h.clientConn, h.clientErr
+	}
+	srv := h.serveServer()
+	lis := bufconn.Listen(clientConnBufSize)
+	conn, err := grpc.NewClient("passthrough:///pyxis-inproc",
+		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) { return lis.DialContext(ctx) }),
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		_ = lis.Close()
+		h.clientErr = fmt.Errorf("llmdhost: ClientConn: %w", err)
+		return nil, h.clientErr
+	}
+	go func() {
+		if serr := srv.GRPC.Serve(lis); serr != nil {
+			llmdlog.Stdout("llmdhost", llmdlog.LevelDebug, "in-process listener stopped: %v", serr)
+		}
+	}()
+	h.clientConn, h.clientLis = conn, lis
+	return conn, nil
 }
 
 // turnDrainTimeout bounds how long shutdown waits for cancelled turns to commit
@@ -811,6 +851,16 @@ func (h *Host) closeDatabases() {
 		}
 		cancel()
 	}
+	h.clientMu.Lock()
+	if h.clientConn != nil {
+		if err := h.clientConn.Close(); err != nil {
+			llmdlog.Stdout("llmdhost", llmdlog.LevelWarn, "close in-process connection: %v", err)
+		}
+	}
+	if h.clientLis != nil {
+		_ = h.clientLis.Close()
+	}
+	h.clientMu.Unlock()
 	if h.policyConn != nil {
 		if err := h.policyConn.Close(); err != nil {
 			llmdlog.Stdout("llmdhost", llmdlog.LevelWarn, "close policy hook connection: %v", err)

@@ -18,6 +18,8 @@ type Pipeline struct {
 	judgeSeconds *prometheus.HistogramVec
 	fanOutActive prometheus.Gauge
 	fanOutDone   *prometheus.CounterVec
+	eventSubs    prometheus.Gauge
+	eventLagged  prometheus.Counter
 }
 
 // NewPipeline registers the pipeline metrics on m.
@@ -61,9 +63,41 @@ func NewPipeline(m *Metrics) *Pipeline {
 			Namespace: Namespace, Subsystem: "pipeline", Name: "fan_out_children_total",
 			Help: "Fan-out child steps that finished, by outcome (succeeded, failed, canceled, error).",
 		}, []string{"outcome"}),
+		eventSubs: prometheus.NewGauge(prometheus.GaugeOpts{
+			Namespace: Namespace, Subsystem: "pipeline", Name: "event_subscribers_open",
+			Help: "Open pipeline run event subscriptions.",
+		}),
+		eventLagged: prometheus.NewCounter(prometheus.CounterOpts{
+			Namespace: Namespace, Subsystem: "pipeline", Name: "event_subscribers_lagged_total",
+			Help: "Event subscribers flagged as lagged because their buffer was full.",
+		}),
 	}
-	m.reg.MustRegister(p.runsStarted, p.runsFinished, p.activeRuns, p.attempts, p.stepDuration, p.judgeCalls, p.judgeSeconds, p.fanOutActive, p.fanOutDone)
+	m.reg.MustRegister(p.runsStarted, p.runsFinished, p.activeRuns, p.attempts, p.stepDuration, p.judgeCalls, p.judgeSeconds, p.fanOutActive, p.fanOutDone, p.eventSubs, p.eventLagged)
 	return p
+}
+
+// EventSubscriberOpened raises the open-subscriber gauge.
+func (p *Pipeline) EventSubscriberOpened() {
+	if p == nil {
+		return
+	}
+	p.eventSubs.Inc()
+}
+
+// EventSubscriberClosed lowers the open-subscriber gauge.
+func (p *Pipeline) EventSubscriberClosed() {
+	if p == nil {
+		return
+	}
+	p.eventSubs.Dec()
+}
+
+// EventSubscriberLagged counts a subscriber flagged as lagged.
+func (p *Pipeline) EventSubscriberLagged() {
+	if p == nil {
+		return
+	}
+	p.eventLagged.Inc()
 }
 
 // RunStarted counts a run start and raises the active gauge.

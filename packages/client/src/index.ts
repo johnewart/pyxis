@@ -271,6 +271,7 @@ export * as pipelinev1 from "./gen/pipeline/v1/pipeline_pb.js";
 export {
   createPipelineClient,
   pipelineCallOptions,
+  watchRun,
   type PipelineServiceClient,
 } from "./pipeline.js";
 

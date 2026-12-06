@@ -1124,8 +1124,10 @@ func (x *CancelRunResponse) GetRun() *Run {
 }
 
 type WatchRunRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RunId         string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	RunId string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	// Resume after this event seq; 0 starts with a snapshot.
+	AfterSeq      int64 `protobuf:"varint,2,opt,name=after_seq,json=afterSeq,proto3" json:"after_seq,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1167,6 +1169,13 @@ func (x *WatchRunRequest) GetRunId() string {
 	return ""
 }
 
+func (x *WatchRunRequest) GetAfterSeq() int64 {
+	if x != nil {
+		return x.AfterSeq
+	}
+	return 0
+}
+
 type RunEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	RunId string                 `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
@@ -1179,8 +1188,10 @@ type RunEvent struct {
 	AtUnixMs int64 `protobuf:"varint,5,opt,name=at_unix_ms,json=atUnixMs,proto3" json:"at_unix_ms,omitempty"`
 	// Set while a fan_out step runs.
 	FanOutProgress *FanOutProgress `protobuf:"bytes,6,opt,name=fan_out_progress,json=fanOutProgress,proto3,oneof" json:"fan_out_progress,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Per-run increasing event sequence number.
+	Seq           int64 `protobuf:"varint,7,opt,name=seq,proto3" json:"seq,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RunEvent) Reset() {
@@ -1253,6 +1264,13 @@ func (x *RunEvent) GetFanOutProgress() *FanOutProgress {
 		return x.FanOutProgress
 	}
 	return nil
+}
+
+func (x *RunEvent) GetSeq() int64 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
 }
 
 var File_pipeline_v1_pipeline_proto protoreflect.FileDescriptor
@@ -1348,9 +1366,10 @@ const file_pipeline_v1_pipeline_proto_rawDesc = "" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"7\n" +
 	"\x11CancelRunResponse\x12\"\n" +
-	"\x03run\x18\x01 \x01(\v2\x10.pipeline.v1.RunR\x03run\"(\n" +
+	"\x03run\x18\x01 \x01(\v2\x10.pipeline.v1.RunR\x03run\"E\n" +
 	"\x0fWatchRunRequest\x12\x15\n" +
-	"\x06run_id\x18\x01 \x01(\tR\x05runId\"\xdc\x02\n" +
+	"\x06run_id\x18\x01 \x01(\tR\x05runId\x12\x1b\n" +
+	"\tafter_seq\x18\x02 \x01(\x03R\bafterSeq\"\xee\x02\n" +
 	"\bRunEvent\x12\x15\n" +
 	"\x06run_id\x18\x01 \x01(\tR\x05runId\x125\n" +
 	"\n" +
@@ -1359,7 +1378,8 @@ const file_pipeline_v1_pipeline_proto_rawDesc = "" +
 	"\bsnapshot\x18\x04 \x01(\v2\x10.pipeline.v1.RunH\x01R\bsnapshot\x88\x01\x01\x12\x1c\n" +
 	"\n" +
 	"at_unix_ms\x18\x05 \x01(\x03R\batUnixMs\x12J\n" +
-	"\x10fan_out_progress\x18\x06 \x01(\v2\x1b.pipeline.v1.FanOutProgressH\x02R\x0efanOutProgress\x88\x01\x01B\n" +
+	"\x10fan_out_progress\x18\x06 \x01(\v2\x1b.pipeline.v1.FanOutProgressH\x02R\x0efanOutProgress\x88\x01\x01\x12\x10\n" +
+	"\x03seq\x18\a \x01(\x03R\x03seqB\n" +
 	"\n" +
 	"\b_attemptB\v\n" +
 	"\t_snapshotB\x13\n" +
