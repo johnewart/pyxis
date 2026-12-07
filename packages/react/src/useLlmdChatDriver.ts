@@ -1056,7 +1056,10 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
       }
       const r = rejoinRef.current;
       if (r) tail.push(rejoinPlaceholder(r));
-      return [...base, ...tail];
+      // Never carry over a message history already holds (same id): two
+      // entries with one id render as duplicate React keys.
+      const inBase = new Set(base.map((m) => m.id).filter(Boolean));
+      return [...base, ...tail.filter((m) => !m.id || !inBase.has(m.id))];
     });
   }, []);
 

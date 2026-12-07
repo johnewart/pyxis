@@ -506,6 +506,8 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
       break;
     }
   }
+  // Per-render count of each message id, for unique React keys below.
+  const keyCounts = new Map<string, number>();
 
   return (
     <div
@@ -552,9 +554,15 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
       >
         {messages.map((message, idx) => {
           const id = message.id ?? String(idx);
+          // Keys must be unique even if a host hands us the same id twice:
+          // React leaves orphaned DOM behind for duplicate keys, and those
+          // ghosts survive every re-render (even a session switch) until the
+          // panel remounts.
+          const seen = (keyCounts.get(id) ?? 0) + 1;
+          keyCounts.set(id, seen);
           return (
             <ChatMessage
-              key={id}
+              key={seen === 1 ? id : `${id}#${seen}`}
               message={message}
               streamPlainContent={streaming && message.id === streamingMessageId}
               onDelete={onDeleteMessage ? () => onDeleteMessage(message) : undefined}

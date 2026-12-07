@@ -126,6 +126,21 @@ function renderPanel(props: {
   });
 }
 
+describe('ChatPanel with a repeated message id', () => {
+  // Regression: messages are keyed by id, so the same id twice gave React
+  // duplicate keys, and it left orphaned message elements in the DOM that
+  // survived every later render, even an empty transcript, until remount.
+  it('leaves no stray messages behind once the list changes', () => {
+    const count = () => container.querySelectorAll('[data-message-id]').length;
+    renderPanel({ messages: [msg('queued_x', 'user', 'again'), msg('queued_x', 'user', 'again')] });
+    expect(count()).toBe(2);
+    renderPanel({ messages: [msg('queued_x', 'user', 'again')] });
+    expect(count()).toBe(1);
+    renderPanel({ messages: [] });
+    expect(count()).toBe(0);
+  });
+});
+
 function decoration(kind: string): TurnDecorationView {
   return {
     turnSeq: 1,
