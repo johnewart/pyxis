@@ -32,7 +32,7 @@ func runFanOutTest(t *testing.T, fr *fakeRunner, opts Options, def Definition, i
 	t.Helper()
 	repo := newRepo(t)
 	e := New(repo, fr, opts)
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, input); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, input, nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")
@@ -141,6 +141,33 @@ func TestFanOutRecordsFailedChild(t *testing.T) {
 	}
 }
 
+func TestMetadataReachesEveryStepAndFanOutChild(t *testing.T) {
+	fr := &fakeRunner{fn: func(_ context.Context, _ StepRequest) (StepResult, error) {
+		return StepResult{OutputJSON: `{"items":[1,2,3]}`}, nil
+	}}
+	def := Definition{Steps: []Step{
+		{Name: "first", Prompt: "p"},
+		{Name: "fan", Kind: StepKindFanOut, FanOut: &FanOut{ListField: "items", MaxParallel: 2, Child: &Step{Name: "child", Prompt: "do", RetryLimit: 1}}},
+		{Name: "last", Prompt: "p"},
+	}}
+	repo := newRepo(t)
+	e := New(repo, fr, Options{})
+	md := map[string]string{"checkout": "c1"}
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, "{}", md); err != nil {
+		t.Fatal(err)
+	}
+	waitRun(t, e, "r1")
+	reqs := fr.requests()
+	if len(reqs) != 5 {
+		t.Fatalf("requests = %d, want 5 (first, 3 children, last)", len(reqs))
+	}
+	for _, r := range reqs {
+		if len(r.Metadata) != 1 || r.Metadata["checkout"] != "c1" {
+			t.Fatalf("step %q metadata = %v", r.StepName, r.Metadata)
+		}
+	}
+}
+
 func TestWatchReportsFanOutProgress(t *testing.T) {
 	gate := make(chan struct{})
 	fr := &fakeRunner{fn: func(_ context.Context, req StepRequest) (StepResult, error) {
@@ -149,7 +176,7 @@ func TestWatchReportsFanOutProgress(t *testing.T) {
 	}}
 	repo := newRepo(t)
 	e := New(repo, fr, Options{})
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", fanOutDef(1), itemsInput(3)); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", fanOutDef(1), itemsInput(3), nil); err != nil {
 		t.Fatal(err)
 	}
 	ch, cancel := e.WatchProgress("r1")

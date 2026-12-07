@@ -60,8 +60,14 @@ func (a *AgentRunner) RunStep(ctx context.Context, req StepRequest) (StepResult,
 	ctx = req.Scope.IncomingContext(ctx)
 	if a.Sessions != nil {
 		var toolCtx map[string]string
-		if req.Story != "" {
-			toolCtx = map[string]string{"story": req.Story}
+		if len(req.Metadata) > 0 || req.Story != "" {
+			toolCtx = make(map[string]string, len(req.Metadata)+1)
+			for k, v := range req.Metadata {
+				toolCtx[k] = v
+			}
+			if req.Story != "" {
+				toolCtx["story"] = req.Story
+			}
 		}
 		pc, ok := a.Sessions.(ProfileSessionCreator)
 		created := false

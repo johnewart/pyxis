@@ -91,6 +91,26 @@ type StepRequest struct {
 	Story string
 	// Reasons are the previous attempt's failure reasons (nil on a first attempt).
 	Reasons []string
+	// Metadata is the caller-supplied run metadata. The engine never reads
+	// its values; each request has its own copy.
+	Metadata map[string]string
+}
+
+// DecodeMetadata decodes stored run metadata. Empty or invalid JSON gives a
+// nil map; invalid JSON is logged.
+func DecodeMetadata(runID, s string) map[string]string {
+	if strings.TrimSpace(s) == "" {
+		return nil
+	}
+	var m map[string]string
+	if err := json.Unmarshal([]byte(s), &m); err != nil {
+		log.Printf("pipeline: run %s: decode metadata: %v", runID, err)
+		return nil
+	}
+	if len(m) == 0 {
+		return nil
+	}
+	return m
 }
 
 // StepResult is the outcome of one agent turn. A non-empty Reasons means the
@@ -188,7 +208,7 @@ func normalize(r []string) []string {
 }
 
 // StartRun stores a new run and starts executing it in the background.
-func (e *Engine) StartRun(ctx context.Context, sc serverutil.Scope, id, name string, def Definition, inputJSON string) error {
+func (e *Engine) StartRun(ctx context.Context, sc serverutil.Scope, id, name string, def Definition, inputJSON string, metadata map[string]string) error {
 	if len(def.Steps) == 0 {
 		return errors.New("start pipeline run: definition has no steps")
 	}
@@ -196,8 +216,16 @@ func (e *Engine) StartRun(ctx context.Context, sc serverutil.Scope, id, name str
 	if err != nil {
 		return fmt.Errorf("start pipeline run: encode definition: %w", err)
 	}
+	var metaJSON string
+	if len(metadata) > 0 {
+		mb, err := json.Marshal(metadata)
+		if err != nil {
+			return fmt.Errorf("start pipeline run: encode metadata: %w", err)
+		}
+		metaJSON = string(mb)
+	}
 	row := &store.PipelineRunRow{
-		ID: id, PipelineName: name, DefinitionJSON: string(defJSON), InputJSON: inputJSON,
+		MetadataJSON: metaJSON, ID: id, PipelineName: name, DefinitionJSON: string(defJSON), InputJSON: inputJSON,
 		Status: store.PipelineRunRunning,
 	}
 	if err := e.repo.CreateRun(ctx, sc, row); err != nil {
@@ -492,6 +520,7 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 				RunID: row.ID, Scope: sc, SessionID: row.SessionID, StepIndex: row.CurrentStep, StepName: step.Name,
 				Attempt: attempt, Prompt: buildPrompt(step, input, prev), InputJSON: input, Reasons: prev,
 				Output: step.Output, AgentProfile: step.AgentProfile, Story: step.Story,
+				Metadata: DecodeMetadata(row.ID, row.MetadataJSON),
 			})
 		}
 		if step.Kind == StepKindJudge && runErr == nil && ctx.Err() == nil && len(res.Reasons) == 0 {

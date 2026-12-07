@@ -37,7 +37,7 @@ func TestRegisteredJudgeWorksInRun(t *testing.T) {
 	}
 	sc := serverutil.Scope{TenantID: "t1"}
 	def := pipeline.Definition{Steps: []pipeline.Step{{Name: "j", Prompt: "make it", Kind: pipeline.StepKindJudge, Judge: "filter"}}}
-	if err := h.pipelines.StartRun(context.Background(), sc, "r1", "p", def, ""); err != nil {
+	if err := h.pipelines.StartRun(context.Background(), sc, "r1", "p", def, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

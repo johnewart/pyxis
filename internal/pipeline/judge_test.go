@@ -26,7 +26,7 @@ func runJudge(t *testing.T, fr *fakeRunner, reg *Registry, def Definition) *stor
 	t.Helper()
 	repo := newRepo(t)
 	e := New(repo, fr, Options{MaxNoProgress: 3, Hooks: reg})
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, ""); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")

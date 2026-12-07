@@ -19,6 +19,8 @@ type PipelineRunRow struct {
 	PipelineName   string
 	DefinitionJSON string `gorm:"type:text"`
 	InputJSON      string `gorm:"type:text"`
+	// MetadataJSON is the caller-supplied run metadata (a JSON object of strings).
+	MetadataJSON string `gorm:"type:text"`
 	OutputJSON     string `gorm:"type:text"`
 	Status         string `gorm:"not null;default:'pending';index:idx_pipeline_runs_scope,priority:3"`
 	CurrentStep    int    `gorm:"not null;default:0"`

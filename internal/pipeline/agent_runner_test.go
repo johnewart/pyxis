@@ -137,6 +137,27 @@ func TestAgentRunnerResolvesProfileAndCarriesStory(t *testing.T) {
 	}
 }
 
+func TestAgentRunnerToolContextCarriesMetadataAndStoryWins(t *testing.T) {
+	ens := &recordEnsurer{}
+	a := &AgentRunner{LLM: &scopeProbeLLM{}, Sessions: ens}
+	sc := serverutil.Scope{TenantID: "t1", ScopeID: "s1"}
+	md := map[string]string{"checkout": "c1", "story": "from-metadata"}
+	_, _ = a.RunStep(context.Background(), StepRequest{RunID: "r1", Scope: sc, StepName: "x", Attempt: 1, Story: "S-1", Prompt: "hi", Metadata: md})
+	tc := ens.reqs[0].GetToolContext()
+	if len(tc) != 2 || tc["checkout"] != "c1" || tc["story"] != "S-1" {
+		t.Fatalf("tool context = %v", tc)
+	}
+	if md["story"] != "from-metadata" {
+		t.Fatalf("metadata map was mutated: %v", md)
+	}
+	// Metadata alone, no story.
+	_, _ = a.RunStep(context.Background(), StepRequest{RunID: "r2", Scope: sc, StepName: "x", Attempt: 1, Prompt: "hi", Metadata: map[string]string{"checkout": "c2"}})
+	tc = ens.reqs[1].GetToolContext()
+	if len(tc) != 1 || tc["checkout"] != "c2" {
+		t.Fatalf("tool context = %v", tc)
+	}
+}
+
 func TestAgentRunnerEnsuresSessionAndCarriesScope(t *testing.T) {
 	llm := &scopeProbeLLM{}
 	ens := &recordEnsurer{}

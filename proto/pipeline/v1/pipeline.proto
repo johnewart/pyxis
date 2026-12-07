@@ -124,11 +124,17 @@ message Run {
   repeated StepAttempt attempts = 8;
   int64 created_at_unix_ms = 9;
   int64 updated_at_unix_ms = 10;
+  // Caller-supplied run metadata. The engine stores it and passes it to every
+  // step but never reads it.
+  map<string, string> metadata = 11;
 }
 
 message StartRunRequest {
   PipelineDefinition definition = 1;
   string input_json = 2;
+  // Caller-supplied run metadata. The engine stores it and passes it to every
+  // step but never reads it.
+  map<string, string> metadata = 3;
 }
 
 message StartRunResponse {

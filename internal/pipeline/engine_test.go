@@ -73,7 +73,7 @@ func TestEngine_TwoTypedSteps_PassOutputForward(t *testing.T) {
 		{Name: "a", Prompt: "do a", Output: xs, InputSchemaJSON: `{"type":"object","required":["in"]}`},
 		{Name: "b", Prompt: "do b", Output: ys, InputSchemaJSON: `{"type":"object","required":["x"]}`},
 	}}
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, `{"in":0}`); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, `{"in":0}`, nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")
@@ -96,7 +96,7 @@ func TestEngine_RetryCarriesReasonsAndStopsAtProgressLimit(t *testing.T) {
 		return StepResult{Reasons: []string{"missing field foo"}}, nil
 	}}
 	e := New(repo, fr, Options{MaxNoProgress: 3})
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", twoSteps(), ""); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", twoSteps(), "", nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")
@@ -124,7 +124,7 @@ func TestEngine_OutputViolatingSchemaFailsAttempt(t *testing.T) {
 	e := New(repo, fr, Options{MaxNoProgress: 5})
 	xs := &OutputSchema{JSONSchema: `{"type":"object","required":["x"],"properties":{"x":{"type":"integer"}}}`, Name: "X"}
 	def := Definition{Steps: []Step{{Name: "a", Prompt: "p", Output: xs, RetryLimit: 2}}}
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, ""); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")
@@ -148,7 +148,7 @@ func TestEngine_InputViolatingSchemaFailsRun(t *testing.T) {
 	}}
 	e := New(repo, fr, Options{})
 	def := Definition{Steps: []Step{{Name: "a", Prompt: "p", InputSchemaJSON: `{"type":"object","required":["need"]}`}}}
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, `{"other":1}`); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, `{"other":1}`, nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")
@@ -174,7 +174,7 @@ func TestEngine_ProgressResetsCounter(t *testing.T) {
 	}}
 	e := New(repo, fr, Options{MaxNoProgress: 2})
 	def := Definition{Steps: []Step{{Name: "a", Prompt: "p"}}}
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, ""); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")
@@ -226,6 +226,82 @@ func TestEngine_ResumesFromStoredRecords(t *testing.T) {
 	}
 }
 
+func TestResumeKeepsMetadata(t *testing.T) {
+	repo := newRepo(t)
+	ctx := context.Background()
+	// First engine runs step a and blocks in step b; Stop leaves the run unfinished.
+	fr1 := &fakeRunner{started: make(chan struct{}, 4), fn: func(ctx context.Context, req StepRequest) (StepResult, error) {
+		if req.StepName == "b" {
+			<-ctx.Done()
+			return StepResult{}, ctx.Err()
+		}
+		return StepResult{OutputJSON: `{}`}, nil
+	}}
+	e1 := New(repo, fr1, Options{})
+	if err := e1.StartRun(ctx, testScope, "r1", "p", twoSteps(), "", map[string]string{"checkout": "c1"}); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.After(10 * time.Second)
+	for len(fr1.requests()) < 2 {
+		select {
+		case <-deadline:
+			t.Fatal("step b never started")
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	if err := e1.Stop(ctx); err != nil {
+		t.Fatal(err)
+	}
+	fr2 := &fakeRunner{fn: func(_ context.Context, _ StepRequest) (StepResult, error) {
+		return StepResult{OutputJSON: `{}`}, nil
+	}}
+	e2 := New(repo, fr2, Options{})
+	if err := e2.Resume(ctx); err != nil {
+		t.Fatal(err)
+	}
+	waitRun(t, e2, "r1")
+	reqs := fr2.requests()
+	if len(reqs) == 0 {
+		t.Fatal("no step ran after resume")
+	}
+	for _, r := range reqs {
+		if r.Metadata["checkout"] != "c1" {
+			t.Fatalf("step %q metadata after resume = %v", r.StepName, r.Metadata)
+		}
+	}
+}
+
+func TestResumeRowWithoutMetadataHasEmptyMetadata(t *testing.T) {
+	repo := newRepo(t)
+	ctx := context.Background()
+	if err := repo.CreateRun(ctx, testScope, &store.PipelineRunRow{
+		ID: "r1", DefinitionJSON: `{"steps":[{"name":"a","prompt":"do a"}]}`, Status: store.PipelineRunRunning,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	fr := &fakeRunner{fn: func(_ context.Context, _ StepRequest) (StepResult, error) {
+		return StepResult{OutputJSON: `{}`}, nil
+	}}
+	e := New(repo, fr, Options{})
+	if err := e.Resume(ctx); err != nil {
+		t.Fatal(err)
+	}
+	waitRun(t, e, "r1")
+	reqs := fr.requests()
+	if len(reqs) != 1 || len(reqs[0].Metadata) != 0 {
+		t.Fatalf("requests = %+v", reqs)
+	}
+}
+
+func TestDecodeMetadataInvalidGivesNil(t *testing.T) {
+	if m := DecodeMetadata("r1", "{not json"); m != nil {
+		t.Fatalf("got %v", m)
+	}
+	if m := DecodeMetadata("r1", ""); m != nil {
+		t.Fatalf("got %v", m)
+	}
+}
+
 func TestEngine_CancelStopsInFlightTurn(t *testing.T) {
 	repo := newRepo(t)
 	canceled := make(chan struct{})
@@ -236,7 +312,7 @@ func TestEngine_CancelStopsInFlightTurn(t *testing.T) {
 	}}
 	e := New(repo, fr, Options{})
 	ctx := context.Background()
-	if err := e.StartRun(ctx, testScope, "r1", "p", twoSteps(), ""); err != nil {
+	if err := e.StartRun(ctx, testScope, "r1", "p", twoSteps(), "", nil); err != nil {
 		t.Fatal(err)
 	}
 	select {
@@ -268,7 +344,7 @@ func TestRunStepStopsAtTotalLimitWhenReasonsKeepChanging(t *testing.T) {
 	}}
 	e := New(repo, fr, Options{MaxNoProgress: 2, MaxTotalAttempts: 4})
 	def := Definition{Steps: []Step{{Name: "a", Prompt: "p"}}}
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, ""); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")
@@ -290,7 +366,7 @@ func TestEngineConfigErrorNotRetried(t *testing.T) {
 		return StepResult{}, &ConfigError{Msg: "agent profile \"ghost\" is not registered"}
 	}}
 	e := New(repo, fr, Options{MaxNoProgress: 3})
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", twoSteps(), ""); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", twoSteps(), "", nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")
@@ -318,7 +394,7 @@ func TestEngineConfigErrorNotRetried(t *testing.T) {
 		return StepResult{}, errors.New("transient")
 	}}
 	e2 := New(repo2, fr2, Options{MaxNoProgress: 3})
-	if err := e2.StartRun(context.Background(), testScope, "r2", "p", twoSteps(), ""); err != nil {
+	if err := e2.StartRun(context.Background(), testScope, "r2", "p", twoSteps(), "", nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e2, "r2")
