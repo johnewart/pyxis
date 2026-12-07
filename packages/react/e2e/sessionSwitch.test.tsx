@@ -544,6 +544,52 @@ describe('useLlmdChatDriver: switching sessions on a mounted driver', () => {
     }
   });
 
+  it('a send whose client is no longer the current session reaches that session but leaves driver state untouched', async () => {
+    driver = undefined;
+    const a = new FakeSessionClient('A', { title: 'A title', todos: [] });
+    const b = new FakeSessionClient('B', { title: 'B title', todos: [] });
+    const spyA = vi.spyOn(a, 'chatStreamEvents');
+    const spyB = vi.spyOn(b, 'chatStreamEvents');
+
+    act(() => root.render(<Harness client={a} />));
+    await waitFor(() => driver?.sessionTitle === 'A title');
+    const lateSend = driver!.send;
+
+    act(() => root.render(<Harness client={b} />));
+    await waitFor(() => driver?.sessionTitle === 'B title');
+
+    act(() => lateSend('late hello for A'));
+    await waitFor(() => spyA.mock.calls.length === 1);
+    await new Promise((r) => setTimeout(r, 50));
+    await act(async () => {});
+
+    expect(spyA.mock.calls[0][0][0].content).toBe('late hello for A');
+    expect(spyB).not.toHaveBeenCalled();
+    expect(driver!.messages).toEqual([]);
+    expect(driver!.streaming).toBe(false);
+    expect(driver!.sessionStatus).toBeUndefined();
+    a.releaseLate();
+  });
+
+  it('a detached interrupt to a previous session calls onDone when its stream ends', async () => {
+    driver = undefined;
+    const a = new FakeSessionClient('A', { title: 'A title', todos: [] });
+    const b = new FakeSessionClient('B', { title: 'B title', todos: [] });
+    a.releaseLate();
+
+    act(() => root.render(<Harness client={a} />));
+    await waitFor(() => driver?.sessionTitle === 'A title');
+    const lateInterrupt = driver!.interrupt;
+
+    act(() => root.render(<Harness client={b} />));
+    await waitFor(() => driver?.sessionTitle === 'B title');
+
+    const onDone = vi.fn();
+    act(() => lateInterrupt('late interrupt for A', [], { onDone }));
+    await waitFor(() => onDone.mock.calls.length === 1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
   it('flushes a pending draft to the session it was typed in, not the new one', async () => {
     driver = undefined;
     const a = new FakeSessionClient('A', { title: '', todos: [] });

@@ -1291,10 +1291,37 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
     [client, refreshQueue]
   );
 
+  const deliverDetached = useCallback(
+    (target: NonNullable<typeof client>, text: string, attachments: OutgoingAttachment[], hooks?: TurnHooks) => {
+      const userMessage = new UserMessage(text, hooks?.messageId ?? randomId('u'));
+      if (attachments.length > 0) userMessage.attachments = attachments;
+      void (async () => {
+        try {
+          for await (const _item of target.chatStreamEvents([userMessage], { ...options } as TOptions)) {
+            // Drain only: this session is not the one on screen.
+          }
+        } catch (err) {
+          const e = err instanceof Error ? err : new Error(String(err));
+          // eslint-disable-next-line no-console
+          console.error('useLlmdChatDriver: detached send to a previous session failed', e);
+        } finally {
+          hooks?.onDone?.();
+        }
+      })();
+    },
+    [options]
+  );
+
   const interrupt = useCallback(
     (text: string, attachments: OutgoingAttachment[] = [], hooks?: TurnHooks) => {
       if (!client) {
         hooks?.onDone?.();
+        return;
+      }
+      if (sessionIdentity(client) !== sessionIdRef.current) {
+        // Called late with a client of a session no longer on screen: deliver
+        // the turn to that session, but never touch this driver's state.
+        deliverDetached(client, text, attachments, hooks);
         return;
       }
       // Interrupting an in-flight turn: abort it now. Its own async
@@ -1570,12 +1597,16 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
         }
       })();
     },
-    [client, streaming, options, onToolEvent, discardDraft, cancelServerTurn, claimToolCall, beginTurn]
+    [client, streaming, options, onToolEvent, discardDraft, cancelServerTurn, claimToolCall, beginTurn, deliverDetached]
   );
 
   const send = useCallback(
     (text: string, requested?: SendBehavior, attachments: OutgoingAttachment[] = []) => {
       if (!client) return;
+      if (sessionIdentity(client) !== sessionIdRef.current) {
+        deliverDetached(client, text, attachments);
+        return;
+      }
       // No explicit behavior: plain-Enter semantics (see sendMode) — queue,
       // or send now while the queue is paused.
       const behavior: SendBehavior = requested ?? (queuePaused ? 'interrupt' : 'queue');
@@ -1600,7 +1631,7 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
         setError(e);
       });
     },
-    [client, streaming, queuePaused, interrupt, enqueue]
+    [client, streaming, queuePaused, interrupt, enqueue, deliverDetached]
   );
 
   const interruptWithQueued = useCallback(
