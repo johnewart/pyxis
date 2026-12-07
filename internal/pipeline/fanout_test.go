@@ -211,6 +211,41 @@ func TestFanOutProfileField(t *testing.T) {
 	}
 }
 
+func TestFanOutProviderAndModelFields(t *testing.T) {
+	var mu sync.Mutex
+	got := map[string][2]string{}
+	fr := &fakeRunner{fn: func(_ context.Context, req StepRequest) (StepResult, error) {
+		mu.Lock()
+		got[req.StepName] = [2]string{req.ProviderID, req.Model}
+		mu.Unlock()
+		return StepResult{OutputJSON: `{}`}, nil
+	}}
+	def := Definition{Steps: []Step{{
+		Name: "fan", Kind: StepKindFanOut,
+		FanOut: &FanOut{ListField: "items", ProviderField: "p", ModelField: "m", Child: &Step{Name: "child", Prompt: "do", RetryLimit: 1}},
+	}}}
+	input := `{"items":[{"p":"prov","m":"big"},{"x":1},{"p":5,"m":"x"},7]}`
+	_, _, row := runFanOutTest(t, fr, Options{}, def, input)
+	var res FanOutResult
+	if err := json.Unmarshal([]byte(row.OutputJSON), &res); err != nil {
+		t.Fatalf("output %q: %v", row.OutputJSON, err)
+	}
+	if len(res.Items) != 4 || res.Failed != 2 {
+		t.Fatalf("result = %+v", res)
+	}
+	if got["fan[0]"] != [2]string{"prov", "big"} {
+		t.Fatalf("item 0 = %v", got["fan[0]"])
+	}
+	if got["fan[1]"] != [2]string{"", ""} {
+		t.Fatalf("item 1 = %v", got["fan[1]"])
+	}
+	for _, i := range []int{2, 3} {
+		if res.Items[i].Status != "failed" {
+			t.Fatalf("item %d = %+v", i, res.Items[i])
+		}
+	}
+}
+
 func TestFanOutBadProfileFieldFailsItem(t *testing.T) {
 	fr := &fakeRunner{fn: func(_ context.Context, req StepRequest) (StepResult, error) {
 		return StepResult{OutputJSON: `{}`}, nil

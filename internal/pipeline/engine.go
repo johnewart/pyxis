@@ -36,6 +36,10 @@ type Step struct {
 	AgentProfile string `json:"agent_profile,omitempty"`
 	// Story is carried to the step session tool context under "story".
 	Story string `json:"story,omitempty"`
+	// ProviderID and Model override the profile's LLM provider and model;
+	// a fan_out step sets them per item from FanOut.ProviderField/ModelField.
+	ProviderID string `json:"provider_id,omitempty"`
+	Model      string `json:"model,omitempty"`
 	// InputSchemaJSON is a JSON Schema the step input must match.
 	InputSchemaJSON string `json:"input_schema_json,omitempty"`
 	// Output is the typed result the step must produce; nil means untyped.
@@ -86,6 +90,10 @@ type StepRequest struct {
 	AgentProfile string
 	// Story is the step story key.
 	Story string
+	// ProviderID and Model, when set, override the agent profile's LLM
+	// provider and model for the step's session.
+	ProviderID string
+	Model      string
 	// Reasons are the previous attempt's failure reasons (nil on a first attempt).
 	Reasons []string
 }
@@ -540,6 +548,7 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 				RunID: row.ID, Scope: sc, SessionID: row.SessionID, StepIndex: row.CurrentStep, StepName: step.Name,
 				Attempt: attempt, Prompt: buildPrompt(step, input, prev), InputJSON: input, Reasons: prev,
 				Output: step.Output, AgentProfile: step.AgentProfile, Story: step.Story,
+				ProviderID: step.ProviderID, Model: step.Model,
 			})
 		}
 		if step.Kind == StepKindJudge && runErr == nil && ctx.Err() == nil && len(res.Reasons) == 0 {

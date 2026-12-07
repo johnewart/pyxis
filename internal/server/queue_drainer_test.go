@@ -41,6 +41,8 @@ func newDrainEnv(t *testing.T) *drainEnv {
 		SessionEvents:   store.NewSessionEventRepo(db),
 		SessionQueue:    store.NewSessionQueueRepo(db),
 	}
+	// Let any background drain finish before the temp dir and DB are removed.
+	t.Cleanup(func() { impl.WaitForQueueDrains(10 * time.Second) })
 	return &drainEnv{impl: impl, ma: ma, ctx: ctx, db: db}
 }
 

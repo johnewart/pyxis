@@ -71,6 +71,10 @@ message FanOutConfig {
   // Name of a string field in each list item; when set it overrides
   // child.agent_profile.
   string profile_field = 5;
+  // Optional names of string fields in each list item that set the LLM
+  // provider and model of the child's session (per-call overrides).
+  string provider_field = 6;
+  string model_field = 7;
 }
 
 // Calls a judge by name on the previous step's output.

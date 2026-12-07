@@ -69,12 +69,19 @@ func (a *AgentRunner) RunStep(ctx context.Context, req StepRequest) (StepResult,
 		pc, ok := a.Sessions.(ProfileSessionCreator)
 		created := false
 		if ok && req.AgentProfile != "" {
-			_, err := pc.CreateSessionFromAgentProfile(ctx, &llmv1.CreateSessionFromAgentProfileRequest{
+			pr := &llmv1.CreateSessionFromAgentProfileRequest{
 				AgentProfileId: req.AgentProfile,
 				SessionId:      sid,
 				ChatSurface:    &req.AgentProfile,
 				ToolContext:    toolCtx,
-			})
+			}
+			if req.ProviderID != "" {
+				pr.LlmProviderIdOverride = &req.ProviderID
+			}
+			if req.Model != "" {
+				pr.DefaultModelOverride = &req.Model
+			}
+			_, err := pc.CreateSessionFromAgentProfile(ctx, pr)
 			switch {
 			case err == nil:
 				created = true

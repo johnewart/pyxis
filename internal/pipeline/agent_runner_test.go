@@ -137,6 +137,24 @@ func TestAgentRunnerResolvesProfileAndCarriesStory(t *testing.T) {
 	}
 }
 
+func TestAgentRunnerPassesProviderAndModelOverrides(t *testing.T) {
+	sess := &recordProfileSessions{}
+	a := &AgentRunner{LLM: &scopeProbeLLM{}, Sessions: sess}
+	sc := serverutil.Scope{TenantID: "t1", ScopeID: "s1"}
+	_, _ = a.RunStep(context.Background(), StepRequest{RunID: "r1", Scope: sc, StepName: "x", Attempt: 1, AgentProfile: "reviewer", ProviderID: "prov", Model: "big", Prompt: "hi"})
+	_, _ = a.RunStep(context.Background(), StepRequest{RunID: "r2", Scope: sc, StepName: "x", Attempt: 1, AgentProfile: "reviewer", Prompt: "hi"})
+	if len(sess.profReqs) != 2 {
+		t.Fatalf("profile calls = %d", len(sess.profReqs))
+	}
+	r := sess.profReqs[0]
+	if r.LlmProviderIdOverride == nil || r.GetLlmProviderIdOverride() != "prov" || r.DefaultModelOverride == nil || r.GetDefaultModelOverride() != "big" {
+		t.Fatalf("overrides = %v / %v", r.LlmProviderIdOverride, r.DefaultModelOverride)
+	}
+	if r := sess.profReqs[1]; r.LlmProviderIdOverride != nil || r.DefaultModelOverride != nil {
+		t.Fatalf("unexpected overrides without fields: %v / %v", r.LlmProviderIdOverride, r.DefaultModelOverride)
+	}
+}
+
 func TestAgentRunnerEnsuresSessionAndCarriesScope(t *testing.T) {
 	llm := &scopeProbeLLM{}
 	ens := &recordEnsurer{}

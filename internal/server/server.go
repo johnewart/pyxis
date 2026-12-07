@@ -2671,16 +2671,10 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			return status.Errorf(codes.Internal, "provider session sync upsert: %v", err)
 		}
 	}
-	if tr, outcome := turn.Result(canceled); tr != nil {
-		// Last frame of the turn. send never uses ctx, so it still works after a cancel.
-		s.ResultMetrics.Outcome(outcome)
-		if serr := send(&llmv1.ConversationStreamFrame{
-			SchemaVersion: conversationevents.SchemaVersion,
-			Frame:         &llmv1.ConversationStreamFrame_TurnResult{TurnResult: tr},
-		}); serr != nil {
-			llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: send turn result frame failed: session=%q outcome=%s err=%v", sid, outcome, serr)
-		}
-	}
+	// The turn-cut announcement goes out BEFORE the TurnResult frame: a caller
+	// whose stream is still open (a session stop rather than a dropped
+	// connection) also receives hub frames, and the TurnResult must stay the
+	// last frame of the turn.
 	if canceled {
 		// Tell every OTHER observer the turn is over. The caller's own stream is
 		// already broken — that break is what killed the turn — but the session hub
@@ -2697,6 +2691,18 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			}
 			s.announceTurnCut(commitCtx, sink, sid, sc, activeTurnID, final.GetId(), canceledReason)
 		}
+	}
+	if tr, outcome := turn.Result(canceled); tr != nil {
+		// Last frame of the turn. send never uses ctx, so it still works after a cancel.
+		s.ResultMetrics.Outcome(outcome)
+		if serr := send(&llmv1.ConversationStreamFrame{
+			SchemaVersion: conversationevents.SchemaVersion,
+			Frame:         &llmv1.ConversationStreamFrame_TurnResult{TurnResult: tr},
+		}); serr != nil {
+			llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: send turn result frame failed: session=%q outcome=%s err=%v", sid, outcome, serr)
+		}
+	}
+	if canceled {
 		return canceledErr
 	}
 	return nil

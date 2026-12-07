@@ -40,6 +40,10 @@ type FanOut struct {
 	// ProfileField names a string field in each list item that overrides
 	// the child's agent profile.
 	ProfileField string `json:"profile_field,omitempty"`
+	// ProviderField and ModelField name string fields in each list item that
+	// set the child session's LLM provider and model.
+	ProviderField string `json:"provider_field,omitempty"`
+	ModelField    string `json:"model_field,omitempty"`
 }
 
 // ProgressFrame is fan-out progress: Completed of Total children finished.
@@ -271,15 +275,31 @@ loop:
 			crow.CurrentStep = ChildStepIndex(row.CurrentStep, i)
 			cs := child
 			cs.Name = fmt.Sprintf("%s[%d]", step.Name, i)
-			if fo.ProfileField != "" {
-				var obj map[string]json.RawMessage
-				var p string
+			var profileFromItem string
+			var itemObj map[string]json.RawMessage
+			parsed := false
+			for _, f := range []struct {
+				field string
+				dst   *string
+			}{{fo.ProfileField, &profileFromItem}, {fo.ProviderField, &cs.ProviderID}, {fo.ModelField, &cs.Model}} {
+				if f.field == "" {
+					continue
+				}
 				bad := ""
-				if err := json.Unmarshal(items[i], &obj); err != nil {
-					bad = fmt.Sprintf("fan_out item %d is not a JSON object, cannot read profile_field %q", i, fo.ProfileField)
-				} else if raw, ok := obj[fo.ProfileField]; ok {
-					if err := json.Unmarshal(raw, &p); err != nil {
-						bad = fmt.Sprintf("profile_field %q of item %d is not a string", fo.ProfileField, i)
+				if !parsed {
+					parsed = true
+					if err := json.Unmarshal(items[i], &itemObj); err != nil {
+						itemObj = nil
+						bad = fmt.Sprintf("fan_out item %d is not a JSON object, cannot read %q", i, f.field)
+					}
+				} else if itemObj == nil {
+					bad = fmt.Sprintf("fan_out item %d is not a JSON object, cannot read %q", i, f.field)
+				}
+				if bad == "" {
+					if raw, ok := itemObj[f.field]; ok {
+						if err := json.Unmarshal(raw, f.dst); err != nil {
+							bad = fmt.Sprintf("field %q of item %d is not a string", f.field, i)
+						}
 					}
 				}
 				if bad != "" {
@@ -291,9 +311,9 @@ loop:
 					mu.Unlock()
 					return
 				}
-				if p != "" {
-					cs.AgentProfile = p
-				}
+			}
+			if profileFromItem != "" {
+				cs.AgentProfile = profileFromItem
 			}
 			// One span per item groups that item's attempts, so its retries
 			// show together under it (named for the item, e.g.

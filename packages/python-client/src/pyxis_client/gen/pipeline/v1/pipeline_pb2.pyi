@@ -67,18 +67,22 @@ class PipelineStep(_message.Message):
     def __init__(self, name: _Optional[str] = ..., agent_profile: _Optional[str] = ..., prompt: _Optional[str] = ..., input_schema_json: _Optional[str] = ..., output_schema: _Optional[_Union[_llm_pb2.ResultSpec, _Mapping]] = ..., retry_limit: _Optional[int] = ..., kind: _Optional[_Union[StepKind, str]] = ..., fan_out: _Optional[_Union[FanOutConfig, _Mapping]] = ..., judge: _Optional[_Union[JudgeConfig, _Mapping]] = ..., story: _Optional[str] = ...) -> None: ...
 
 class FanOutConfig(_message.Message):
-    __slots__ = ("source_step", "list_field", "max_parallel", "child", "profile_field")
+    __slots__ = ("source_step", "list_field", "max_parallel", "child", "profile_field", "provider_field", "model_field")
     SOURCE_STEP_FIELD_NUMBER: _ClassVar[int]
     LIST_FIELD_FIELD_NUMBER: _ClassVar[int]
     MAX_PARALLEL_FIELD_NUMBER: _ClassVar[int]
     CHILD_FIELD_NUMBER: _ClassVar[int]
     PROFILE_FIELD_FIELD_NUMBER: _ClassVar[int]
+    PROVIDER_FIELD_FIELD_NUMBER: _ClassVar[int]
+    MODEL_FIELD_FIELD_NUMBER: _ClassVar[int]
     source_step: str
     list_field: str
     max_parallel: int
     child: PipelineStep
     profile_field: str
-    def __init__(self, source_step: _Optional[str] = ..., list_field: _Optional[str] = ..., max_parallel: _Optional[int] = ..., child: _Optional[_Union[PipelineStep, _Mapping]] = ..., profile_field: _Optional[str] = ...) -> None: ...
+    provider_field: str
+    model_field: str
+    def __init__(self, source_step: _Optional[str] = ..., list_field: _Optional[str] = ..., max_parallel: _Optional[int] = ..., child: _Optional[_Union[PipelineStep, _Mapping]] = ..., profile_field: _Optional[str] = ..., provider_field: _Optional[str] = ..., model_field: _Optional[str] = ...) -> None: ...
 
 class JudgeConfig(_message.Message):
     __slots__ = ("judge_name", "timeout_ms")
