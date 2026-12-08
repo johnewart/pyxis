@@ -82,6 +82,7 @@ import {
 import { ChatMessage, type ChatMessageData, type ChatMessageProps, type ChatMessageUsage } from './ChatMessage.js';
 import type { AskCardSubmitOptions } from './AskCardView.js';
 import { Composer, type ComposerProps } from './Composer.js';
+import type { OutgoingImage } from './useLlmdChatDriver.js';
 import { useLlmdPlugins } from './plugins.js';
 import { useSendMode } from './sendMode.js';
 import { QueueStrip } from './QueueStrip.js';
@@ -131,7 +132,14 @@ export type ChatPanelProps = {
    * other (see `sendMode`). Signature-compatible with `useLlmdChatDriver`'s
    * `send`.
    */
-  onSend: (text: string, behavior: 'queue' | 'interrupt') => void;
+  onSend: (
+    text: string,
+    behavior: 'queue' | 'interrupt',
+    attachments?: undefined,
+    images?: OutgoingImage[]
+  ) => void;
+  /** Let the composer take pasted, dropped or picked images (sent as `onSend`'s 4th argument). */
+  composerImages?: boolean;
   /**
    * Pin what plain Enter does. Omitted (recommended) = follow the queue:
    * queue normally, send now while `queuePaused`. The modifier always gives
@@ -301,6 +309,7 @@ function distanceFromBottom(viewport: HTMLElement): number {
 export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function ChatPanel({
   messages: messagesProp,
   onSend,
+  composerImages = false,
   defaultSendBehavior,
   queue,
   queuePaused = false,
@@ -634,7 +643,12 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
       )}
       <PanelComposer
         draft={composerValue === undefined ? composerDraft : undefined}
-        onSend={(text, alternate) => onSend(text, sendMode.behaviorFor(alternate))}
+        allowImages={composerImages}
+        onSend={(text, alternate, images) =>
+          images?.length
+            ? onSend(text, sendMode.behaviorFor(alternate), undefined, images)
+            : onSend(text, sendMode.behaviorFor(alternate))
+        }
         sendMode={sendMode}
         streaming={streaming}
         onStop={onStop}

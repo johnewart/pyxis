@@ -12,10 +12,17 @@
  * component owns none of that; it only owns "type text, hit send".
  */
 
-import { useCallback, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { ActionIcon, Button, Textarea } from '@mantine/core';
-import { IconPlayerStop, IconSend } from '@tabler/icons-react';
+import { IconPhoto, IconPlayerStop, IconSend, IconX } from '@tabler/icons-react';
 import { isAlternateSend, type SendMode } from './sendMode.js';
+import {
+  COMPOSER_IMAGE_MAX_COUNT,
+  COMPOSER_IMAGE_MIME_TYPES,
+  readComposerImage,
+  type ComposerImage,
+} from './composerImages.js';
+import type { OutgoingImage } from './useLlmdChatDriver.js';
 
 export type ComposerProps = {
   /**
@@ -23,7 +30,13 @@ export type ComposerProps = {
    * `alternate` is true when ⌥, Ctrl or ⌘ is held (Enter or the button) — the
    * "other" send (e.g. interrupt instead of queue).
    */
-  onSend: (text: string, alternate: boolean) => void;
+  onSend: (text: string, alternate: boolean, images?: OutgoingImage[]) => void;
+  /**
+   * Let the user paste, drop or pick images (PNG, JPEG, GIF, WebP, up to 5 MB
+   * each). They show as removable thumbnails and go to `onSend` as its third
+   * argument. Off by default.
+   */
+  allowImages?: boolean;
   /**
    * Live send mode (`useSendMode`): labels the send button with what it will do
    * (Send / Queue / Interrupt) and flips it while a modifier is held in the
@@ -51,6 +64,7 @@ export type ComposerProps = {
 
 export function Composer({
   onSend,
+  allowImages = false,
   sendMode,
   streaming = false,
   onStop,
@@ -69,6 +83,48 @@ export function Composer({
   const isControlled = value !== undefined;
   const text = isControlled ? value : internalValue;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [images, setImages] = useState<ComposerImage[]>([]);
+  const [imageError, setImageError] = useState<string | null>(null);
+
+  const addFiles = useCallback(
+    async (files: File[]) => {
+      if (!allowImages || files.length === 0) return;
+      const added: ComposerImage[] = [];
+      let error: string | null = null;
+      for (const file of files) {
+        if (images.length + added.length >= COMPOSER_IMAGE_MAX_COUNT) {
+          error = `At most ${COMPOSER_IMAGE_MAX_COUNT} images per message`;
+          break;
+        }
+        const result = await readComposerImage(file);
+        if ('error' in result) error = result.error;
+        else added.push(result.image);
+      }
+      if (added.length > 0) setImages((prev) => [...prev, ...added]);
+      setImageError(error);
+    },
+    [allowImages, images.length]
+  );
+
+  const imageFilesOf = (list: DataTransfer | null): File[] =>
+    list ? Array.from(list.files) : [];
+
+  const handlePaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    if (!allowImages) return;
+    const files = imageFilesOf(e.clipboardData);
+    if (files.length === 0) return;
+    e.preventDefault();
+    void addFiles(files);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    if (!allowImages) return;
+    const files = imageFilesOf(e.dataTransfer);
+    if (files.length === 0) return;
+    e.preventDefault();
+    void addFiles(files);
+  };
 
   const setText = useCallback(
     (next: string) => {
@@ -81,11 +137,21 @@ export function Composer({
   const submit = useCallback(
     (alternate = false) => {
       const trimmed = text.trim();
-      if (!trimmed || disabled) return;
-      onSend(trimmed, alternate);
+      if ((!trimmed && images.length === 0) || disabled) return;
+      if (images.length > 0) {
+        onSend(
+          trimmed,
+          alternate,
+          images.map(({ mimeType, data, src }) => ({ mimeType, data, src }))
+        );
+        setImages([]);
+        setImageError(null);
+      } else {
+        onSend(trimmed, alternate);
+      }
       setText('');
     },
-    [text, disabled, onSend, setText]
+    [text, images, disabled, onSend, setText]
   );
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -96,11 +162,45 @@ export function Composer({
     }
   };
   const label = sendMode?.label ?? 'Send';
-  const hasText = !!text.trim();
+  const hasText = !!text.trim() || images.length > 0;
 
   return (
-    <div className={['llmd-composer', className].filter(Boolean).join(' ')}>
+    <div
+      className={['llmd-composer', className].filter(Boolean).join(' ')}
+      onDragOver={allowImages ? (e) => e.preventDefault() : undefined}
+      onDrop={handleDrop}
+    >
       {beforeInput ? <div className="llmd-composer__before">{beforeInput}</div> : null}
+      {images.length > 0 ? (
+        <div className="llmd-composer__images" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+          {images.map((img) => (
+            <div key={img.id} className="llmd-composer__image" style={{ position: 'relative' }}>
+              <img
+                src={img.src}
+                alt={img.name}
+                style={{ height: 48, width: 48, objectFit: 'cover', borderRadius: 4, display: 'block' }}
+              />
+              <ActionIcon
+                type="button"
+                size="xs"
+                variant="filled"
+                color="gray"
+                radius="xl"
+                aria-label={`Remove ${img.name}`}
+                style={{ position: 'absolute', top: -6, right: -6 }}
+                onClick={() => setImages((prev) => prev.filter((p) => p.id !== img.id))}
+              >
+                <IconX size={10} stroke={2} />
+              </ActionIcon>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {imageError ? (
+        <div className="llmd-composer__image-error" role="alert" style={{ color: 'var(--mantine-color-red-7)', fontSize: '0.75rem', marginBottom: 4 }}>
+          {imageError}
+        </div>
+      ) : null}
       <div className="llmd-composer__row" style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
         <Textarea
           ref={textareaRef}
@@ -112,6 +212,7 @@ export function Composer({
           value={text}
           onChange={(e) => setText(e.currentTarget.value)}
           onKeyDown={handleKeyDown}
+          onPaste={handlePaste}
           onKeyUp={sendMode?.keyHandlers.onKeyUp}
           onBlur={sendMode?.keyHandlers.onBlur}
           placeholder={placeholder}
@@ -121,6 +222,34 @@ export function Composer({
           minRows={minRows}
           maxRows={maxRows}
         />
+        {allowImages ? (
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={COMPOSER_IMAGE_MIME_TYPES.join(',')}
+              multiple
+              hidden
+              data-llmd-composer-image-input=""
+              onChange={(e) => {
+                const files = Array.from(e.currentTarget.files ?? []);
+                e.currentTarget.value = '';
+                void addFiles(files);
+              }}
+            />
+            <ActionIcon
+              type="button"
+              variant="subtle"
+              color="gray"
+              size="lg"
+              aria-label="Add image"
+              disabled={disabled}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <IconPhoto size={16} stroke={1.75} />
+            </ActionIcon>
+          </>
+        ) : null}
         {streaming ? (
           <ActionIcon
             type="button"

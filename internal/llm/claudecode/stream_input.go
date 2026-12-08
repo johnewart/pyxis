@@ -77,8 +77,14 @@ func writeStreamUserLines(w io.Writer, lines []string) error {
 func messagesToStreamUserLines(messages []*llmv1.Message, resumeSessionID string) ([]string, error) {
 	resumed := strings.TrimSpace(resumeSessionID) != ""
 	var blocks []map[string]any
-	for _, m := range messages {
+	for mi, m := range messages {
+		if len(m.GetImages()) > 0 && mi == len(messages)-1 && m.GetRole() == "user" {
+			return nil, fmt.Errorf("claude-code-cli-v2: this provider does not support image input")
+		}
 		if text, ok := messageToStreamText(m, resumed); ok {
+			for range m.GetImages() {
+				text += "\n[image omitted: provider has no image input]"
+			}
 			blocks = append(blocks, map[string]any{"type": "text", "text": text})
 		}
 	}

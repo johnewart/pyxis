@@ -20,6 +20,7 @@ var CoreModels = []any{
 	&LlmProviderGeminiRow{},
 	&LlmProviderOpenRouterRow{},
 	&LlmProviderModelRow{},
+	&LlmModelCapabilityRow{},
 	&EmbeddingProviderRow{},
 	&EmbeddingProviderOllamaRow{},
 	&EmbeddingProviderOpenAICompatRow{},

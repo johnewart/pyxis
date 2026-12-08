@@ -153,6 +153,15 @@ message Message {
   // Wall time, in ms, of the one model call that produced this assistant message
   // (one round of the tool loop). Unset when it was not recorded (older turns).
   optional int64 model_duration_ms = 11;
+  // Image content parts. Bytes are stored outside list/event-log hot paths.
+  repeated ImagePart images = 12;
+}
+
+// An image content part: raw bytes plus MIME type (e.g. "image/png").
+message ImagePart {
+  string mime_type = 1;
+  // protojson encodes this as base64.
+  bytes data = 2;
 }
 
 // Cross-provider cache hints. Each backend maps only what it supports (e.g.
@@ -454,6 +463,9 @@ message ToolDefinition {
   // Execution order hint: lower runs first; unset means default. Affects
   // execution order only, not transcript order.
   optional int32 priority = 15;
+  // The tool returns images to the model (e.g. read_image). It is not offered
+  // to a session whose model is known to have no image input.
+  bool returns_images = 16;
 }
 
 // Execution binding: the tool runs on a connected executor (ToolProviderService
@@ -991,6 +1003,41 @@ message CatalogLlmModel {
   string provider_id = 1;
   string model_id = 2;
   optional string display_name = 3;
+  // Whether the model takes image input, and where that answer came from.
+  ModelImageInput image_input = 4;
+  ModelCapabilitySource image_input_source = 5;
+}
+
+// Whether a model accepts image input.
+enum ModelImageInput {
+  // Not known: image tools are offered, and a rejection is learned.
+  MODEL_IMAGE_INPUT_UNSPECIFIED = 0;
+  MODEL_IMAGE_INPUT_YES = 1;
+  MODEL_IMAGE_INPUT_NO = 2;
+}
+
+// Where a model capability's value came from.
+enum ModelCapabilitySource {
+  MODEL_CAPABILITY_SOURCE_UNSPECIFIED = 0;
+  // The provider kind's default.
+  MODEL_CAPABILITY_SOURCE_PROVIDER_DEFAULT = 1;
+  // The model rejected the capability during a turn.
+  MODEL_CAPABILITY_SOURCE_LEARNED = 2;
+  // Set by a person with SetLlmModelCapabilities.
+  MODEL_CAPABILITY_SOURCE_USER = 3;
+}
+
+// Override what llmd assumes a model can do. image_input UNSPECIFIED removes
+// the override (user-set or learned), going back to the provider default.
+message SetLlmModelCapabilitiesRequest {
+  string provider_id = 1;
+  string model_id = 2;
+  ModelImageInput image_input = 3;
+}
+
+message SetLlmModelCapabilitiesResponse {
+  // The model's capabilities after the change.
+  CatalogLlmModel model = 1;
 }
 
 message ListLlmProvidersRequest {}
@@ -3016,6 +3063,8 @@ service LlmService {
   rpc ListSupportedLlmProviderTypes(ListSupportedLlmProviderTypesRequest) returns (ListSupportedLlmProviderTypesResponse);
   rpc RefreshLlmProviderModels(RefreshLlmProviderModelsRequest) returns (RefreshLlmProviderModelsResponse);
   rpc ListLlmCatalogModels(ListLlmCatalogModelsRequest) returns (ListLlmCatalogModelsResponse);
+  // Override (or reset) what llmd assumes a model can do, e.g. image input.
+  rpc SetLlmModelCapabilities(SetLlmModelCapabilitiesRequest) returns (SetLlmModelCapabilitiesResponse);
   rpc RegisterLlmProvider(RegisterLlmProviderRequest) returns (RegisterLlmProviderResponse);
   rpc UnregisterLlmProvider(UnregisterLlmProviderRequest) returns (UnregisterLlmProviderResponse);
   // Read back the full stored config of an already-registered provider (view/edit UI).

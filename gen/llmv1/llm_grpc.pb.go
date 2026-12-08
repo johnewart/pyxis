@@ -179,6 +179,7 @@ const (
 	LlmService_ListSupportedLlmProviderTypes_FullMethodName    = "/llm.v1.LlmService/ListSupportedLlmProviderTypes"
 	LlmService_RefreshLlmProviderModels_FullMethodName         = "/llm.v1.LlmService/RefreshLlmProviderModels"
 	LlmService_ListLlmCatalogModels_FullMethodName             = "/llm.v1.LlmService/ListLlmCatalogModels"
+	LlmService_SetLlmModelCapabilities_FullMethodName          = "/llm.v1.LlmService/SetLlmModelCapabilities"
 	LlmService_RegisterLlmProvider_FullMethodName              = "/llm.v1.LlmService/RegisterLlmProvider"
 	LlmService_UnregisterLlmProvider_FullMethodName            = "/llm.v1.LlmService/UnregisterLlmProvider"
 	LlmService_GetLlmProviderConfig_FullMethodName             = "/llm.v1.LlmService/GetLlmProviderConfig"
@@ -293,6 +294,8 @@ type LlmServiceClient interface {
 	ListSupportedLlmProviderTypes(ctx context.Context, in *ListSupportedLlmProviderTypesRequest, opts ...grpc.CallOption) (*ListSupportedLlmProviderTypesResponse, error)
 	RefreshLlmProviderModels(ctx context.Context, in *RefreshLlmProviderModelsRequest, opts ...grpc.CallOption) (*RefreshLlmProviderModelsResponse, error)
 	ListLlmCatalogModels(ctx context.Context, in *ListLlmCatalogModelsRequest, opts ...grpc.CallOption) (*ListLlmCatalogModelsResponse, error)
+	// Override (or reset) what llmd assumes a model can do, e.g. image input.
+	SetLlmModelCapabilities(ctx context.Context, in *SetLlmModelCapabilitiesRequest, opts ...grpc.CallOption) (*SetLlmModelCapabilitiesResponse, error)
 	RegisterLlmProvider(ctx context.Context, in *RegisterLlmProviderRequest, opts ...grpc.CallOption) (*RegisterLlmProviderResponse, error)
 	UnregisterLlmProvider(ctx context.Context, in *UnregisterLlmProviderRequest, opts ...grpc.CallOption) (*UnregisterLlmProviderResponse, error)
 	// Read back the full stored config of an already-registered provider (view/edit UI).
@@ -766,6 +769,16 @@ func (c *llmServiceClient) ListLlmCatalogModels(ctx context.Context, in *ListLlm
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListLlmCatalogModelsResponse)
 	err := c.cc.Invoke(ctx, LlmService_ListLlmCatalogModels_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *llmServiceClient) SetLlmModelCapabilities(ctx context.Context, in *SetLlmModelCapabilitiesRequest, opts ...grpc.CallOption) (*SetLlmModelCapabilitiesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetLlmModelCapabilitiesResponse)
+	err := c.cc.Invoke(ctx, LlmService_SetLlmModelCapabilities_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -1328,6 +1341,8 @@ type LlmServiceServer interface {
 	ListSupportedLlmProviderTypes(context.Context, *ListSupportedLlmProviderTypesRequest) (*ListSupportedLlmProviderTypesResponse, error)
 	RefreshLlmProviderModels(context.Context, *RefreshLlmProviderModelsRequest) (*RefreshLlmProviderModelsResponse, error)
 	ListLlmCatalogModels(context.Context, *ListLlmCatalogModelsRequest) (*ListLlmCatalogModelsResponse, error)
+	// Override (or reset) what llmd assumes a model can do, e.g. image input.
+	SetLlmModelCapabilities(context.Context, *SetLlmModelCapabilitiesRequest) (*SetLlmModelCapabilitiesResponse, error)
 	RegisterLlmProvider(context.Context, *RegisterLlmProviderRequest) (*RegisterLlmProviderResponse, error)
 	UnregisterLlmProvider(context.Context, *UnregisterLlmProviderRequest) (*UnregisterLlmProviderResponse, error)
 	// Read back the full stored config of an already-registered provider (view/edit UI).
@@ -1518,6 +1533,9 @@ func (UnimplementedLlmServiceServer) RefreshLlmProviderModels(context.Context, *
 }
 func (UnimplementedLlmServiceServer) ListLlmCatalogModels(context.Context, *ListLlmCatalogModelsRequest) (*ListLlmCatalogModelsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListLlmCatalogModels not implemented")
+}
+func (UnimplementedLlmServiceServer) SetLlmModelCapabilities(context.Context, *SetLlmModelCapabilitiesRequest) (*SetLlmModelCapabilitiesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetLlmModelCapabilities not implemented")
 }
 func (UnimplementedLlmServiceServer) RegisterLlmProvider(context.Context, *RegisterLlmProviderRequest) (*RegisterLlmProviderResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method RegisterLlmProvider not implemented")
@@ -2300,6 +2318,24 @@ func _LlmService_ListLlmCatalogModels_Handler(srv interface{}, ctx context.Conte
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(LlmServiceServer).ListLlmCatalogModels(ctx, req.(*ListLlmCatalogModelsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _LlmService_SetLlmModelCapabilities_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetLlmModelCapabilitiesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LlmServiceServer).SetLlmModelCapabilities(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LlmService_SetLlmModelCapabilities_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LlmServiceServer).SetLlmModelCapabilities(ctx, req.(*SetLlmModelCapabilitiesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -3284,6 +3320,10 @@ var LlmService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListLlmCatalogModels",
 			Handler:    _LlmService_ListLlmCatalogModels_Handler,
+		},
+		{
+			MethodName: "SetLlmModelCapabilities",
+			Handler:    _LlmService_SetLlmModelCapabilities_Handler,
 		},
 		{
 			MethodName: "RegisterLlmProvider",

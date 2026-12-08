@@ -162,7 +162,16 @@ type ChatMessageRow struct {
 	ToolCallID    string    `gorm:"column:tool_call_id;size:128"`
 	ToolCallsJSON string    `gorm:"column:tool_calls_json;type:text"`
 	FinishReason  string    `gorm:"column:finish_reason;size:128"` // Stored on assistant content rows to indicate completion status (e.g. "cancelled")
-	CreatedAt     time.Time `gorm:"index:idx_chat_messages_recency,priority:4"`
+	// ImagesJSON holds image parts (mime + base64 bytes) of user/tool rows. Added by
+	// AutoMigrate as a nullable column, so older databases upgrade in place; list
+	// queries must not select it.
+	ImagesJSON string    `gorm:"column:images_json;type:text"`
+	CreatedAt  time.Time `gorm:"index:idx_chat_messages_recency,priority:4"`
+
+	// History loads omit images_json; they set imagesLen (stored length) and
+	// loadImages (fetches this row's images_json) so images are read on demand.
+	imagesLen  int
+	loadImages func() string
 }
 
 func (ChatMessageRow) TableName() string { return "llmd_chat_messages" }
@@ -280,6 +289,27 @@ type LlmProviderModelRow struct {
 }
 
 func (LlmProviderModelRow) TableName() string { return "llmd_llm_provider_models" }
+
+// LlmModelCapabilityRow overrides what llmd assumes a provider's model can do.
+// It is separate from LlmProviderModelRow because that table is replaced on
+// every catalog scan, and an override must survive a rescan.
+//
+// Exact (tenant_id, scope_id), like the model cache. Source says who set it:
+// "user" (set through SetLlmModelCapabilities) or "learned" (the model
+// rejected an image during a turn). A learned value never replaces a user one.
+type LlmModelCapabilityRow struct {
+	TenantID   string `gorm:"primaryKey;column:tenant_id;size:128;not null"`
+	ScopeID    string `gorm:"primaryKey;column:scope_id;size:128;not null;default:''"`
+	ProviderID string `gorm:"primaryKey;size:128;not null"`
+	ModelKey   string `gorm:"primaryKey;column:model_key;size:256;not null"`
+	// ImageInput is "yes" or "no". Empty means no override.
+	ImageInput string `gorm:"column:image_input;size:16;not null;default:''"`
+	// ImageInputSource is "user" or "learned".
+	ImageInputSource string `gorm:"column:image_input_source;size:16;not null;default:''"`
+	UpdatedAt        time.Time
+}
+
+func (LlmModelCapabilityRow) TableName() string { return "llmd_llm_model_capabilities" }
 
 type LlmProviderAnthropicRow struct {
 	TenantID        string `gorm:"primaryKey;column:tenant_id;size:128;not null"`

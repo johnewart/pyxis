@@ -432,6 +432,16 @@ export type OutgoingAttachment = {
   content?: string;
 };
 
+/**
+ * An image sent ON a user message. `data` goes to the model; `src` (a base64
+ * `data:` URL of the same bytes) is what the transcript shows.
+ */
+export type OutgoingImage = {
+  mimeType: string;
+  data: Uint8Array;
+  src: string;
+};
+
 /** Driver behaviour switches (the 5th `useLlmdChatDriver` argument). */
 export type LlmdChatDriverConfig = {
   /**
@@ -551,6 +561,8 @@ type TurnHooks = {
    * so a queued message never flashes up as a turn.
    */
   queueIfBusy?: boolean;
+  /** Images sent on the user message. */
+  images?: OutgoingImage[];
 };
 
 /** The five tool-related event types, narrowed out of `ConversationEvent` for `onToolEvent`. */
@@ -583,7 +595,12 @@ export type LlmdChatDriver = {
    * (default `'queue'`): queue it behind the running turn, or interrupt. Falls
    * back to interrupting when the client has no queue support.
    */
-  send: (text: string, behavior?: SendBehavior, attachments?: OutgoingAttachment[]) => void;
+  send: (
+    text: string,
+    behavior?: SendBehavior,
+    attachments?: OutgoingAttachment[],
+    images?: OutgoingImage[]
+  ) => void;
   /** Sends a message now, interrupting a running turn first (see module doc). */
   interrupt: (text: string) => void;
   /**
@@ -1360,6 +1377,13 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
 
       const userMessage = new UserMessage(text, hooks?.messageId ?? randomId('u'));
       if (attachments.length > 0) userMessage.attachments = attachments;
+      if (hooks?.images?.length) {
+        userMessage.images = hooks.images.map((img) => ({ mimeType: img.mimeType, data: img.data }));
+        userMessage.metadata = {
+          ...userMessage.metadata,
+          images: hooks.images.map((img) => ({ mimeType: img.mimeType, src: img.src })),
+        };
+      }
       const assistantId = randomId('a');
       const controller = new AbortController();
 
@@ -1601,10 +1625,29 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
   );
 
   const send = useCallback(
-    (text: string, requested?: SendBehavior, attachments: OutgoingAttachment[] = []) => {
+    (
+      text: string,
+      requested?: SendBehavior,
+      attachments: OutgoingAttachment[] = [],
+      images: OutgoingImage[] = []
+    ) => {
       if (!client) return;
       if (sessionIdentity(client) !== sessionIdRef.current) {
+        if (images.length > 0) {
+          setError(new Error('Images cannot be sent to a session that is no longer open here. Reopen it and send again.'));
+          return;
+        }
         deliverDetached(client, text, attachments);
+        return;
+      }
+      if (images.length > 0) {
+        const wanted: SendBehavior = requested ?? (queuePaused ? 'interrupt' : 'queue');
+        if (streaming && wanted !== 'interrupt') {
+          // Queued messages carry no images; do not silently interrupt the turn.
+          setError(new Error('Images cannot be queued. Wait for the current turn to finish or choose to send now.'));
+          return;
+        }
+        interrupt(text, attachments, { images, queueIfBusy: !streaming });
         return;
       }
       // No explicit behavior: plain-Enter semantics (see sendMode) — queue,

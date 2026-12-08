@@ -50,6 +50,10 @@ type Result struct {
 	// they cannot be shown the call fails, so the model is never told the user
 	// saw something they did not.
 	Cards []Card
+	// Images are shown to the MODEL on this call's tool message (an image tool
+	// result). They reach the model only when the caller installed an
+	// ImageSink in the context.
+	Images []*llmv1.ImagePart
 }
 
 // Invocation is one tool_use the model requested.
@@ -304,6 +308,9 @@ func RunInlineBuiltin(ctx context.Context, name string, handlers *Handlers, inv 
 	res, err := fn(ctx, args, inv)
 	if err != nil {
 		return err.Error(), false, err.Error()
+	}
+	if len(res.Images) > 0 {
+		ImageSinkFrom(ctx).Add(res.Images)
 	}
 	if len(res.Cards) > 0 {
 		if sink := handlers.CardSink(); sink != nil && CardSinkFrom(ctx) == nil {

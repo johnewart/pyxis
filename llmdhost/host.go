@@ -344,6 +344,7 @@ func New(cfg Config) (*Host, error) {
 		ToolWaits:           tooldelegate.NewRegistry(),
 		ToolProviderHub:     h.toolHub,
 		ProviderSessionSync: store.NewProviderSessionSyncRepo(db),
+		ModelCapabilities:   store.NewLlmModelCapabilityRepo(db),
 		EmbeddingProviders:  userEmbeddingRepo,
 		TurnMetadata:        store.NewTurnMetadataRepo(db),
 		Usage:               store.NewUsageRepo(db),

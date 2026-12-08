@@ -30,6 +30,10 @@ export type CatalogModelSummaryLike = {
   providerId: string;
   modelId: string;
   displayName?: string;
+  /** Whether the model takes image input (optional so older callers type-check). */
+  imageInput?: 'yes' | 'no' | 'unknown';
+  /** Where imageInput came from. */
+  imageInputSource?: 'provider' | 'learned' | 'user';
 };
 
 export function chatModelOptionsFromCatalog(

@@ -2,6 +2,7 @@ package openaillm
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"strings"
 
@@ -14,9 +15,19 @@ import (
 // ProtoToOpenAIMessages maps gRPC messages to OpenAI chat completion messages (system/user/assistant/tool).
 func ProtoToOpenAIMessages(messages []*llmv1.Message) ([]openai.ChatCompletionMessage, error) {
 	var out []openai.ChatCompletionMessage
+	var pending []openai.ChatMessagePart
+	flush := func() {
+		if len(pending) > 0 {
+			out = append(out, openai.ChatCompletionMessage{Role: openai.ChatMessageRoleUser, MultiContent: pending})
+			pending = nil
+		}
+	}
 	for _, m := range messages {
 		if m == nil {
 			continue
+		}
+		if m.GetRole() != "tool" {
+			flush()
 		}
 		switch m.GetRole() {
 		case "system":
@@ -28,7 +39,29 @@ func ProtoToOpenAIMessages(messages []*llmv1.Message) ([]openai.ChatCompletionMe
 				Content: m.GetContent(),
 			})
 		case "user":
-			if strings.TrimSpace(m.GetContent()) == "" {
+			if strings.TrimSpace(m.GetContent()) == "" && len(m.GetImages()) == 0 {
+				continue
+			}
+			if len(m.GetImages()) > 0 {
+				var parts []openai.ChatMessagePart
+				if strings.TrimSpace(m.GetContent()) != "" {
+					parts = append(parts, openai.ChatMessagePart{Type: openai.ChatMessagePartTypeText, Text: m.GetContent()})
+				}
+				for _, im := range m.GetImages() {
+					if im == nil || len(im.GetData()) == 0 {
+						continue
+					}
+					parts = append(parts, openai.ChatMessagePart{
+						Type: openai.ChatMessagePartTypeImageURL,
+						ImageURL: &openai.ChatMessageImageURL{
+							URL: "data:" + im.GetMimeType() + ";base64," + base64.StdEncoding.EncodeToString(im.GetData()),
+						},
+					})
+				}
+				out = append(out, openai.ChatCompletionMessage{
+					Role:         openai.ChatMessageRoleUser,
+					MultiContent: parts,
+				})
 				continue
 			}
 			out = append(out, openai.ChatCompletionMessage{
@@ -89,10 +122,23 @@ func ProtoToOpenAIMessages(messages []*llmv1.Message) ([]openai.ChatCompletionMe
 				Content:    m.GetContent(),
 				ToolCallID: m.GetToolCallId(),
 			})
+			// OpenAI tool messages are text-only: send tool images in a user message after the tool results.
+			for _, im := range m.GetImages() {
+				if im == nil || len(im.GetData()) == 0 {
+					continue
+				}
+				pending = append(pending, openai.ChatMessagePart{
+					Type: openai.ChatMessagePartTypeImageURL,
+					ImageURL: &openai.ChatMessageImageURL{
+						URL: "data:" + im.GetMimeType() + ";base64," + base64.StdEncoding.EncodeToString(im.GetData()),
+					},
+				})
+			}
 		default:
 			return nil, fmt.Errorf("unknown message role %q", m.GetRole())
 		}
 	}
+	flush()
 	if len(out) == 0 {
 		return nil, fmt.Errorf("no messages to send after conversion")
 	}

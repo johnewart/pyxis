@@ -78,11 +78,19 @@ describe('listCatalogModels', () => {
     const got = await client.listCatalogModels();
 
     expect(got).toEqual([
-      { providerId: 'claude', modelId: 'sonnet', displayName: 'Sonnet' },
+      {
+        providerId: 'claude',
+        modelId: 'sonnet',
+        displayName: 'Sonnet',
+        imageInput: 'unknown',
+        imageInputSource: 'provider',
+      },
       {
         providerId: 'claude',
         modelId: 'sonnet-low-enabled',
         displayName: 'Sonnet — Low (Thinking)',
+        imageInput: 'unknown',
+        imageInputSource: 'provider',
       },
     ]);
   });

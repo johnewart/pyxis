@@ -436,6 +436,113 @@ func (CursorCliMode) EnumDescriptor() ([]byte, []int) {
 	return file_llmv1_llm_proto_rawDescGZIP(), []int{6}
 }
 
+// Whether a model accepts image input.
+type ModelImageInput int32
+
+const (
+	// Not known: image tools are offered, and a rejection is learned.
+	ModelImageInput_MODEL_IMAGE_INPUT_UNSPECIFIED ModelImageInput = 0
+	ModelImageInput_MODEL_IMAGE_INPUT_YES         ModelImageInput = 1
+	ModelImageInput_MODEL_IMAGE_INPUT_NO          ModelImageInput = 2
+)
+
+// Enum value maps for ModelImageInput.
+var (
+	ModelImageInput_name = map[int32]string{
+		0: "MODEL_IMAGE_INPUT_UNSPECIFIED",
+		1: "MODEL_IMAGE_INPUT_YES",
+		2: "MODEL_IMAGE_INPUT_NO",
+	}
+	ModelImageInput_value = map[string]int32{
+		"MODEL_IMAGE_INPUT_UNSPECIFIED": 0,
+		"MODEL_IMAGE_INPUT_YES":         1,
+		"MODEL_IMAGE_INPUT_NO":          2,
+	}
+)
+
+func (x ModelImageInput) Enum() *ModelImageInput {
+	p := new(ModelImageInput)
+	*p = x
+	return p
+}
+
+func (x ModelImageInput) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ModelImageInput) Descriptor() protoreflect.EnumDescriptor {
+	return file_llmv1_llm_proto_enumTypes[7].Descriptor()
+}
+
+func (ModelImageInput) Type() protoreflect.EnumType {
+	return &file_llmv1_llm_proto_enumTypes[7]
+}
+
+func (x ModelImageInput) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ModelImageInput.Descriptor instead.
+func (ModelImageInput) EnumDescriptor() ([]byte, []int) {
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{7}
+}
+
+// Where a model capability's value came from.
+type ModelCapabilitySource int32
+
+const (
+	ModelCapabilitySource_MODEL_CAPABILITY_SOURCE_UNSPECIFIED ModelCapabilitySource = 0
+	// The provider kind's default.
+	ModelCapabilitySource_MODEL_CAPABILITY_SOURCE_PROVIDER_DEFAULT ModelCapabilitySource = 1
+	// The model rejected the capability during a turn.
+	ModelCapabilitySource_MODEL_CAPABILITY_SOURCE_LEARNED ModelCapabilitySource = 2
+	// Set by a person with SetLlmModelCapabilities.
+	ModelCapabilitySource_MODEL_CAPABILITY_SOURCE_USER ModelCapabilitySource = 3
+)
+
+// Enum value maps for ModelCapabilitySource.
+var (
+	ModelCapabilitySource_name = map[int32]string{
+		0: "MODEL_CAPABILITY_SOURCE_UNSPECIFIED",
+		1: "MODEL_CAPABILITY_SOURCE_PROVIDER_DEFAULT",
+		2: "MODEL_CAPABILITY_SOURCE_LEARNED",
+		3: "MODEL_CAPABILITY_SOURCE_USER",
+	}
+	ModelCapabilitySource_value = map[string]int32{
+		"MODEL_CAPABILITY_SOURCE_UNSPECIFIED":      0,
+		"MODEL_CAPABILITY_SOURCE_PROVIDER_DEFAULT": 1,
+		"MODEL_CAPABILITY_SOURCE_LEARNED":          2,
+		"MODEL_CAPABILITY_SOURCE_USER":             3,
+	}
+)
+
+func (x ModelCapabilitySource) Enum() *ModelCapabilitySource {
+	p := new(ModelCapabilitySource)
+	*p = x
+	return p
+}
+
+func (x ModelCapabilitySource) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ModelCapabilitySource) Descriptor() protoreflect.EnumDescriptor {
+	return file_llmv1_llm_proto_enumTypes[8].Descriptor()
+}
+
+func (ModelCapabilitySource) Type() protoreflect.EnumType {
+	return &file_llmv1_llm_proto_enumTypes[8]
+}
+
+func (x ModelCapabilitySource) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ModelCapabilitySource.Descriptor instead.
+func (ModelCapabilitySource) EnumDescriptor() ([]byte, []int) {
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{8}
+}
+
 // Why a connection check failed, as something a client can branch on.
 //
 // The human-readable message is not enough: "not signed in" and "binary is
@@ -498,11 +605,11 @@ func (x ProviderConnectionStatus) String() string {
 }
 
 func (ProviderConnectionStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[7].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[9].Descriptor()
 }
 
 func (ProviderConnectionStatus) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[7]
+	return &file_llmv1_llm_proto_enumTypes[9]
 }
 
 func (x ProviderConnectionStatus) Number() protoreflect.EnumNumber {
@@ -511,7 +618,7 @@ func (x ProviderConnectionStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ProviderConnectionStatus.Descriptor instead.
 func (ProviderConnectionStatus) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{7}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{9}
 }
 
 // Where the credentials used by a connection check came from.
@@ -570,11 +677,11 @@ func (x CredentialSource) String() string {
 }
 
 func (CredentialSource) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[8].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[10].Descriptor()
 }
 
 func (CredentialSource) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[8]
+	return &file_llmv1_llm_proto_enumTypes[10]
 }
 
 func (x CredentialSource) Number() protoreflect.EnumNumber {
@@ -583,7 +690,7 @@ func (x CredentialSource) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CredentialSource.Descriptor instead.
 func (CredentialSource) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{8}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{10}
 }
 
 // How QueryUsage returns results.
@@ -622,11 +729,11 @@ func (x UsageGroupBy) String() string {
 }
 
 func (UsageGroupBy) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[9].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[11].Descriptor()
 }
 
 func (UsageGroupBy) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[9]
+	return &file_llmv1_llm_proto_enumTypes[11]
 }
 
 func (x UsageGroupBy) Number() protoreflect.EnumNumber {
@@ -635,7 +742,7 @@ func (x UsageGroupBy) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UsageGroupBy.Descriptor instead.
 func (UsageGroupBy) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{9}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{11}
 }
 
 // Kind of hook the engine calls. Only judges exist now; before/after-step
@@ -670,11 +777,11 @@ func (x HookKind) String() string {
 }
 
 func (HookKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[10].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[12].Descriptor()
 }
 
 func (HookKind) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[10]
+	return &file_llmv1_llm_proto_enumTypes[12]
 }
 
 func (x HookKind) Number() protoreflect.EnumNumber {
@@ -683,7 +790,7 @@ func (x HookKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use HookKind.Descriptor instead.
 func (HookKind) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{10}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{12}
 }
 
 type HookVerdictKind int32
@@ -722,11 +829,11 @@ func (x HookVerdictKind) String() string {
 }
 
 func (HookVerdictKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[11].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[13].Descriptor()
 }
 
 func (HookVerdictKind) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[11]
+	return &file_llmv1_llm_proto_enumTypes[13]
 }
 
 func (x HookVerdictKind) Number() protoreflect.EnumNumber {
@@ -735,7 +842,7 @@ func (x HookVerdictKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use HookVerdictKind.Descriptor instead.
 func (HookVerdictKind) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{11}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{13}
 }
 
 type TurnResultFailure int32
@@ -774,11 +881,11 @@ func (x TurnResultFailure) String() string {
 }
 
 func (TurnResultFailure) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[12].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[14].Descriptor()
 }
 
 func (TurnResultFailure) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[12]
+	return &file_llmv1_llm_proto_enumTypes[14]
 }
 
 func (x TurnResultFailure) Number() protoreflect.EnumNumber {
@@ -787,7 +894,7 @@ func (x TurnResultFailure) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TurnResultFailure.Descriptor instead.
 func (TurnResultFailure) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{12}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{14}
 }
 
 // Sort key for ListSessions.
@@ -835,11 +942,11 @@ func (x SessionSortField) String() string {
 }
 
 func (SessionSortField) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[13].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[15].Descriptor()
 }
 
 func (SessionSortField) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[13]
+	return &file_llmv1_llm_proto_enumTypes[15]
 }
 
 func (x SessionSortField) Number() protoreflect.EnumNumber {
@@ -848,7 +955,7 @@ func (x SessionSortField) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionSortField.Descriptor instead.
 func (SessionSortField) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{13}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{15}
 }
 
 type SessionSortOrder int32
@@ -885,11 +992,11 @@ func (x SessionSortOrder) String() string {
 }
 
 func (SessionSortOrder) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[14].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[16].Descriptor()
 }
 
 func (SessionSortOrder) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[14]
+	return &file_llmv1_llm_proto_enumTypes[16]
 }
 
 func (x SessionSortOrder) Number() protoreflect.EnumNumber {
@@ -898,7 +1005,7 @@ func (x SessionSortOrder) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SessionSortOrder.Descriptor instead.
 func (SessionSortOrder) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{14}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{16}
 }
 
 type ToolCallOrigin int32
@@ -937,11 +1044,11 @@ func (x ToolCallOrigin) String() string {
 }
 
 func (ToolCallOrigin) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[15].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[17].Descriptor()
 }
 
 func (ToolCallOrigin) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[15]
+	return &file_llmv1_llm_proto_enumTypes[17]
 }
 
 func (x ToolCallOrigin) Number() protoreflect.EnumNumber {
@@ -950,7 +1057,7 @@ func (x ToolCallOrigin) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ToolCallOrigin.Descriptor instead.
 func (ToolCallOrigin) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{15}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{17}
 }
 
 // Classification of a failed provider call.
@@ -1008,11 +1115,11 @@ func (x LlmErrorKind) String() string {
 }
 
 func (LlmErrorKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[16].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[18].Descriptor()
 }
 
 func (LlmErrorKind) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[16]
+	return &file_llmv1_llm_proto_enumTypes[18]
 }
 
 func (x LlmErrorKind) Number() protoreflect.EnumNumber {
@@ -1021,7 +1128,7 @@ func (x LlmErrorKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use LlmErrorKind.Descriptor instead.
 func (LlmErrorKind) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{16}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{18}
 }
 
 // Reuse of large/static prompt segments where the provider has a mechanism.
@@ -1061,11 +1168,11 @@ func (x CacheOptions_PromptCacheMode) String() string {
 }
 
 func (CacheOptions_PromptCacheMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[17].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[19].Descriptor()
 }
 
 func (CacheOptions_PromptCacheMode) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[17]
+	return &file_llmv1_llm_proto_enumTypes[19]
 }
 
 func (x CacheOptions_PromptCacheMode) Number() protoreflect.EnumNumber {
@@ -1074,7 +1181,7 @@ func (x CacheOptions_PromptCacheMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use CacheOptions_PromptCacheMode.Descriptor instead.
 func (CacheOptions_PromptCacheMode) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{11, 0}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{12, 0}
 }
 
 type OpenRouterCallOptions_Sort int32
@@ -1113,11 +1220,11 @@ func (x OpenRouterCallOptions_Sort) String() string {
 }
 
 func (OpenRouterCallOptions_Sort) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[18].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[20].Descriptor()
 }
 
 func (OpenRouterCallOptions_Sort) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[18]
+	return &file_llmv1_llm_proto_enumTypes[20]
 }
 
 func (x OpenRouterCallOptions_Sort) Number() protoreflect.EnumNumber {
@@ -1126,7 +1233,7 @@ func (x OpenRouterCallOptions_Sort) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use OpenRouterCallOptions_Sort.Descriptor instead.
 func (OpenRouterCallOptions_Sort) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{13, 0}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{14, 0}
 }
 
 type ResponseFormat_Kind int32
@@ -1166,11 +1273,11 @@ func (x ResponseFormat_Kind) String() string {
 }
 
 func (ResponseFormat_Kind) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[19].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[21].Descriptor()
 }
 
 func (ResponseFormat_Kind) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[19]
+	return &file_llmv1_llm_proto_enumTypes[21]
 }
 
 func (x ResponseFormat_Kind) Number() protoreflect.EnumNumber {
@@ -1179,7 +1286,7 @@ func (x ResponseFormat_Kind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ResponseFormat_Kind.Descriptor instead.
 func (ResponseFormat_Kind) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{14, 0}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{15, 0}
 }
 
 type ToolChoice_Mode int32
@@ -1226,11 +1333,11 @@ func (x ToolChoice_Mode) String() string {
 }
 
 func (ToolChoice_Mode) Descriptor() protoreflect.EnumDescriptor {
-	return file_llmv1_llm_proto_enumTypes[20].Descriptor()
+	return file_llmv1_llm_proto_enumTypes[22].Descriptor()
 }
 
 func (ToolChoice_Mode) Type() protoreflect.EnumType {
-	return &file_llmv1_llm_proto_enumTypes[20]
+	return &file_llmv1_llm_proto_enumTypes[22]
 }
 
 func (x ToolChoice_Mode) Number() protoreflect.EnumNumber {
@@ -1239,7 +1346,7 @@ func (x ToolChoice_Mode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ToolChoice_Mode.Descriptor instead.
 func (ToolChoice_Mode) EnumDescriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{17, 0}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{18, 0}
 }
 
 type ToolCall struct {
@@ -2009,8 +2116,10 @@ type Message struct {
 	// Wall time, in ms, of the one model call that produced this assistant message
 	// (one round of the tool loop). Unset when it was not recorded (older turns).
 	ModelDurationMs *int64 `protobuf:"varint,11,opt,name=model_duration_ms,json=modelDurationMs,proto3,oneof" json:"model_duration_ms,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Image content parts. Bytes are stored outside list/event-log hot paths.
+	Images        []*ImagePart `protobuf:"bytes,12,rep,name=images,proto3" json:"images,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Message) Reset() {
@@ -2120,6 +2229,67 @@ func (x *Message) GetModelDurationMs() int64 {
 	return 0
 }
 
+func (x *Message) GetImages() []*ImagePart {
+	if x != nil {
+		return x.Images
+	}
+	return nil
+}
+
+// An image content part: raw bytes plus MIME type (e.g. "image/png").
+type ImagePart struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	MimeType string                 `protobuf:"bytes,1,opt,name=mime_type,json=mimeType,proto3" json:"mime_type,omitempty"`
+	// protojson encodes this as base64.
+	Data          []byte `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImagePart) Reset() {
+	*x = ImagePart{}
+	mi := &file_llmv1_llm_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImagePart) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImagePart) ProtoMessage() {}
+
+func (x *ImagePart) ProtoReflect() protoreflect.Message {
+	mi := &file_llmv1_llm_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImagePart.ProtoReflect.Descriptor instead.
+func (*ImagePart) Descriptor() ([]byte, []int) {
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ImagePart) GetMimeType() string {
+	if x != nil {
+		return x.MimeType
+	}
+	return ""
+}
+
+func (x *ImagePart) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
 // Cross-provider cache hints. Each backend maps only what it supports (e.g.
 // Anthropic prompt caching); others ignore unused fields.
 type CacheOptions struct {
@@ -2131,7 +2301,7 @@ type CacheOptions struct {
 
 func (x *CacheOptions) Reset() {
 	*x = CacheOptions{}
-	mi := &file_llmv1_llm_proto_msgTypes[11]
+	mi := &file_llmv1_llm_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2143,7 +2313,7 @@ func (x *CacheOptions) String() string {
 func (*CacheOptions) ProtoMessage() {}
 
 func (x *CacheOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[11]
+	mi := &file_llmv1_llm_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2156,7 +2326,7 @@ func (x *CacheOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheOptions.ProtoReflect.Descriptor instead.
 func (*CacheOptions) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{11}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CacheOptions) GetPromptCacheMode() CacheOptions_PromptCacheMode {
@@ -2183,7 +2353,7 @@ type ClaudeCodeCallOptions struct {
 
 func (x *ClaudeCodeCallOptions) Reset() {
 	*x = ClaudeCodeCallOptions{}
-	mi := &file_llmv1_llm_proto_msgTypes[12]
+	mi := &file_llmv1_llm_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2195,7 +2365,7 @@ func (x *ClaudeCodeCallOptions) String() string {
 func (*ClaudeCodeCallOptions) ProtoMessage() {}
 
 func (x *ClaudeCodeCallOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[12]
+	mi := &file_llmv1_llm_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2208,7 +2378,7 @@ func (x *ClaudeCodeCallOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClaudeCodeCallOptions.ProtoReflect.Descriptor instead.
 func (*ClaudeCodeCallOptions) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{12}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ClaudeCodeCallOptions) GetEffort() string {
@@ -2264,7 +2434,7 @@ type OpenRouterCallOptions struct {
 
 func (x *OpenRouterCallOptions) Reset() {
 	*x = OpenRouterCallOptions{}
-	mi := &file_llmv1_llm_proto_msgTypes[13]
+	mi := &file_llmv1_llm_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2276,7 +2446,7 @@ func (x *OpenRouterCallOptions) String() string {
 func (*OpenRouterCallOptions) ProtoMessage() {}
 
 func (x *OpenRouterCallOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[13]
+	mi := &file_llmv1_llm_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2289,7 +2459,7 @@ func (x *OpenRouterCallOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenRouterCallOptions.ProtoReflect.Descriptor instead.
 func (*OpenRouterCallOptions) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{13}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *OpenRouterCallOptions) GetSort() OpenRouterCallOptions_Sort {
@@ -2359,7 +2529,7 @@ type ResponseFormat struct {
 
 func (x *ResponseFormat) Reset() {
 	*x = ResponseFormat{}
-	mi := &file_llmv1_llm_proto_msgTypes[14]
+	mi := &file_llmv1_llm_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2371,7 +2541,7 @@ func (x *ResponseFormat) String() string {
 func (*ResponseFormat) ProtoMessage() {}
 
 func (x *ResponseFormat) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[14]
+	mi := &file_llmv1_llm_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2384,7 +2554,7 @@ func (x *ResponseFormat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResponseFormat.ProtoReflect.Descriptor instead.
 func (*ResponseFormat) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{14}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ResponseFormat) GetKind() ResponseFormat_Kind {
@@ -2463,7 +2633,7 @@ type CallOptions struct {
 
 func (x *CallOptions) Reset() {
 	*x = CallOptions{}
-	mi := &file_llmv1_llm_proto_msgTypes[15]
+	mi := &file_llmv1_llm_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2475,7 +2645,7 @@ func (x *CallOptions) String() string {
 func (*CallOptions) ProtoMessage() {}
 
 func (x *CallOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[15]
+	mi := &file_llmv1_llm_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2488,7 +2658,7 @@ func (x *CallOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallOptions.ProtoReflect.Descriptor instead.
 func (*CallOptions) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{15}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CallOptions) GetModel() string {
@@ -2625,7 +2795,7 @@ type FinalRoundOptions struct {
 
 func (x *FinalRoundOptions) Reset() {
 	*x = FinalRoundOptions{}
-	mi := &file_llmv1_llm_proto_msgTypes[16]
+	mi := &file_llmv1_llm_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2637,7 +2807,7 @@ func (x *FinalRoundOptions) String() string {
 func (*FinalRoundOptions) ProtoMessage() {}
 
 func (x *FinalRoundOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[16]
+	mi := &file_llmv1_llm_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2650,7 +2820,7 @@ func (x *FinalRoundOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinalRoundOptions.ProtoReflect.Descriptor instead.
 func (*FinalRoundOptions) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{16}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *FinalRoundOptions) GetEnabled() bool {
@@ -2681,7 +2851,7 @@ type ToolChoice struct {
 
 func (x *ToolChoice) Reset() {
 	*x = ToolChoice{}
-	mi := &file_llmv1_llm_proto_msgTypes[17]
+	mi := &file_llmv1_llm_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2693,7 +2863,7 @@ func (x *ToolChoice) String() string {
 func (*ToolChoice) ProtoMessage() {}
 
 func (x *ToolChoice) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[17]
+	mi := &file_llmv1_llm_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2706,7 +2876,7 @@ func (x *ToolChoice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolChoice.ProtoReflect.Descriptor instead.
 func (*ToolChoice) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{17}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ToolChoice) GetMode() ToolChoice_Mode {
@@ -2745,7 +2915,7 @@ type GenerateOnceRequest struct {
 
 func (x *GenerateOnceRequest) Reset() {
 	*x = GenerateOnceRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[18]
+	mi := &file_llmv1_llm_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2757,7 +2927,7 @@ func (x *GenerateOnceRequest) String() string {
 func (*GenerateOnceRequest) ProtoMessage() {}
 
 func (x *GenerateOnceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[18]
+	mi := &file_llmv1_llm_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2770,7 +2940,7 @@ func (x *GenerateOnceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GenerateOnceRequest.ProtoReflect.Descriptor instead.
 func (*GenerateOnceRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{18}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GenerateOnceRequest) GetSystemPrompt() string {
@@ -2821,7 +2991,7 @@ type PromptPart struct {
 
 func (x *PromptPart) Reset() {
 	*x = PromptPart{}
-	mi := &file_llmv1_llm_proto_msgTypes[19]
+	mi := &file_llmv1_llm_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2833,7 +3003,7 @@ func (x *PromptPart) String() string {
 func (*PromptPart) ProtoMessage() {}
 
 func (x *PromptPart) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[19]
+	mi := &file_llmv1_llm_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2846,7 +3016,7 @@ func (x *PromptPart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromptPart.ProtoReflect.Descriptor instead.
 func (*PromptPart) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{19}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *PromptPart) GetText() string {
@@ -2883,7 +3053,7 @@ type CompleteRequest struct {
 
 func (x *CompleteRequest) Reset() {
 	*x = CompleteRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[20]
+	mi := &file_llmv1_llm_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2895,7 +3065,7 @@ func (x *CompleteRequest) String() string {
 func (*CompleteRequest) ProtoMessage() {}
 
 func (x *CompleteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[20]
+	mi := &file_llmv1_llm_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2908,7 +3078,7 @@ func (x *CompleteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteRequest.ProtoReflect.Descriptor instead.
 func (*CompleteRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{20}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *CompleteRequest) GetMessages() []*Message {
@@ -2955,7 +3125,7 @@ type CompleteResponse struct {
 
 func (x *CompleteResponse) Reset() {
 	*x = CompleteResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[21]
+	mi := &file_llmv1_llm_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2967,7 +3137,7 @@ func (x *CompleteResponse) String() string {
 func (*CompleteResponse) ProtoMessage() {}
 
 func (x *CompleteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[21]
+	mi := &file_llmv1_llm_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2980,7 +3150,7 @@ func (x *CompleteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteResponse.ProtoReflect.Descriptor instead.
 func (*CompleteResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{21}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CompleteResponse) GetReply() *AssistantReply {
@@ -3008,7 +3178,7 @@ type CompleteStreamResponse struct {
 
 func (x *CompleteStreamResponse) Reset() {
 	*x = CompleteStreamResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[22]
+	mi := &file_llmv1_llm_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3020,7 +3190,7 @@ func (x *CompleteStreamResponse) String() string {
 func (*CompleteStreamResponse) ProtoMessage() {}
 
 func (x *CompleteStreamResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[22]
+	mi := &file_llmv1_llm_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3033,7 +3203,7 @@ func (x *CompleteStreamResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteStreamResponse.ProtoReflect.Descriptor instead.
 func (*CompleteStreamResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{22}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *CompleteStreamResponse) GetFrame() isCompleteStreamResponse_Frame {
@@ -3133,7 +3303,7 @@ type AssistantReply struct {
 
 func (x *AssistantReply) Reset() {
 	*x = AssistantReply{}
-	mi := &file_llmv1_llm_proto_msgTypes[23]
+	mi := &file_llmv1_llm_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3145,7 +3315,7 @@ func (x *AssistantReply) String() string {
 func (*AssistantReply) ProtoMessage() {}
 
 func (x *AssistantReply) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[23]
+	mi := &file_llmv1_llm_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3158,7 +3328,7 @@ func (x *AssistantReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssistantReply.ProtoReflect.Descriptor instead.
 func (*AssistantReply) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{23}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *AssistantReply) GetContent() string {
@@ -3235,7 +3405,7 @@ type ToolExecutionInlineBuiltin struct {
 
 func (x *ToolExecutionInlineBuiltin) Reset() {
 	*x = ToolExecutionInlineBuiltin{}
-	mi := &file_llmv1_llm_proto_msgTypes[24]
+	mi := &file_llmv1_llm_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3247,7 +3417,7 @@ func (x *ToolExecutionInlineBuiltin) String() string {
 func (*ToolExecutionInlineBuiltin) ProtoMessage() {}
 
 func (x *ToolExecutionInlineBuiltin) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[24]
+	mi := &file_llmv1_llm_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3260,7 +3430,7 @@ func (x *ToolExecutionInlineBuiltin) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolExecutionInlineBuiltin.ProtoReflect.Descriptor instead.
 func (*ToolExecutionInlineBuiltin) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{24}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{25}
 }
 
 // llmd POSTs JSON to url; response body is the tool result (UTF-8 text or JSON stringified by caller).
@@ -3288,7 +3458,7 @@ type ToolExecutionHttpWebhook struct {
 
 func (x *ToolExecutionHttpWebhook) Reset() {
 	*x = ToolExecutionHttpWebhook{}
-	mi := &file_llmv1_llm_proto_msgTypes[25]
+	mi := &file_llmv1_llm_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3300,7 +3470,7 @@ func (x *ToolExecutionHttpWebhook) String() string {
 func (*ToolExecutionHttpWebhook) ProtoMessage() {}
 
 func (x *ToolExecutionHttpWebhook) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[25]
+	mi := &file_llmv1_llm_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3313,7 +3483,7 @@ func (x *ToolExecutionHttpWebhook) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolExecutionHttpWebhook.ProtoReflect.Descriptor instead.
 func (*ToolExecutionHttpWebhook) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{25}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ToolExecutionHttpWebhook) GetUrl() string {
@@ -3359,7 +3529,7 @@ type ToolExecutionDelegateToClient struct {
 
 func (x *ToolExecutionDelegateToClient) Reset() {
 	*x = ToolExecutionDelegateToClient{}
-	mi := &file_llmv1_llm_proto_msgTypes[26]
+	mi := &file_llmv1_llm_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3371,7 +3541,7 @@ func (x *ToolExecutionDelegateToClient) String() string {
 func (*ToolExecutionDelegateToClient) ProtoMessage() {}
 
 func (x *ToolExecutionDelegateToClient) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[26]
+	mi := &file_llmv1_llm_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3384,7 +3554,7 @@ func (x *ToolExecutionDelegateToClient) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolExecutionDelegateToClient.ProtoReflect.Descriptor instead.
 func (*ToolExecutionDelegateToClient) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{26}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ToolExecutionDelegateToClient) GetTimeoutSeconds() int32 {
@@ -3412,14 +3582,17 @@ type ToolDefinition struct {
 	Classification ToolClassification         `protobuf:"varint,13,opt,name=classification,proto3,enum=llm.v1.ToolClassification" json:"classification,omitempty"`
 	// Execution order hint: lower runs first; unset means default. Affects
 	// execution order only, not transcript order.
-	Priority      *int32 `protobuf:"varint,15,opt,name=priority,proto3,oneof" json:"priority,omitempty"`
+	Priority *int32 `protobuf:"varint,15,opt,name=priority,proto3,oneof" json:"priority,omitempty"`
+	// The tool returns images to the model (e.g. read_image). It is not offered
+	// to a session whose model is known to have no image input.
+	ReturnsImages bool `protobuf:"varint,16,opt,name=returns_images,json=returnsImages,proto3" json:"returns_images,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ToolDefinition) Reset() {
 	*x = ToolDefinition{}
-	mi := &file_llmv1_llm_proto_msgTypes[27]
+	mi := &file_llmv1_llm_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3431,7 +3604,7 @@ func (x *ToolDefinition) String() string {
 func (*ToolDefinition) ProtoMessage() {}
 
 func (x *ToolDefinition) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[27]
+	mi := &file_llmv1_llm_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3444,7 +3617,7 @@ func (x *ToolDefinition) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolDefinition.ProtoReflect.Descriptor instead.
 func (*ToolDefinition) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{27}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ToolDefinition) GetName() string {
@@ -3525,6 +3698,13 @@ func (x *ToolDefinition) GetPriority() int32 {
 	return 0
 }
 
+func (x *ToolDefinition) GetReturnsImages() bool {
+	if x != nil {
+		return x.ReturnsImages
+	}
+	return false
+}
+
 type isToolDefinition_Execution interface {
 	isToolDefinition_Execution()
 }
@@ -3566,7 +3746,7 @@ type ToolExecutionExecutor struct {
 
 func (x *ToolExecutionExecutor) Reset() {
 	*x = ToolExecutionExecutor{}
-	mi := &file_llmv1_llm_proto_msgTypes[28]
+	mi := &file_llmv1_llm_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3578,7 +3758,7 @@ func (x *ToolExecutionExecutor) String() string {
 func (*ToolExecutionExecutor) ProtoMessage() {}
 
 func (x *ToolExecutionExecutor) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[28]
+	mi := &file_llmv1_llm_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3591,7 +3771,7 @@ func (x *ToolExecutionExecutor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolExecutionExecutor.ProtoReflect.Descriptor instead.
 func (*ToolExecutionExecutor) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{28}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ToolExecutionExecutor) GetExecutorId() string {
@@ -3679,7 +3859,7 @@ type EnsureSessionRequest struct {
 
 func (x *EnsureSessionRequest) Reset() {
 	*x = EnsureSessionRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[29]
+	mi := &file_llmv1_llm_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3691,7 +3871,7 @@ func (x *EnsureSessionRequest) String() string {
 func (*EnsureSessionRequest) ProtoMessage() {}
 
 func (x *EnsureSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[29]
+	mi := &file_llmv1_llm_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3704,7 +3884,7 @@ func (x *EnsureSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnsureSessionRequest.ProtoReflect.Descriptor instead.
 func (*EnsureSessionRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{29}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *EnsureSessionRequest) GetSessionId() string {
@@ -3792,7 +3972,7 @@ type EnsureSessionResponse struct {
 
 func (x *EnsureSessionResponse) Reset() {
 	*x = EnsureSessionResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[30]
+	mi := &file_llmv1_llm_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3804,7 +3984,7 @@ func (x *EnsureSessionResponse) String() string {
 func (*EnsureSessionResponse) ProtoMessage() {}
 
 func (x *EnsureSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[30]
+	mi := &file_llmv1_llm_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3817,7 +3997,7 @@ func (x *EnsureSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnsureSessionResponse.ProtoReflect.Descriptor instead.
 func (*EnsureSessionResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{30}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{31}
 }
 
 // One entry of an AgentProfile's tool mapping.
@@ -3848,7 +4028,7 @@ type ToolMapping struct {
 
 func (x *ToolMapping) Reset() {
 	*x = ToolMapping{}
-	mi := &file_llmv1_llm_proto_msgTypes[31]
+	mi := &file_llmv1_llm_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3860,7 +4040,7 @@ func (x *ToolMapping) String() string {
 func (*ToolMapping) ProtoMessage() {}
 
 func (x *ToolMapping) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[31]
+	mi := &file_llmv1_llm_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3873,7 +4053,7 @@ func (x *ToolMapping) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolMapping.ProtoReflect.Descriptor instead.
 func (*ToolMapping) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{31}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ToolMapping) GetToolName() string {
@@ -3921,7 +4101,7 @@ type AgentProfile struct {
 
 func (x *AgentProfile) Reset() {
 	*x = AgentProfile{}
-	mi := &file_llmv1_llm_proto_msgTypes[32]
+	mi := &file_llmv1_llm_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3933,7 +4113,7 @@ func (x *AgentProfile) String() string {
 func (*AgentProfile) ProtoMessage() {}
 
 func (x *AgentProfile) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[32]
+	mi := &file_llmv1_llm_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3946,7 +4126,7 @@ func (x *AgentProfile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentProfile.ProtoReflect.Descriptor instead.
 func (*AgentProfile) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{32}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *AgentProfile) GetId() string {
@@ -4072,7 +4252,7 @@ type AgentProfileOverlay struct {
 
 func (x *AgentProfileOverlay) Reset() {
 	*x = AgentProfileOverlay{}
-	mi := &file_llmv1_llm_proto_msgTypes[33]
+	mi := &file_llmv1_llm_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4084,7 +4264,7 @@ func (x *AgentProfileOverlay) String() string {
 func (*AgentProfileOverlay) ProtoMessage() {}
 
 func (x *AgentProfileOverlay) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[33]
+	mi := &file_llmv1_llm_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4097,7 +4277,7 @@ func (x *AgentProfileOverlay) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentProfileOverlay.ProtoReflect.Descriptor instead.
 func (*AgentProfileOverlay) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{33}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *AgentProfileOverlay) GetBaseId() string {
@@ -4165,7 +4345,7 @@ type GetAgentProfileOverlayRequest struct {
 
 func (x *GetAgentProfileOverlayRequest) Reset() {
 	*x = GetAgentProfileOverlayRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[34]
+	mi := &file_llmv1_llm_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4177,7 +4357,7 @@ func (x *GetAgentProfileOverlayRequest) String() string {
 func (*GetAgentProfileOverlayRequest) ProtoMessage() {}
 
 func (x *GetAgentProfileOverlayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[34]
+	mi := &file_llmv1_llm_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4190,7 +4370,7 @@ func (x *GetAgentProfileOverlayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAgentProfileOverlayRequest.ProtoReflect.Descriptor instead.
 func (*GetAgentProfileOverlayRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{34}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetAgentProfileOverlayRequest) GetBaseId() string {
@@ -4212,7 +4392,7 @@ type GetAgentProfileOverlayResponse struct {
 
 func (x *GetAgentProfileOverlayResponse) Reset() {
 	*x = GetAgentProfileOverlayResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[35]
+	mi := &file_llmv1_llm_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4224,7 +4404,7 @@ func (x *GetAgentProfileOverlayResponse) String() string {
 func (*GetAgentProfileOverlayResponse) ProtoMessage() {}
 
 func (x *GetAgentProfileOverlayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[35]
+	mi := &file_llmv1_llm_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4237,7 +4417,7 @@ func (x *GetAgentProfileOverlayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAgentProfileOverlayResponse.ProtoReflect.Descriptor instead.
 func (*GetAgentProfileOverlayResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{35}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *GetAgentProfileOverlayResponse) GetOverlay() *AgentProfileOverlay {
@@ -4266,7 +4446,7 @@ type SetAgentProfileOverlayRequest struct {
 
 func (x *SetAgentProfileOverlayRequest) Reset() {
 	*x = SetAgentProfileOverlayRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[36]
+	mi := &file_llmv1_llm_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4278,7 +4458,7 @@ func (x *SetAgentProfileOverlayRequest) String() string {
 func (*SetAgentProfileOverlayRequest) ProtoMessage() {}
 
 func (x *SetAgentProfileOverlayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[36]
+	mi := &file_llmv1_llm_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4291,7 +4471,7 @@ func (x *SetAgentProfileOverlayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAgentProfileOverlayRequest.ProtoReflect.Descriptor instead.
 func (*SetAgentProfileOverlayRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{36}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SetAgentProfileOverlayRequest) GetOverlay() *AgentProfileOverlay {
@@ -4312,7 +4492,7 @@ type SetAgentProfileOverlayResponse struct {
 
 func (x *SetAgentProfileOverlayResponse) Reset() {
 	*x = SetAgentProfileOverlayResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[37]
+	mi := &file_llmv1_llm_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4324,7 +4504,7 @@ func (x *SetAgentProfileOverlayResponse) String() string {
 func (*SetAgentProfileOverlayResponse) ProtoMessage() {}
 
 func (x *SetAgentProfileOverlayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[37]
+	mi := &file_llmv1_llm_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4337,7 +4517,7 @@ func (x *SetAgentProfileOverlayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAgentProfileOverlayResponse.ProtoReflect.Descriptor instead.
 func (*SetAgentProfileOverlayResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{37}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SetAgentProfileOverlayResponse) GetOverlay() *AgentProfileOverlay {
@@ -4364,7 +4544,7 @@ type ResetAgentProfileOverlayRequest struct {
 
 func (x *ResetAgentProfileOverlayRequest) Reset() {
 	*x = ResetAgentProfileOverlayRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[38]
+	mi := &file_llmv1_llm_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4376,7 +4556,7 @@ func (x *ResetAgentProfileOverlayRequest) String() string {
 func (*ResetAgentProfileOverlayRequest) ProtoMessage() {}
 
 func (x *ResetAgentProfileOverlayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[38]
+	mi := &file_llmv1_llm_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4389,7 +4569,7 @@ func (x *ResetAgentProfileOverlayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetAgentProfileOverlayRequest.ProtoReflect.Descriptor instead.
 func (*ResetAgentProfileOverlayRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{38}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ResetAgentProfileOverlayRequest) GetBaseId() string {
@@ -4408,7 +4588,7 @@ type ResetAgentProfileOverlayResponse struct {
 
 func (x *ResetAgentProfileOverlayResponse) Reset() {
 	*x = ResetAgentProfileOverlayResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[39]
+	mi := &file_llmv1_llm_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4420,7 +4600,7 @@ func (x *ResetAgentProfileOverlayResponse) String() string {
 func (*ResetAgentProfileOverlayResponse) ProtoMessage() {}
 
 func (x *ResetAgentProfileOverlayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[39]
+	mi := &file_llmv1_llm_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4433,7 +4613,7 @@ func (x *ResetAgentProfileOverlayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResetAgentProfileOverlayResponse.ProtoReflect.Descriptor instead.
 func (*ResetAgentProfileOverlayResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{39}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ResetAgentProfileOverlayResponse) GetProfile() *AgentProfile {
@@ -4464,7 +4644,7 @@ type CreateAgentProfileRequest struct {
 
 func (x *CreateAgentProfileRequest) Reset() {
 	*x = CreateAgentProfileRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[40]
+	mi := &file_llmv1_llm_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4476,7 +4656,7 @@ func (x *CreateAgentProfileRequest) String() string {
 func (*CreateAgentProfileRequest) ProtoMessage() {}
 
 func (x *CreateAgentProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[40]
+	mi := &file_llmv1_llm_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4489,7 +4669,7 @@ func (x *CreateAgentProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAgentProfileRequest.ProtoReflect.Descriptor instead.
 func (*CreateAgentProfileRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{40}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *CreateAgentProfileRequest) GetName() string {
@@ -4564,7 +4744,7 @@ type CreateAgentProfileResponse struct {
 
 func (x *CreateAgentProfileResponse) Reset() {
 	*x = CreateAgentProfileResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[41]
+	mi := &file_llmv1_llm_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4576,7 +4756,7 @@ func (x *CreateAgentProfileResponse) String() string {
 func (*CreateAgentProfileResponse) ProtoMessage() {}
 
 func (x *CreateAgentProfileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[41]
+	mi := &file_llmv1_llm_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4589,7 +4769,7 @@ func (x *CreateAgentProfileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAgentProfileResponse.ProtoReflect.Descriptor instead.
 func (*CreateAgentProfileResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{41}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *CreateAgentProfileResponse) GetProfile() *AgentProfile {
@@ -4622,7 +4802,7 @@ type UpdateAgentProfileRequest struct {
 
 func (x *UpdateAgentProfileRequest) Reset() {
 	*x = UpdateAgentProfileRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[42]
+	mi := &file_llmv1_llm_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4634,7 +4814,7 @@ func (x *UpdateAgentProfileRequest) String() string {
 func (*UpdateAgentProfileRequest) ProtoMessage() {}
 
 func (x *UpdateAgentProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[42]
+	mi := &file_llmv1_llm_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4647,7 +4827,7 @@ func (x *UpdateAgentProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAgentProfileRequest.ProtoReflect.Descriptor instead.
 func (*UpdateAgentProfileRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{42}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *UpdateAgentProfileRequest) GetId() string {
@@ -4722,7 +4902,7 @@ type UpdateAgentProfileResponse struct {
 
 func (x *UpdateAgentProfileResponse) Reset() {
 	*x = UpdateAgentProfileResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[43]
+	mi := &file_llmv1_llm_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4734,7 +4914,7 @@ func (x *UpdateAgentProfileResponse) String() string {
 func (*UpdateAgentProfileResponse) ProtoMessage() {}
 
 func (x *UpdateAgentProfileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[43]
+	mi := &file_llmv1_llm_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4747,7 +4927,7 @@ func (x *UpdateAgentProfileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAgentProfileResponse.ProtoReflect.Descriptor instead.
 func (*UpdateAgentProfileResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{43}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *UpdateAgentProfileResponse) GetProfile() *AgentProfile {
@@ -4766,7 +4946,7 @@ type DeleteAgentProfileRequest struct {
 
 func (x *DeleteAgentProfileRequest) Reset() {
 	*x = DeleteAgentProfileRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[44]
+	mi := &file_llmv1_llm_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4778,7 +4958,7 @@ func (x *DeleteAgentProfileRequest) String() string {
 func (*DeleteAgentProfileRequest) ProtoMessage() {}
 
 func (x *DeleteAgentProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[44]
+	mi := &file_llmv1_llm_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4791,7 +4971,7 @@ func (x *DeleteAgentProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAgentProfileRequest.ProtoReflect.Descriptor instead.
 func (*DeleteAgentProfileRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{44}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *DeleteAgentProfileRequest) GetId() string {
@@ -4809,7 +4989,7 @@ type DeleteAgentProfileResponse struct {
 
 func (x *DeleteAgentProfileResponse) Reset() {
 	*x = DeleteAgentProfileResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[45]
+	mi := &file_llmv1_llm_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4821,7 +5001,7 @@ func (x *DeleteAgentProfileResponse) String() string {
 func (*DeleteAgentProfileResponse) ProtoMessage() {}
 
 func (x *DeleteAgentProfileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[45]
+	mi := &file_llmv1_llm_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4834,7 +5014,7 @@ func (x *DeleteAgentProfileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAgentProfileResponse.ProtoReflect.Descriptor instead.
 func (*DeleteAgentProfileResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{45}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{46}
 }
 
 type GetAgentProfileRequest struct {
@@ -4846,7 +5026,7 @@ type GetAgentProfileRequest struct {
 
 func (x *GetAgentProfileRequest) Reset() {
 	*x = GetAgentProfileRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[46]
+	mi := &file_llmv1_llm_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4858,7 +5038,7 @@ func (x *GetAgentProfileRequest) String() string {
 func (*GetAgentProfileRequest) ProtoMessage() {}
 
 func (x *GetAgentProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[46]
+	mi := &file_llmv1_llm_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4871,7 +5051,7 @@ func (x *GetAgentProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAgentProfileRequest.ProtoReflect.Descriptor instead.
 func (*GetAgentProfileRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{46}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *GetAgentProfileRequest) GetId() string {
@@ -4890,7 +5070,7 @@ type GetAgentProfileResponse struct {
 
 func (x *GetAgentProfileResponse) Reset() {
 	*x = GetAgentProfileResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[47]
+	mi := &file_llmv1_llm_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4902,7 +5082,7 @@ func (x *GetAgentProfileResponse) String() string {
 func (*GetAgentProfileResponse) ProtoMessage() {}
 
 func (x *GetAgentProfileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[47]
+	mi := &file_llmv1_llm_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4915,7 +5095,7 @@ func (x *GetAgentProfileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAgentProfileResponse.ProtoReflect.Descriptor instead.
 func (*GetAgentProfileResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{47}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *GetAgentProfileResponse) GetProfile() *AgentProfile {
@@ -4933,7 +5113,7 @@ type ListAgentProfilesRequest struct {
 
 func (x *ListAgentProfilesRequest) Reset() {
 	*x = ListAgentProfilesRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[48]
+	mi := &file_llmv1_llm_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4945,7 +5125,7 @@ func (x *ListAgentProfilesRequest) String() string {
 func (*ListAgentProfilesRequest) ProtoMessage() {}
 
 func (x *ListAgentProfilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[48]
+	mi := &file_llmv1_llm_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4958,7 +5138,7 @@ func (x *ListAgentProfilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAgentProfilesRequest.ProtoReflect.Descriptor instead.
 func (*ListAgentProfilesRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{48}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{49}
 }
 
 type ListAgentProfilesResponse struct {
@@ -4970,7 +5150,7 @@ type ListAgentProfilesResponse struct {
 
 func (x *ListAgentProfilesResponse) Reset() {
 	*x = ListAgentProfilesResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[49]
+	mi := &file_llmv1_llm_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4982,7 +5162,7 @@ func (x *ListAgentProfilesResponse) String() string {
 func (*ListAgentProfilesResponse) ProtoMessage() {}
 
 func (x *ListAgentProfilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[49]
+	mi := &file_llmv1_llm_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4995,7 +5175,7 @@ func (x *ListAgentProfilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAgentProfilesResponse.ProtoReflect.Descriptor instead.
 func (*ListAgentProfilesResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{49}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *ListAgentProfilesResponse) GetProfiles() []*AgentProfile {
@@ -5030,7 +5210,7 @@ type CreateSessionFromAgentProfileRequest struct {
 
 func (x *CreateSessionFromAgentProfileRequest) Reset() {
 	*x = CreateSessionFromAgentProfileRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[50]
+	mi := &file_llmv1_llm_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5042,7 +5222,7 @@ func (x *CreateSessionFromAgentProfileRequest) String() string {
 func (*CreateSessionFromAgentProfileRequest) ProtoMessage() {}
 
 func (x *CreateSessionFromAgentProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[50]
+	mi := &file_llmv1_llm_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5055,7 +5235,7 @@ func (x *CreateSessionFromAgentProfileRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use CreateSessionFromAgentProfileRequest.ProtoReflect.Descriptor instead.
 func (*CreateSessionFromAgentProfileRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{50}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *CreateSessionFromAgentProfileRequest) GetAgentProfileId() string {
@@ -5124,7 +5304,7 @@ type CreateSessionFromAgentProfileResponse struct {
 
 func (x *CreateSessionFromAgentProfileResponse) Reset() {
 	*x = CreateSessionFromAgentProfileResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[51]
+	mi := &file_llmv1_llm_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5136,7 +5316,7 @@ func (x *CreateSessionFromAgentProfileResponse) String() string {
 func (*CreateSessionFromAgentProfileResponse) ProtoMessage() {}
 
 func (x *CreateSessionFromAgentProfileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[51]
+	mi := &file_llmv1_llm_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5149,7 +5329,7 @@ func (x *CreateSessionFromAgentProfileResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use CreateSessionFromAgentProfileResponse.ProtoReflect.Descriptor instead.
 func (*CreateSessionFromAgentProfileResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{51}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *CreateSessionFromAgentProfileResponse) GetSessionId() string {
@@ -5177,7 +5357,7 @@ type UpdateSessionLlmRequest struct {
 
 func (x *UpdateSessionLlmRequest) Reset() {
 	*x = UpdateSessionLlmRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[52]
+	mi := &file_llmv1_llm_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5189,7 +5369,7 @@ func (x *UpdateSessionLlmRequest) String() string {
 func (*UpdateSessionLlmRequest) ProtoMessage() {}
 
 func (x *UpdateSessionLlmRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[52]
+	mi := &file_llmv1_llm_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5202,7 +5382,7 @@ func (x *UpdateSessionLlmRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSessionLlmRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSessionLlmRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{52}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *UpdateSessionLlmRequest) GetSessionId() string {
@@ -5234,7 +5414,7 @@ type UpdateSessionLlmResponse struct {
 
 func (x *UpdateSessionLlmResponse) Reset() {
 	*x = UpdateSessionLlmResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[53]
+	mi := &file_llmv1_llm_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5246,7 +5426,7 @@ func (x *UpdateSessionLlmResponse) String() string {
 func (*UpdateSessionLlmResponse) ProtoMessage() {}
 
 func (x *UpdateSessionLlmResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[53]
+	mi := &file_llmv1_llm_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5259,7 +5439,7 @@ func (x *UpdateSessionLlmResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSessionLlmResponse.ProtoReflect.Descriptor instead.
 func (*UpdateSessionLlmResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{53}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{54}
 }
 
 type DestroySessionRequest struct {
@@ -5271,7 +5451,7 @@ type DestroySessionRequest struct {
 
 func (x *DestroySessionRequest) Reset() {
 	*x = DestroySessionRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[54]
+	mi := &file_llmv1_llm_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5283,7 +5463,7 @@ func (x *DestroySessionRequest) String() string {
 func (*DestroySessionRequest) ProtoMessage() {}
 
 func (x *DestroySessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[54]
+	mi := &file_llmv1_llm_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5296,7 +5476,7 @@ func (x *DestroySessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DestroySessionRequest.ProtoReflect.Descriptor instead.
 func (*DestroySessionRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{54}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *DestroySessionRequest) GetSessionId() string {
@@ -5314,7 +5494,7 @@ type DestroySessionResponse struct {
 
 func (x *DestroySessionResponse) Reset() {
 	*x = DestroySessionResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[55]
+	mi := &file_llmv1_llm_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5326,7 +5506,7 @@ func (x *DestroySessionResponse) String() string {
 func (*DestroySessionResponse) ProtoMessage() {}
 
 func (x *DestroySessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[55]
+	mi := &file_llmv1_llm_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5339,7 +5519,7 @@ func (x *DestroySessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DestroySessionResponse.ProtoReflect.Descriptor instead.
 func (*DestroySessionResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{55}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{56}
 }
 
 type RegisterSessionToolRequest struct {
@@ -5352,7 +5532,7 @@ type RegisterSessionToolRequest struct {
 
 func (x *RegisterSessionToolRequest) Reset() {
 	*x = RegisterSessionToolRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[56]
+	mi := &file_llmv1_llm_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5364,7 +5544,7 @@ func (x *RegisterSessionToolRequest) String() string {
 func (*RegisterSessionToolRequest) ProtoMessage() {}
 
 func (x *RegisterSessionToolRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[56]
+	mi := &file_llmv1_llm_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5377,7 +5557,7 @@ func (x *RegisterSessionToolRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterSessionToolRequest.ProtoReflect.Descriptor instead.
 func (*RegisterSessionToolRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{56}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *RegisterSessionToolRequest) GetSessionId() string {
@@ -5402,7 +5582,7 @@ type RegisterSessionToolResponse struct {
 
 func (x *RegisterSessionToolResponse) Reset() {
 	*x = RegisterSessionToolResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[57]
+	mi := &file_llmv1_llm_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5414,7 +5594,7 @@ func (x *RegisterSessionToolResponse) String() string {
 func (*RegisterSessionToolResponse) ProtoMessage() {}
 
 func (x *RegisterSessionToolResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[57]
+	mi := &file_llmv1_llm_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5427,7 +5607,7 @@ func (x *RegisterSessionToolResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterSessionToolResponse.ProtoReflect.Descriptor instead.
 func (*RegisterSessionToolResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{57}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{58}
 }
 
 type UnregisterSessionToolRequest struct {
@@ -5440,7 +5620,7 @@ type UnregisterSessionToolRequest struct {
 
 func (x *UnregisterSessionToolRequest) Reset() {
 	*x = UnregisterSessionToolRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[58]
+	mi := &file_llmv1_llm_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5452,7 +5632,7 @@ func (x *UnregisterSessionToolRequest) String() string {
 func (*UnregisterSessionToolRequest) ProtoMessage() {}
 
 func (x *UnregisterSessionToolRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[58]
+	mi := &file_llmv1_llm_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5465,7 +5645,7 @@ func (x *UnregisterSessionToolRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnregisterSessionToolRequest.ProtoReflect.Descriptor instead.
 func (*UnregisterSessionToolRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{58}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *UnregisterSessionToolRequest) GetSessionId() string {
@@ -5490,7 +5670,7 @@ type UnregisterSessionToolResponse struct {
 
 func (x *UnregisterSessionToolResponse) Reset() {
 	*x = UnregisterSessionToolResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[59]
+	mi := &file_llmv1_llm_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5502,7 +5682,7 @@ func (x *UnregisterSessionToolResponse) String() string {
 func (*UnregisterSessionToolResponse) ProtoMessage() {}
 
 func (x *UnregisterSessionToolResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[59]
+	mi := &file_llmv1_llm_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5515,7 +5695,7 @@ func (x *UnregisterSessionToolResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnregisterSessionToolResponse.ProtoReflect.Descriptor instead.
 func (*UnregisterSessionToolResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{59}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{60}
 }
 
 type ListSessionToolsRequest struct {
@@ -5527,7 +5707,7 @@ type ListSessionToolsRequest struct {
 
 func (x *ListSessionToolsRequest) Reset() {
 	*x = ListSessionToolsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[60]
+	mi := &file_llmv1_llm_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5539,7 +5719,7 @@ func (x *ListSessionToolsRequest) String() string {
 func (*ListSessionToolsRequest) ProtoMessage() {}
 
 func (x *ListSessionToolsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[60]
+	mi := &file_llmv1_llm_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5552,7 +5732,7 @@ func (x *ListSessionToolsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionToolsRequest.ProtoReflect.Descriptor instead.
 func (*ListSessionToolsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{60}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *ListSessionToolsRequest) GetSessionId() string {
@@ -5571,7 +5751,7 @@ type ListSessionToolsResponse struct {
 
 func (x *ListSessionToolsResponse) Reset() {
 	*x = ListSessionToolsResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[61]
+	mi := &file_llmv1_llm_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5583,7 +5763,7 @@ func (x *ListSessionToolsResponse) String() string {
 func (*ListSessionToolsResponse) ProtoMessage() {}
 
 func (x *ListSessionToolsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[61]
+	mi := &file_llmv1_llm_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5596,7 +5776,7 @@ func (x *ListSessionToolsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionToolsResponse.ProtoReflect.Descriptor instead.
 func (*ListSessionToolsResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{61}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *ListSessionToolsResponse) GetTools() []*ToolDefinition {
@@ -5619,7 +5799,7 @@ type ListToolsRequest struct {
 
 func (x *ListToolsRequest) Reset() {
 	*x = ListToolsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[62]
+	mi := &file_llmv1_llm_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5631,7 +5811,7 @@ func (x *ListToolsRequest) String() string {
 func (*ListToolsRequest) ProtoMessage() {}
 
 func (x *ListToolsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[62]
+	mi := &file_llmv1_llm_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5644,7 +5824,7 @@ func (x *ListToolsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListToolsRequest.ProtoReflect.Descriptor instead.
 func (*ListToolsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{62}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{63}
 }
 
 type ListToolsResponse struct {
@@ -5656,7 +5836,7 @@ type ListToolsResponse struct {
 
 func (x *ListToolsResponse) Reset() {
 	*x = ListToolsResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[63]
+	mi := &file_llmv1_llm_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5668,7 +5848,7 @@ func (x *ListToolsResponse) String() string {
 func (*ListToolsResponse) ProtoMessage() {}
 
 func (x *ListToolsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[63]
+	mi := &file_llmv1_llm_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5681,7 +5861,7 @@ func (x *ListToolsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListToolsResponse.ProtoReflect.Descriptor instead.
 func (*ListToolsResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{63}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *ListToolsResponse) GetTools() []*ToolDefinition {
@@ -5709,7 +5889,7 @@ type GetSessionHistoryRequest struct {
 
 func (x *GetSessionHistoryRequest) Reset() {
 	*x = GetSessionHistoryRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[64]
+	mi := &file_llmv1_llm_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5721,7 +5901,7 @@ func (x *GetSessionHistoryRequest) String() string {
 func (*GetSessionHistoryRequest) ProtoMessage() {}
 
 func (x *GetSessionHistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[64]
+	mi := &file_llmv1_llm_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5734,7 +5914,7 @@ func (x *GetSessionHistoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionHistoryRequest.ProtoReflect.Descriptor instead.
 func (*GetSessionHistoryRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{64}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *GetSessionHistoryRequest) GetSessionId() string {
@@ -5771,7 +5951,7 @@ type SessionAttachmentRow struct {
 
 func (x *SessionAttachmentRow) Reset() {
 	*x = SessionAttachmentRow{}
-	mi := &file_llmv1_llm_proto_msgTypes[65]
+	mi := &file_llmv1_llm_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5783,7 +5963,7 @@ func (x *SessionAttachmentRow) String() string {
 func (*SessionAttachmentRow) ProtoMessage() {}
 
 func (x *SessionAttachmentRow) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[65]
+	mi := &file_llmv1_llm_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5796,7 +5976,7 @@ func (x *SessionAttachmentRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionAttachmentRow.ProtoReflect.Descriptor instead.
 func (*SessionAttachmentRow) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{65}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *SessionAttachmentRow) GetContent() string {
@@ -5833,7 +6013,7 @@ type TrackedDocumentRef struct {
 
 func (x *TrackedDocumentRef) Reset() {
 	*x = TrackedDocumentRef{}
-	mi := &file_llmv1_llm_proto_msgTypes[66]
+	mi := &file_llmv1_llm_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5845,7 +6025,7 @@ func (x *TrackedDocumentRef) String() string {
 func (*TrackedDocumentRef) ProtoMessage() {}
 
 func (x *TrackedDocumentRef) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[66]
+	mi := &file_llmv1_llm_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5858,7 +6038,7 @@ func (x *TrackedDocumentRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackedDocumentRef.ProtoReflect.Descriptor instead.
 func (*TrackedDocumentRef) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{66}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *TrackedDocumentRef) GetDocumentId() string {
@@ -5941,7 +6121,7 @@ type GetSessionHistoryResponse struct {
 
 func (x *GetSessionHistoryResponse) Reset() {
 	*x = GetSessionHistoryResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[67]
+	mi := &file_llmv1_llm_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5953,7 +6133,7 @@ func (x *GetSessionHistoryResponse) String() string {
 func (*GetSessionHistoryResponse) ProtoMessage() {}
 
 func (x *GetSessionHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[67]
+	mi := &file_llmv1_llm_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5966,7 +6146,7 @@ func (x *GetSessionHistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionHistoryResponse.ProtoReflect.Descriptor instead.
 func (*GetSessionHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{67}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *GetSessionHistoryResponse) GetMessages() []*Message {
@@ -6060,7 +6240,7 @@ type SubscribeSessionEventsRequest struct {
 
 func (x *SubscribeSessionEventsRequest) Reset() {
 	*x = SubscribeSessionEventsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[68]
+	mi := &file_llmv1_llm_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6072,7 +6252,7 @@ func (x *SubscribeSessionEventsRequest) String() string {
 func (*SubscribeSessionEventsRequest) ProtoMessage() {}
 
 func (x *SubscribeSessionEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[68]
+	mi := &file_llmv1_llm_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6085,7 +6265,7 @@ func (x *SubscribeSessionEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubscribeSessionEventsRequest.ProtoReflect.Descriptor instead.
 func (*SubscribeSessionEventsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{68}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *SubscribeSessionEventsRequest) GetSessionId() string {
@@ -6120,7 +6300,7 @@ type CancelTurnRequest struct {
 
 func (x *CancelTurnRequest) Reset() {
 	*x = CancelTurnRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[69]
+	mi := &file_llmv1_llm_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6132,7 +6312,7 @@ func (x *CancelTurnRequest) String() string {
 func (*CancelTurnRequest) ProtoMessage() {}
 
 func (x *CancelTurnRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[69]
+	mi := &file_llmv1_llm_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6145,7 +6325,7 @@ func (x *CancelTurnRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelTurnRequest.ProtoReflect.Descriptor instead.
 func (*CancelTurnRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{69}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *CancelTurnRequest) GetSessionId() string {
@@ -6172,7 +6352,7 @@ type CancelTurnResponse struct {
 
 func (x *CancelTurnResponse) Reset() {
 	*x = CancelTurnResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[70]
+	mi := &file_llmv1_llm_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6184,7 +6364,7 @@ func (x *CancelTurnResponse) String() string {
 func (*CancelTurnResponse) ProtoMessage() {}
 
 func (x *CancelTurnResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[70]
+	mi := &file_llmv1_llm_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6197,7 +6377,7 @@ func (x *CancelTurnResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelTurnResponse.ProtoReflect.Descriptor instead.
 func (*CancelTurnResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{70}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *CancelTurnResponse) GetCancelled() bool {
@@ -6218,7 +6398,7 @@ type ReplaceSessionHistoryRequest struct {
 
 func (x *ReplaceSessionHistoryRequest) Reset() {
 	*x = ReplaceSessionHistoryRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[71]
+	mi := &file_llmv1_llm_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6230,7 +6410,7 @@ func (x *ReplaceSessionHistoryRequest) String() string {
 func (*ReplaceSessionHistoryRequest) ProtoMessage() {}
 
 func (x *ReplaceSessionHistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[71]
+	mi := &file_llmv1_llm_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6243,7 +6423,7 @@ func (x *ReplaceSessionHistoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplaceSessionHistoryRequest.ProtoReflect.Descriptor instead.
 func (*ReplaceSessionHistoryRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{71}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *ReplaceSessionHistoryRequest) GetSessionId() string {
@@ -6268,7 +6448,7 @@ type ReplaceSessionHistoryResponse struct {
 
 func (x *ReplaceSessionHistoryResponse) Reset() {
 	*x = ReplaceSessionHistoryResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[72]
+	mi := &file_llmv1_llm_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6280,7 +6460,7 @@ func (x *ReplaceSessionHistoryResponse) String() string {
 func (*ReplaceSessionHistoryResponse) ProtoMessage() {}
 
 func (x *ReplaceSessionHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[72]
+	mi := &file_llmv1_llm_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6293,7 +6473,7 @@ func (x *ReplaceSessionHistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplaceSessionHistoryResponse.ProtoReflect.Descriptor instead.
 func (*ReplaceSessionHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{72}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{73}
 }
 
 // Persist or replace one UI attachment row anchored to a message's turn.
@@ -6310,7 +6490,7 @@ type UpsertSessionAttachmentRequest struct {
 
 func (x *UpsertSessionAttachmentRequest) Reset() {
 	*x = UpsertSessionAttachmentRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[73]
+	mi := &file_llmv1_llm_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6322,7 +6502,7 @@ func (x *UpsertSessionAttachmentRequest) String() string {
 func (*UpsertSessionAttachmentRequest) ProtoMessage() {}
 
 func (x *UpsertSessionAttachmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[73]
+	mi := &file_llmv1_llm_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6335,7 +6515,7 @@ func (x *UpsertSessionAttachmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpsertSessionAttachmentRequest.ProtoReflect.Descriptor instead.
 func (*UpsertSessionAttachmentRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{73}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *UpsertSessionAttachmentRequest) GetSessionId() string {
@@ -6367,7 +6547,7 @@ type UpsertSessionAttachmentResponse struct {
 
 func (x *UpsertSessionAttachmentResponse) Reset() {
 	*x = UpsertSessionAttachmentResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[74]
+	mi := &file_llmv1_llm_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6379,7 +6559,7 @@ func (x *UpsertSessionAttachmentResponse) String() string {
 func (*UpsertSessionAttachmentResponse) ProtoMessage() {}
 
 func (x *UpsertSessionAttachmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[74]
+	mi := &file_llmv1_llm_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6392,7 +6572,7 @@ func (x *UpsertSessionAttachmentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpsertSessionAttachmentResponse.ProtoReflect.Descriptor instead.
 func (*UpsertSessionAttachmentResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{74}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{75}
 }
 
 type DeleteSessionAttachmentRequest struct {
@@ -6405,7 +6585,7 @@ type DeleteSessionAttachmentRequest struct {
 
 func (x *DeleteSessionAttachmentRequest) Reset() {
 	*x = DeleteSessionAttachmentRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[75]
+	mi := &file_llmv1_llm_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6417,7 +6597,7 @@ func (x *DeleteSessionAttachmentRequest) String() string {
 func (*DeleteSessionAttachmentRequest) ProtoMessage() {}
 
 func (x *DeleteSessionAttachmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[75]
+	mi := &file_llmv1_llm_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6430,7 +6610,7 @@ func (x *DeleteSessionAttachmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSessionAttachmentRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSessionAttachmentRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{75}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *DeleteSessionAttachmentRequest) GetSessionId() string {
@@ -6455,7 +6635,7 @@ type DeleteSessionAttachmentResponse struct {
 
 func (x *DeleteSessionAttachmentResponse) Reset() {
 	*x = DeleteSessionAttachmentResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[76]
+	mi := &file_llmv1_llm_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6467,7 +6647,7 @@ func (x *DeleteSessionAttachmentResponse) String() string {
 func (*DeleteSessionAttachmentResponse) ProtoMessage() {}
 
 func (x *DeleteSessionAttachmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[76]
+	mi := &file_llmv1_llm_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6480,7 +6660,7 @@ func (x *DeleteSessionAttachmentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSessionAttachmentResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSessionAttachmentResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{76}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{77}
 }
 
 // Splice updated content into a persisted assistant message (e.g. inline attachment tags after flush).
@@ -6497,7 +6677,7 @@ type PatchAssistantMessageContentRequest struct {
 
 func (x *PatchAssistantMessageContentRequest) Reset() {
 	*x = PatchAssistantMessageContentRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[77]
+	mi := &file_llmv1_llm_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6509,7 +6689,7 @@ func (x *PatchAssistantMessageContentRequest) String() string {
 func (*PatchAssistantMessageContentRequest) ProtoMessage() {}
 
 func (x *PatchAssistantMessageContentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[77]
+	mi := &file_llmv1_llm_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6522,7 +6702,7 @@ func (x *PatchAssistantMessageContentRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use PatchAssistantMessageContentRequest.ProtoReflect.Descriptor instead.
 func (*PatchAssistantMessageContentRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{77}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *PatchAssistantMessageContentRequest) GetSessionId() string {
@@ -6561,7 +6741,7 @@ type PatchAssistantMessageContentResponse struct {
 
 func (x *PatchAssistantMessageContentResponse) Reset() {
 	*x = PatchAssistantMessageContentResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[78]
+	mi := &file_llmv1_llm_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6573,7 +6753,7 @@ func (x *PatchAssistantMessageContentResponse) String() string {
 func (*PatchAssistantMessageContentResponse) ProtoMessage() {}
 
 func (x *PatchAssistantMessageContentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[78]
+	mi := &file_llmv1_llm_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6586,7 +6766,7 @@ func (x *PatchAssistantMessageContentResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use PatchAssistantMessageContentResponse.ProtoReflect.Descriptor instead.
 func (*PatchAssistantMessageContentResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{78}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{79}
 }
 
 type LlmProviderInfo struct {
@@ -6607,7 +6787,7 @@ type LlmProviderInfo struct {
 
 func (x *LlmProviderInfo) Reset() {
 	*x = LlmProviderInfo{}
-	mi := &file_llmv1_llm_proto_msgTypes[79]
+	mi := &file_llmv1_llm_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6619,7 +6799,7 @@ func (x *LlmProviderInfo) String() string {
 func (*LlmProviderInfo) ProtoMessage() {}
 
 func (x *LlmProviderInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[79]
+	mi := &file_llmv1_llm_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6632,7 +6812,7 @@ func (x *LlmProviderInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LlmProviderInfo.ProtoReflect.Descriptor instead.
 func (*LlmProviderInfo) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{79}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *LlmProviderInfo) GetId() string {
@@ -6685,17 +6865,20 @@ func (x *LlmProviderInfo) GetStateful() bool {
 }
 
 type CatalogLlmModel struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProviderId    string                 `protobuf:"bytes,1,opt,name=provider_id,json=providerId,proto3" json:"provider_id,omitempty"`
-	ModelId       string                 `protobuf:"bytes,2,opt,name=model_id,json=modelId,proto3" json:"model_id,omitempty"`
-	DisplayName   *string                `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3,oneof" json:"display_name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	ProviderId  string                 `protobuf:"bytes,1,opt,name=provider_id,json=providerId,proto3" json:"provider_id,omitempty"`
+	ModelId     string                 `protobuf:"bytes,2,opt,name=model_id,json=modelId,proto3" json:"model_id,omitempty"`
+	DisplayName *string                `protobuf:"bytes,3,opt,name=display_name,json=displayName,proto3,oneof" json:"display_name,omitempty"`
+	// Whether the model takes image input, and where that answer came from.
+	ImageInput       ModelImageInput       `protobuf:"varint,4,opt,name=image_input,json=imageInput,proto3,enum=llm.v1.ModelImageInput" json:"image_input,omitempty"`
+	ImageInputSource ModelCapabilitySource `protobuf:"varint,5,opt,name=image_input_source,json=imageInputSource,proto3,enum=llm.v1.ModelCapabilitySource" json:"image_input_source,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *CatalogLlmModel) Reset() {
 	*x = CatalogLlmModel{}
-	mi := &file_llmv1_llm_proto_msgTypes[80]
+	mi := &file_llmv1_llm_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6707,7 +6890,7 @@ func (x *CatalogLlmModel) String() string {
 func (*CatalogLlmModel) ProtoMessage() {}
 
 func (x *CatalogLlmModel) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[80]
+	mi := &file_llmv1_llm_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6720,7 +6903,7 @@ func (x *CatalogLlmModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CatalogLlmModel.ProtoReflect.Descriptor instead.
 func (*CatalogLlmModel) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{80}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *CatalogLlmModel) GetProviderId() string {
@@ -6744,6 +6927,127 @@ func (x *CatalogLlmModel) GetDisplayName() string {
 	return ""
 }
 
+func (x *CatalogLlmModel) GetImageInput() ModelImageInput {
+	if x != nil {
+		return x.ImageInput
+	}
+	return ModelImageInput_MODEL_IMAGE_INPUT_UNSPECIFIED
+}
+
+func (x *CatalogLlmModel) GetImageInputSource() ModelCapabilitySource {
+	if x != nil {
+		return x.ImageInputSource
+	}
+	return ModelCapabilitySource_MODEL_CAPABILITY_SOURCE_UNSPECIFIED
+}
+
+// Override what llmd assumes a model can do. image_input UNSPECIFIED removes
+// the override (user-set or learned), going back to the provider default.
+type SetLlmModelCapabilitiesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProviderId    string                 `protobuf:"bytes,1,opt,name=provider_id,json=providerId,proto3" json:"provider_id,omitempty"`
+	ModelId       string                 `protobuf:"bytes,2,opt,name=model_id,json=modelId,proto3" json:"model_id,omitempty"`
+	ImageInput    ModelImageInput        `protobuf:"varint,3,opt,name=image_input,json=imageInput,proto3,enum=llm.v1.ModelImageInput" json:"image_input,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetLlmModelCapabilitiesRequest) Reset() {
+	*x = SetLlmModelCapabilitiesRequest{}
+	mi := &file_llmv1_llm_proto_msgTypes[82]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetLlmModelCapabilitiesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetLlmModelCapabilitiesRequest) ProtoMessage() {}
+
+func (x *SetLlmModelCapabilitiesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_llmv1_llm_proto_msgTypes[82]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetLlmModelCapabilitiesRequest.ProtoReflect.Descriptor instead.
+func (*SetLlmModelCapabilitiesRequest) Descriptor() ([]byte, []int) {
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{82}
+}
+
+func (x *SetLlmModelCapabilitiesRequest) GetProviderId() string {
+	if x != nil {
+		return x.ProviderId
+	}
+	return ""
+}
+
+func (x *SetLlmModelCapabilitiesRequest) GetModelId() string {
+	if x != nil {
+		return x.ModelId
+	}
+	return ""
+}
+
+func (x *SetLlmModelCapabilitiesRequest) GetImageInput() ModelImageInput {
+	if x != nil {
+		return x.ImageInput
+	}
+	return ModelImageInput_MODEL_IMAGE_INPUT_UNSPECIFIED
+}
+
+type SetLlmModelCapabilitiesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The model's capabilities after the change.
+	Model         *CatalogLlmModel `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetLlmModelCapabilitiesResponse) Reset() {
+	*x = SetLlmModelCapabilitiesResponse{}
+	mi := &file_llmv1_llm_proto_msgTypes[83]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetLlmModelCapabilitiesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetLlmModelCapabilitiesResponse) ProtoMessage() {}
+
+func (x *SetLlmModelCapabilitiesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_llmv1_llm_proto_msgTypes[83]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetLlmModelCapabilitiesResponse.ProtoReflect.Descriptor instead.
+func (*SetLlmModelCapabilitiesResponse) Descriptor() ([]byte, []int) {
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{83}
+}
+
+func (x *SetLlmModelCapabilitiesResponse) GetModel() *CatalogLlmModel {
+	if x != nil {
+		return x.Model
+	}
+	return nil
+}
+
 type ListLlmProvidersRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -6752,7 +7056,7 @@ type ListLlmProvidersRequest struct {
 
 func (x *ListLlmProvidersRequest) Reset() {
 	*x = ListLlmProvidersRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[81]
+	mi := &file_llmv1_llm_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6764,7 +7068,7 @@ func (x *ListLlmProvidersRequest) String() string {
 func (*ListLlmProvidersRequest) ProtoMessage() {}
 
 func (x *ListLlmProvidersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[81]
+	mi := &file_llmv1_llm_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6777,7 +7081,7 @@ func (x *ListLlmProvidersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLlmProvidersRequest.ProtoReflect.Descriptor instead.
 func (*ListLlmProvidersRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{81}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{84}
 }
 
 type ListLlmProvidersResponse struct {
@@ -6789,7 +7093,7 @@ type ListLlmProvidersResponse struct {
 
 func (x *ListLlmProvidersResponse) Reset() {
 	*x = ListLlmProvidersResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[82]
+	mi := &file_llmv1_llm_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6801,7 +7105,7 @@ func (x *ListLlmProvidersResponse) String() string {
 func (*ListLlmProvidersResponse) ProtoMessage() {}
 
 func (x *ListLlmProvidersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[82]
+	mi := &file_llmv1_llm_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6814,7 +7118,7 @@ func (x *ListLlmProvidersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLlmProvidersResponse.ProtoReflect.Descriptor instead.
 func (*ListLlmProvidersResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{82}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *ListLlmProvidersResponse) GetProviders() []*LlmProviderInfo {
@@ -6844,7 +7148,7 @@ type SupportedLlmProviderType struct {
 
 func (x *SupportedLlmProviderType) Reset() {
 	*x = SupportedLlmProviderType{}
-	mi := &file_llmv1_llm_proto_msgTypes[83]
+	mi := &file_llmv1_llm_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6856,7 +7160,7 @@ func (x *SupportedLlmProviderType) String() string {
 func (*SupportedLlmProviderType) ProtoMessage() {}
 
 func (x *SupportedLlmProviderType) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[83]
+	mi := &file_llmv1_llm_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6869,7 +7173,7 @@ func (x *SupportedLlmProviderType) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SupportedLlmProviderType.ProtoReflect.Descriptor instead.
 func (*SupportedLlmProviderType) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{83}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *SupportedLlmProviderType) GetType() LlmProviderType {
@@ -6915,7 +7219,7 @@ type ListSupportedLlmProviderTypesRequest struct {
 
 func (x *ListSupportedLlmProviderTypesRequest) Reset() {
 	*x = ListSupportedLlmProviderTypesRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[84]
+	mi := &file_llmv1_llm_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6927,7 +7231,7 @@ func (x *ListSupportedLlmProviderTypesRequest) String() string {
 func (*ListSupportedLlmProviderTypesRequest) ProtoMessage() {}
 
 func (x *ListSupportedLlmProviderTypesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[84]
+	mi := &file_llmv1_llm_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6940,7 +7244,7 @@ func (x *ListSupportedLlmProviderTypesRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use ListSupportedLlmProviderTypesRequest.ProtoReflect.Descriptor instead.
 func (*ListSupportedLlmProviderTypesRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{84}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{87}
 }
 
 type ListSupportedLlmProviderTypesResponse struct {
@@ -6952,7 +7256,7 @@ type ListSupportedLlmProviderTypesResponse struct {
 
 func (x *ListSupportedLlmProviderTypesResponse) Reset() {
 	*x = ListSupportedLlmProviderTypesResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[85]
+	mi := &file_llmv1_llm_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6964,7 +7268,7 @@ func (x *ListSupportedLlmProviderTypesResponse) String() string {
 func (*ListSupportedLlmProviderTypesResponse) ProtoMessage() {}
 
 func (x *ListSupportedLlmProviderTypesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[85]
+	mi := &file_llmv1_llm_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6977,7 +7281,7 @@ func (x *ListSupportedLlmProviderTypesResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use ListSupportedLlmProviderTypesResponse.ProtoReflect.Descriptor instead.
 func (*ListSupportedLlmProviderTypesResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{85}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *ListSupportedLlmProviderTypesResponse) GetTypes() []*SupportedLlmProviderType {
@@ -6996,7 +7300,7 @@ type RefreshLlmProviderModelsRequest struct {
 
 func (x *RefreshLlmProviderModelsRequest) Reset() {
 	*x = RefreshLlmProviderModelsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[86]
+	mi := &file_llmv1_llm_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7008,7 +7312,7 @@ func (x *RefreshLlmProviderModelsRequest) String() string {
 func (*RefreshLlmProviderModelsRequest) ProtoMessage() {}
 
 func (x *RefreshLlmProviderModelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[86]
+	mi := &file_llmv1_llm_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7021,7 +7325,7 @@ func (x *RefreshLlmProviderModelsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshLlmProviderModelsRequest.ProtoReflect.Descriptor instead.
 func (*RefreshLlmProviderModelsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{86}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *RefreshLlmProviderModelsRequest) GetProviderId() string {
@@ -7040,7 +7344,7 @@ type RefreshLlmProviderModelsResponse struct {
 
 func (x *RefreshLlmProviderModelsResponse) Reset() {
 	*x = RefreshLlmProviderModelsResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[87]
+	mi := &file_llmv1_llm_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7052,7 +7356,7 @@ func (x *RefreshLlmProviderModelsResponse) String() string {
 func (*RefreshLlmProviderModelsResponse) ProtoMessage() {}
 
 func (x *RefreshLlmProviderModelsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[87]
+	mi := &file_llmv1_llm_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7065,7 +7369,7 @@ func (x *RefreshLlmProviderModelsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshLlmProviderModelsResponse.ProtoReflect.Descriptor instead.
 func (*RefreshLlmProviderModelsResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{87}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *RefreshLlmProviderModelsResponse) GetModelsDiscovered() int32 {
@@ -7084,7 +7388,7 @@ type ListLlmCatalogModelsRequest struct {
 
 func (x *ListLlmCatalogModelsRequest) Reset() {
 	*x = ListLlmCatalogModelsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[88]
+	mi := &file_llmv1_llm_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7096,7 +7400,7 @@ func (x *ListLlmCatalogModelsRequest) String() string {
 func (*ListLlmCatalogModelsRequest) ProtoMessage() {}
 
 func (x *ListLlmCatalogModelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[88]
+	mi := &file_llmv1_llm_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7109,7 +7413,7 @@ func (x *ListLlmCatalogModelsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLlmCatalogModelsRequest.ProtoReflect.Descriptor instead.
 func (*ListLlmCatalogModelsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{88}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *ListLlmCatalogModelsRequest) GetProviderId() string {
@@ -7128,7 +7432,7 @@ type ListLlmCatalogModelsResponse struct {
 
 func (x *ListLlmCatalogModelsResponse) Reset() {
 	*x = ListLlmCatalogModelsResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[89]
+	mi := &file_llmv1_llm_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7140,7 +7444,7 @@ func (x *ListLlmCatalogModelsResponse) String() string {
 func (*ListLlmCatalogModelsResponse) ProtoMessage() {}
 
 func (x *ListLlmCatalogModelsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[89]
+	mi := &file_llmv1_llm_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7153,7 +7457,7 @@ func (x *ListLlmCatalogModelsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLlmCatalogModelsResponse.ProtoReflect.Descriptor instead.
 func (*ListLlmCatalogModelsResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{89}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *ListLlmCatalogModelsResponse) GetModels() []*CatalogLlmModel {
@@ -7175,7 +7479,7 @@ type AnthropicLlmConfig struct {
 
 func (x *AnthropicLlmConfig) Reset() {
 	*x = AnthropicLlmConfig{}
-	mi := &file_llmv1_llm_proto_msgTypes[90]
+	mi := &file_llmv1_llm_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7187,7 +7491,7 @@ func (x *AnthropicLlmConfig) String() string {
 func (*AnthropicLlmConfig) ProtoMessage() {}
 
 func (x *AnthropicLlmConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[90]
+	mi := &file_llmv1_llm_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7200,7 +7504,7 @@ func (x *AnthropicLlmConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnthropicLlmConfig.ProtoReflect.Descriptor instead.
 func (*AnthropicLlmConfig) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{90}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *AnthropicLlmConfig) GetApiKey() string {
@@ -7243,7 +7547,7 @@ type OpenAiLlmConfig struct {
 
 func (x *OpenAiLlmConfig) Reset() {
 	*x = OpenAiLlmConfig{}
-	mi := &file_llmv1_llm_proto_msgTypes[91]
+	mi := &file_llmv1_llm_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7255,7 +7559,7 @@ func (x *OpenAiLlmConfig) String() string {
 func (*OpenAiLlmConfig) ProtoMessage() {}
 
 func (x *OpenAiLlmConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[91]
+	mi := &file_llmv1_llm_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7268,7 +7572,7 @@ func (x *OpenAiLlmConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenAiLlmConfig.ProtoReflect.Descriptor instead.
 func (*OpenAiLlmConfig) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{91}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *OpenAiLlmConfig) GetApiKey() string {
@@ -7310,7 +7614,7 @@ type OllamaLlmConfig struct {
 
 func (x *OllamaLlmConfig) Reset() {
 	*x = OllamaLlmConfig{}
-	mi := &file_llmv1_llm_proto_msgTypes[92]
+	mi := &file_llmv1_llm_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7322,7 +7626,7 @@ func (x *OllamaLlmConfig) String() string {
 func (*OllamaLlmConfig) ProtoMessage() {}
 
 func (x *OllamaLlmConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[92]
+	mi := &file_llmv1_llm_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7335,7 +7639,7 @@ func (x *OllamaLlmConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OllamaLlmConfig.ProtoReflect.Descriptor instead.
 func (*OllamaLlmConfig) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{92}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *OllamaLlmConfig) GetBaseUrl() string {
@@ -7379,7 +7683,7 @@ type CursorCliLlmConfig struct {
 
 func (x *CursorCliLlmConfig) Reset() {
 	*x = CursorCliLlmConfig{}
-	mi := &file_llmv1_llm_proto_msgTypes[93]
+	mi := &file_llmv1_llm_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7391,7 +7695,7 @@ func (x *CursorCliLlmConfig) String() string {
 func (*CursorCliLlmConfig) ProtoMessage() {}
 
 func (x *CursorCliLlmConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[93]
+	mi := &file_llmv1_llm_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7404,7 +7708,7 @@ func (x *CursorCliLlmConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CursorCliLlmConfig.ProtoReflect.Descriptor instead.
 func (*CursorCliLlmConfig) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{93}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *CursorCliLlmConfig) GetBinary() string {
@@ -7539,7 +7843,7 @@ type ClaudeCodeLlmConfig struct {
 
 func (x *ClaudeCodeLlmConfig) Reset() {
 	*x = ClaudeCodeLlmConfig{}
-	mi := &file_llmv1_llm_proto_msgTypes[94]
+	mi := &file_llmv1_llm_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7551,7 +7855,7 @@ func (x *ClaudeCodeLlmConfig) String() string {
 func (*ClaudeCodeLlmConfig) ProtoMessage() {}
 
 func (x *ClaudeCodeLlmConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[94]
+	mi := &file_llmv1_llm_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7564,7 +7868,7 @@ func (x *ClaudeCodeLlmConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClaudeCodeLlmConfig.ProtoReflect.Descriptor instead.
 func (*ClaudeCodeLlmConfig) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{94}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *ClaudeCodeLlmConfig) GetBinary() string {
@@ -7762,7 +8066,7 @@ type GeminiLlmConfig struct {
 
 func (x *GeminiLlmConfig) Reset() {
 	*x = GeminiLlmConfig{}
-	mi := &file_llmv1_llm_proto_msgTypes[95]
+	mi := &file_llmv1_llm_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7774,7 +8078,7 @@ func (x *GeminiLlmConfig) String() string {
 func (*GeminiLlmConfig) ProtoMessage() {}
 
 func (x *GeminiLlmConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[95]
+	mi := &file_llmv1_llm_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7787,7 +8091,7 @@ func (x *GeminiLlmConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GeminiLlmConfig.ProtoReflect.Descriptor instead.
 func (*GeminiLlmConfig) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{95}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *GeminiLlmConfig) GetApiKey() string {
@@ -7835,7 +8139,7 @@ type OpenRouterLlmConfig struct {
 
 func (x *OpenRouterLlmConfig) Reset() {
 	*x = OpenRouterLlmConfig{}
-	mi := &file_llmv1_llm_proto_msgTypes[96]
+	mi := &file_llmv1_llm_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7847,7 +8151,7 @@ func (x *OpenRouterLlmConfig) String() string {
 func (*OpenRouterLlmConfig) ProtoMessage() {}
 
 func (x *OpenRouterLlmConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[96]
+	mi := &file_llmv1_llm_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7860,7 +8164,7 @@ func (x *OpenRouterLlmConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenRouterLlmConfig.ProtoReflect.Descriptor instead.
 func (*OpenRouterLlmConfig) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{96}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *OpenRouterLlmConfig) GetApiKey() string {
@@ -7926,7 +8230,7 @@ type BedrockLlmConfig struct {
 
 func (x *BedrockLlmConfig) Reset() {
 	*x = BedrockLlmConfig{}
-	mi := &file_llmv1_llm_proto_msgTypes[97]
+	mi := &file_llmv1_llm_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7938,7 +8242,7 @@ func (x *BedrockLlmConfig) String() string {
 func (*BedrockLlmConfig) ProtoMessage() {}
 
 func (x *BedrockLlmConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[97]
+	mi := &file_llmv1_llm_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7951,7 +8255,7 @@ func (x *BedrockLlmConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BedrockLlmConfig.ProtoReflect.Descriptor instead.
 func (*BedrockLlmConfig) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{97}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *BedrockLlmConfig) GetRegion() string {
@@ -8031,7 +8335,7 @@ type RegisterLlmProviderRequest struct {
 
 func (x *RegisterLlmProviderRequest) Reset() {
 	*x = RegisterLlmProviderRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[98]
+	mi := &file_llmv1_llm_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8043,7 +8347,7 @@ func (x *RegisterLlmProviderRequest) String() string {
 func (*RegisterLlmProviderRequest) ProtoMessage() {}
 
 func (x *RegisterLlmProviderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[98]
+	mi := &file_llmv1_llm_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8056,7 +8360,7 @@ func (x *RegisterLlmProviderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterLlmProviderRequest.ProtoReflect.Descriptor instead.
 func (*RegisterLlmProviderRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{98}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *RegisterLlmProviderRequest) GetProviderId() string {
@@ -8212,7 +8516,7 @@ type RegisterLlmProviderResponse struct {
 
 func (x *RegisterLlmProviderResponse) Reset() {
 	*x = RegisterLlmProviderResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[99]
+	mi := &file_llmv1_llm_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8224,7 +8528,7 @@ func (x *RegisterLlmProviderResponse) String() string {
 func (*RegisterLlmProviderResponse) ProtoMessage() {}
 
 func (x *RegisterLlmProviderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[99]
+	mi := &file_llmv1_llm_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8237,7 +8541,7 @@ func (x *RegisterLlmProviderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterLlmProviderResponse.ProtoReflect.Descriptor instead.
 func (*RegisterLlmProviderResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{99}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{102}
 }
 
 type UnregisterLlmProviderRequest struct {
@@ -8249,7 +8553,7 @@ type UnregisterLlmProviderRequest struct {
 
 func (x *UnregisterLlmProviderRequest) Reset() {
 	*x = UnregisterLlmProviderRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[100]
+	mi := &file_llmv1_llm_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8261,7 +8565,7 @@ func (x *UnregisterLlmProviderRequest) String() string {
 func (*UnregisterLlmProviderRequest) ProtoMessage() {}
 
 func (x *UnregisterLlmProviderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[100]
+	mi := &file_llmv1_llm_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8274,7 +8578,7 @@ func (x *UnregisterLlmProviderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnregisterLlmProviderRequest.ProtoReflect.Descriptor instead.
 func (*UnregisterLlmProviderRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{100}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *UnregisterLlmProviderRequest) GetProviderId() string {
@@ -8292,7 +8596,7 @@ type UnregisterLlmProviderResponse struct {
 
 func (x *UnregisterLlmProviderResponse) Reset() {
 	*x = UnregisterLlmProviderResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[101]
+	mi := &file_llmv1_llm_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8304,7 +8608,7 @@ func (x *UnregisterLlmProviderResponse) String() string {
 func (*UnregisterLlmProviderResponse) ProtoMessage() {}
 
 func (x *UnregisterLlmProviderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[101]
+	mi := &file_llmv1_llm_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8317,7 +8621,7 @@ func (x *UnregisterLlmProviderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnregisterLlmProviderResponse.ProtoReflect.Descriptor instead.
 func (*UnregisterLlmProviderResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{101}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{104}
 }
 
 type GetLlmProviderConfigRequest struct {
@@ -8329,7 +8633,7 @@ type GetLlmProviderConfigRequest struct {
 
 func (x *GetLlmProviderConfigRequest) Reset() {
 	*x = GetLlmProviderConfigRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[102]
+	mi := &file_llmv1_llm_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8341,7 +8645,7 @@ func (x *GetLlmProviderConfigRequest) String() string {
 func (*GetLlmProviderConfigRequest) ProtoMessage() {}
 
 func (x *GetLlmProviderConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[102]
+	mi := &file_llmv1_llm_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8354,7 +8658,7 @@ func (x *GetLlmProviderConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLlmProviderConfigRequest.ProtoReflect.Descriptor instead.
 func (*GetLlmProviderConfigRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{102}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *GetLlmProviderConfigRequest) GetProviderId() string {
@@ -8390,7 +8694,7 @@ type GetLlmProviderConfigResponse struct {
 
 func (x *GetLlmProviderConfigResponse) Reset() {
 	*x = GetLlmProviderConfigResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[103]
+	mi := &file_llmv1_llm_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8402,7 +8706,7 @@ func (x *GetLlmProviderConfigResponse) String() string {
 func (*GetLlmProviderConfigResponse) ProtoMessage() {}
 
 func (x *GetLlmProviderConfigResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[103]
+	mi := &file_llmv1_llm_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8415,7 +8719,7 @@ func (x *GetLlmProviderConfigResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLlmProviderConfigResponse.ProtoReflect.Descriptor instead.
 func (*GetLlmProviderConfigResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{103}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *GetLlmProviderConfigResponse) GetProviderId() string {
@@ -8588,7 +8892,7 @@ type UpdateLlmProviderConfigRequest struct {
 
 func (x *UpdateLlmProviderConfigRequest) Reset() {
 	*x = UpdateLlmProviderConfigRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[104]
+	mi := &file_llmv1_llm_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8600,7 +8904,7 @@ func (x *UpdateLlmProviderConfigRequest) String() string {
 func (*UpdateLlmProviderConfigRequest) ProtoMessage() {}
 
 func (x *UpdateLlmProviderConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[104]
+	mi := &file_llmv1_llm_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8613,7 +8917,7 @@ func (x *UpdateLlmProviderConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateLlmProviderConfigRequest.ProtoReflect.Descriptor instead.
 func (*UpdateLlmProviderConfigRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{104}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *UpdateLlmProviderConfigRequest) GetProviderId() string {
@@ -8769,7 +9073,7 @@ type UpdateLlmProviderConfigResponse struct {
 
 func (x *UpdateLlmProviderConfigResponse) Reset() {
 	*x = UpdateLlmProviderConfigResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[105]
+	mi := &file_llmv1_llm_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8781,7 +9085,7 @@ func (x *UpdateLlmProviderConfigResponse) String() string {
 func (*UpdateLlmProviderConfigResponse) ProtoMessage() {}
 
 func (x *UpdateLlmProviderConfigResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[105]
+	mi := &file_llmv1_llm_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8794,7 +9098,7 @@ func (x *UpdateLlmProviderConfigResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateLlmProviderConfigResponse.ProtoReflect.Descriptor instead.
 func (*UpdateLlmProviderConfigResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{105}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{108}
 }
 
 // Scan the machine llmd is running on for installations of a CLI-backed
@@ -8821,7 +9125,7 @@ type DiscoverProviderBinariesRequest struct {
 
 func (x *DiscoverProviderBinariesRequest) Reset() {
 	*x = DiscoverProviderBinariesRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[106]
+	mi := &file_llmv1_llm_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8833,7 +9137,7 @@ func (x *DiscoverProviderBinariesRequest) String() string {
 func (*DiscoverProviderBinariesRequest) ProtoMessage() {}
 
 func (x *DiscoverProviderBinariesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[106]
+	mi := &file_llmv1_llm_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8846,7 +9150,7 @@ func (x *DiscoverProviderBinariesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoverProviderBinariesRequest.ProtoReflect.Descriptor instead.
 func (*DiscoverProviderBinariesRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{106}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *DiscoverProviderBinariesRequest) GetProviderType() LlmProviderType {
@@ -8887,7 +9191,7 @@ type DiscoveredProviderBinary struct {
 
 func (x *DiscoveredProviderBinary) Reset() {
 	*x = DiscoveredProviderBinary{}
-	mi := &file_llmv1_llm_proto_msgTypes[107]
+	mi := &file_llmv1_llm_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8899,7 +9203,7 @@ func (x *DiscoveredProviderBinary) String() string {
 func (*DiscoveredProviderBinary) ProtoMessage() {}
 
 func (x *DiscoveredProviderBinary) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[107]
+	mi := &file_llmv1_llm_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8912,7 +9216,7 @@ func (x *DiscoveredProviderBinary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoveredProviderBinary.ProtoReflect.Descriptor instead.
 func (*DiscoveredProviderBinary) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{107}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *DiscoveredProviderBinary) GetPath() string {
@@ -8971,7 +9275,7 @@ type DiscoverProviderBinariesResponse struct {
 
 func (x *DiscoverProviderBinariesResponse) Reset() {
 	*x = DiscoverProviderBinariesResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[108]
+	mi := &file_llmv1_llm_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8983,7 +9287,7 @@ func (x *DiscoverProviderBinariesResponse) String() string {
 func (*DiscoverProviderBinariesResponse) ProtoMessage() {}
 
 func (x *DiscoverProviderBinariesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[108]
+	mi := &file_llmv1_llm_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8996,7 +9300,7 @@ func (x *DiscoverProviderBinariesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoverProviderBinariesResponse.ProtoReflect.Descriptor instead.
 func (*DiscoverProviderBinariesResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{108}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *DiscoverProviderBinariesResponse) GetBinaries() []*DiscoveredProviderBinary {
@@ -9066,7 +9370,7 @@ type CheckProviderConnectionRequest struct {
 
 func (x *CheckProviderConnectionRequest) Reset() {
 	*x = CheckProviderConnectionRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[109]
+	mi := &file_llmv1_llm_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9078,7 +9382,7 @@ func (x *CheckProviderConnectionRequest) String() string {
 func (*CheckProviderConnectionRequest) ProtoMessage() {}
 
 func (x *CheckProviderConnectionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[109]
+	mi := &file_llmv1_llm_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9091,7 +9395,7 @@ func (x *CheckProviderConnectionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckProviderConnectionRequest.ProtoReflect.Descriptor instead.
 func (*CheckProviderConnectionRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{109}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *CheckProviderConnectionRequest) GetProviderType() LlmProviderType {
@@ -9282,7 +9586,7 @@ type CallerIdentity struct {
 
 func (x *CallerIdentity) Reset() {
 	*x = CallerIdentity{}
-	mi := &file_llmv1_llm_proto_msgTypes[110]
+	mi := &file_llmv1_llm_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9294,7 +9598,7 @@ func (x *CallerIdentity) String() string {
 func (*CallerIdentity) ProtoMessage() {}
 
 func (x *CallerIdentity) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[110]
+	mi := &file_llmv1_llm_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9307,7 +9611,7 @@ func (x *CallerIdentity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CallerIdentity.ProtoReflect.Descriptor instead.
 func (*CallerIdentity) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{110}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *CallerIdentity) GetAccount() string {
@@ -9363,7 +9667,7 @@ type CheckProviderConnectionResponse struct {
 
 func (x *CheckProviderConnectionResponse) Reset() {
 	*x = CheckProviderConnectionResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[111]
+	mi := &file_llmv1_llm_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9375,7 +9679,7 @@ func (x *CheckProviderConnectionResponse) String() string {
 func (*CheckProviderConnectionResponse) ProtoMessage() {}
 
 func (x *CheckProviderConnectionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[111]
+	mi := &file_llmv1_llm_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9388,7 +9692,7 @@ func (x *CheckProviderConnectionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckProviderConnectionResponse.ProtoReflect.Descriptor instead.
 func (*CheckProviderConnectionResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{111}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *CheckProviderConnectionResponse) GetStatus() ProviderConnectionStatus {
@@ -9487,7 +9791,7 @@ type ProviderAuthCommandStart struct {
 
 func (x *ProviderAuthCommandStart) Reset() {
 	*x = ProviderAuthCommandStart{}
-	mi := &file_llmv1_llm_proto_msgTypes[112]
+	mi := &file_llmv1_llm_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9499,7 +9803,7 @@ func (x *ProviderAuthCommandStart) String() string {
 func (*ProviderAuthCommandStart) ProtoMessage() {}
 
 func (x *ProviderAuthCommandStart) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[112]
+	mi := &file_llmv1_llm_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9512,7 +9816,7 @@ func (x *ProviderAuthCommandStart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderAuthCommandStart.ProtoReflect.Descriptor instead.
 func (*ProviderAuthCommandStart) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{112}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *ProviderAuthCommandStart) GetProviderType() LlmProviderType {
@@ -9560,7 +9864,7 @@ type ProviderAuthCommandResize struct {
 
 func (x *ProviderAuthCommandResize) Reset() {
 	*x = ProviderAuthCommandResize{}
-	mi := &file_llmv1_llm_proto_msgTypes[113]
+	mi := &file_llmv1_llm_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9572,7 +9876,7 @@ func (x *ProviderAuthCommandResize) String() string {
 func (*ProviderAuthCommandResize) ProtoMessage() {}
 
 func (x *ProviderAuthCommandResize) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[113]
+	mi := &file_llmv1_llm_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9585,7 +9889,7 @@ func (x *ProviderAuthCommandResize) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderAuthCommandResize.ProtoReflect.Descriptor instead.
 func (*ProviderAuthCommandResize) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{113}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *ProviderAuthCommandResize) GetCols() uint32 {
@@ -9620,7 +9924,7 @@ type StartProviderAuthSessionRequest struct {
 
 func (x *StartProviderAuthSessionRequest) Reset() {
 	*x = StartProviderAuthSessionRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[114]
+	mi := &file_llmv1_llm_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9632,7 +9936,7 @@ func (x *StartProviderAuthSessionRequest) String() string {
 func (*StartProviderAuthSessionRequest) ProtoMessage() {}
 
 func (x *StartProviderAuthSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[114]
+	mi := &file_llmv1_llm_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9645,7 +9949,7 @@ func (x *StartProviderAuthSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartProviderAuthSessionRequest.ProtoReflect.Descriptor instead.
 func (*StartProviderAuthSessionRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{114}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *StartProviderAuthSessionRequest) GetProviderType() LlmProviderType {
@@ -9693,7 +9997,7 @@ type StartProviderAuthSessionResponse struct {
 
 func (x *StartProviderAuthSessionResponse) Reset() {
 	*x = StartProviderAuthSessionResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[115]
+	mi := &file_llmv1_llm_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9705,7 +10009,7 @@ func (x *StartProviderAuthSessionResponse) String() string {
 func (*StartProviderAuthSessionResponse) ProtoMessage() {}
 
 func (x *StartProviderAuthSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[115]
+	mi := &file_llmv1_llm_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9718,7 +10022,7 @@ func (x *StartProviderAuthSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartProviderAuthSessionResponse.ProtoReflect.Descriptor instead.
 func (*StartProviderAuthSessionResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{115}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *StartProviderAuthSessionResponse) GetSessionId() string {
@@ -9744,7 +10048,7 @@ type StreamProviderAuthOutputRequest struct {
 
 func (x *StreamProviderAuthOutputRequest) Reset() {
 	*x = StreamProviderAuthOutputRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[116]
+	mi := &file_llmv1_llm_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9756,7 +10060,7 @@ func (x *StreamProviderAuthOutputRequest) String() string {
 func (*StreamProviderAuthOutputRequest) ProtoMessage() {}
 
 func (x *StreamProviderAuthOutputRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[116]
+	mi := &file_llmv1_llm_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9769,7 +10073,7 @@ func (x *StreamProviderAuthOutputRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamProviderAuthOutputRequest.ProtoReflect.Descriptor instead.
 func (*StreamProviderAuthOutputRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{116}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *StreamProviderAuthOutputRequest) GetSessionId() string {
@@ -9800,7 +10104,7 @@ type SendProviderAuthInputRequest struct {
 
 func (x *SendProviderAuthInputRequest) Reset() {
 	*x = SendProviderAuthInputRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[117]
+	mi := &file_llmv1_llm_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9812,7 +10116,7 @@ func (x *SendProviderAuthInputRequest) String() string {
 func (*SendProviderAuthInputRequest) ProtoMessage() {}
 
 func (x *SendProviderAuthInputRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[117]
+	mi := &file_llmv1_llm_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9825,7 +10129,7 @@ func (x *SendProviderAuthInputRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendProviderAuthInputRequest.ProtoReflect.Descriptor instead.
 func (*SendProviderAuthInputRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{117}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *SendProviderAuthInputRequest) GetSessionId() string {
@@ -9885,7 +10189,7 @@ type SendProviderAuthInputResponse struct {
 
 func (x *SendProviderAuthInputResponse) Reset() {
 	*x = SendProviderAuthInputResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[118]
+	mi := &file_llmv1_llm_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9897,7 +10201,7 @@ func (x *SendProviderAuthInputResponse) String() string {
 func (*SendProviderAuthInputResponse) ProtoMessage() {}
 
 func (x *SendProviderAuthInputResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[118]
+	mi := &file_llmv1_llm_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9910,7 +10214,7 @@ func (x *SendProviderAuthInputResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendProviderAuthInputResponse.ProtoReflect.Descriptor instead.
 func (*SendProviderAuthInputResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{118}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{121}
 }
 
 type EndProviderAuthSessionRequest struct {
@@ -9922,7 +10226,7 @@ type EndProviderAuthSessionRequest struct {
 
 func (x *EndProviderAuthSessionRequest) Reset() {
 	*x = EndProviderAuthSessionRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[119]
+	mi := &file_llmv1_llm_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9934,7 +10238,7 @@ func (x *EndProviderAuthSessionRequest) String() string {
 func (*EndProviderAuthSessionRequest) ProtoMessage() {}
 
 func (x *EndProviderAuthSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[119]
+	mi := &file_llmv1_llm_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9947,7 +10251,7 @@ func (x *EndProviderAuthSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndProviderAuthSessionRequest.ProtoReflect.Descriptor instead.
 func (*EndProviderAuthSessionRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{119}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *EndProviderAuthSessionRequest) GetSessionId() string {
@@ -9969,7 +10273,7 @@ type EndProviderAuthSessionResponse struct {
 
 func (x *EndProviderAuthSessionResponse) Reset() {
 	*x = EndProviderAuthSessionResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[120]
+	mi := &file_llmv1_llm_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9981,7 +10285,7 @@ func (x *EndProviderAuthSessionResponse) String() string {
 func (*EndProviderAuthSessionResponse) ProtoMessage() {}
 
 func (x *EndProviderAuthSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[120]
+	mi := &file_llmv1_llm_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9994,7 +10298,7 @@ func (x *EndProviderAuthSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndProviderAuthSessionResponse.ProtoReflect.Descriptor instead.
 func (*EndProviderAuthSessionResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{120}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *EndProviderAuthSessionResponse) GetExitCode() int32 {
@@ -10025,7 +10329,7 @@ type ProviderAuthCommandInput struct {
 
 func (x *ProviderAuthCommandInput) Reset() {
 	*x = ProviderAuthCommandInput{}
-	mi := &file_llmv1_llm_proto_msgTypes[121]
+	mi := &file_llmv1_llm_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10037,7 +10341,7 @@ func (x *ProviderAuthCommandInput) String() string {
 func (*ProviderAuthCommandInput) ProtoMessage() {}
 
 func (x *ProviderAuthCommandInput) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[121]
+	mi := &file_llmv1_llm_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10050,7 +10354,7 @@ func (x *ProviderAuthCommandInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderAuthCommandInput.ProtoReflect.Descriptor instead.
 func (*ProviderAuthCommandInput) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{121}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *ProviderAuthCommandInput) GetFrame() isProviderAuthCommandInput_Frame {
@@ -10124,7 +10428,7 @@ type ProviderAuthCommandOutput struct {
 
 func (x *ProviderAuthCommandOutput) Reset() {
 	*x = ProviderAuthCommandOutput{}
-	mi := &file_llmv1_llm_proto_msgTypes[122]
+	mi := &file_llmv1_llm_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10136,7 +10440,7 @@ func (x *ProviderAuthCommandOutput) String() string {
 func (*ProviderAuthCommandOutput) ProtoMessage() {}
 
 func (x *ProviderAuthCommandOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[122]
+	mi := &file_llmv1_llm_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10149,7 +10453,7 @@ func (x *ProviderAuthCommandOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderAuthCommandOutput.ProtoReflect.Descriptor instead.
 func (*ProviderAuthCommandOutput) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{122}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *ProviderAuthCommandOutput) GetFrame() isProviderAuthCommandOutput_Frame {
@@ -10222,7 +10526,7 @@ type UserOllamaEmbeddingConfig struct {
 
 func (x *UserOllamaEmbeddingConfig) Reset() {
 	*x = UserOllamaEmbeddingConfig{}
-	mi := &file_llmv1_llm_proto_msgTypes[123]
+	mi := &file_llmv1_llm_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10234,7 +10538,7 @@ func (x *UserOllamaEmbeddingConfig) String() string {
 func (*UserOllamaEmbeddingConfig) ProtoMessage() {}
 
 func (x *UserOllamaEmbeddingConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[123]
+	mi := &file_llmv1_llm_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10247,7 +10551,7 @@ func (x *UserOllamaEmbeddingConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserOllamaEmbeddingConfig.ProtoReflect.Descriptor instead.
 func (*UserOllamaEmbeddingConfig) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{123}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *UserOllamaEmbeddingConfig) GetBaseUrl() string {
@@ -10283,7 +10587,7 @@ type UserOpenAiCompatEmbeddingConfig struct {
 
 func (x *UserOpenAiCompatEmbeddingConfig) Reset() {
 	*x = UserOpenAiCompatEmbeddingConfig{}
-	mi := &file_llmv1_llm_proto_msgTypes[124]
+	mi := &file_llmv1_llm_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10295,7 +10599,7 @@ func (x *UserOpenAiCompatEmbeddingConfig) String() string {
 func (*UserOpenAiCompatEmbeddingConfig) ProtoMessage() {}
 
 func (x *UserOpenAiCompatEmbeddingConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[124]
+	mi := &file_llmv1_llm_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10308,7 +10612,7 @@ func (x *UserOpenAiCompatEmbeddingConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserOpenAiCompatEmbeddingConfig.ProtoReflect.Descriptor instead.
 func (*UserOpenAiCompatEmbeddingConfig) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{124}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *UserOpenAiCompatEmbeddingConfig) GetBaseUrl() string {
@@ -10352,7 +10656,7 @@ type UserBedrockEmbeddingConfig struct {
 
 func (x *UserBedrockEmbeddingConfig) Reset() {
 	*x = UserBedrockEmbeddingConfig{}
-	mi := &file_llmv1_llm_proto_msgTypes[125]
+	mi := &file_llmv1_llm_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10364,7 +10668,7 @@ func (x *UserBedrockEmbeddingConfig) String() string {
 func (*UserBedrockEmbeddingConfig) ProtoMessage() {}
 
 func (x *UserBedrockEmbeddingConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[125]
+	mi := &file_llmv1_llm_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10377,7 +10681,7 @@ func (x *UserBedrockEmbeddingConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserBedrockEmbeddingConfig.ProtoReflect.Descriptor instead.
 func (*UserBedrockEmbeddingConfig) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{125}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *UserBedrockEmbeddingConfig) GetRegion() string {
@@ -10430,7 +10734,7 @@ type RegisterUserEmbeddingProviderRequest struct {
 
 func (x *RegisterUserEmbeddingProviderRequest) Reset() {
 	*x = RegisterUserEmbeddingProviderRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[126]
+	mi := &file_llmv1_llm_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10442,7 +10746,7 @@ func (x *RegisterUserEmbeddingProviderRequest) String() string {
 func (*RegisterUserEmbeddingProviderRequest) ProtoMessage() {}
 
 func (x *RegisterUserEmbeddingProviderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[126]
+	mi := &file_llmv1_llm_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10455,7 +10759,7 @@ func (x *RegisterUserEmbeddingProviderRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use RegisterUserEmbeddingProviderRequest.ProtoReflect.Descriptor instead.
 func (*RegisterUserEmbeddingProviderRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{126}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *RegisterUserEmbeddingProviderRequest) GetProviderId() string {
@@ -10531,7 +10835,7 @@ type RegisterUserEmbeddingProviderResponse struct {
 
 func (x *RegisterUserEmbeddingProviderResponse) Reset() {
 	*x = RegisterUserEmbeddingProviderResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[127]
+	mi := &file_llmv1_llm_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10543,7 +10847,7 @@ func (x *RegisterUserEmbeddingProviderResponse) String() string {
 func (*RegisterUserEmbeddingProviderResponse) ProtoMessage() {}
 
 func (x *RegisterUserEmbeddingProviderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[127]
+	mi := &file_llmv1_llm_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10556,7 +10860,7 @@ func (x *RegisterUserEmbeddingProviderResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use RegisterUserEmbeddingProviderResponse.ProtoReflect.Descriptor instead.
 func (*RegisterUserEmbeddingProviderResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{127}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{130}
 }
 
 type UnregisterUserEmbeddingProviderRequest struct {
@@ -10568,7 +10872,7 @@ type UnregisterUserEmbeddingProviderRequest struct {
 
 func (x *UnregisterUserEmbeddingProviderRequest) Reset() {
 	*x = UnregisterUserEmbeddingProviderRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[128]
+	mi := &file_llmv1_llm_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10580,7 +10884,7 @@ func (x *UnregisterUserEmbeddingProviderRequest) String() string {
 func (*UnregisterUserEmbeddingProviderRequest) ProtoMessage() {}
 
 func (x *UnregisterUserEmbeddingProviderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[128]
+	mi := &file_llmv1_llm_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10593,7 +10897,7 @@ func (x *UnregisterUserEmbeddingProviderRequest) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use UnregisterUserEmbeddingProviderRequest.ProtoReflect.Descriptor instead.
 func (*UnregisterUserEmbeddingProviderRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{128}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *UnregisterUserEmbeddingProviderRequest) GetProviderId() string {
@@ -10611,7 +10915,7 @@ type UnregisterUserEmbeddingProviderResponse struct {
 
 func (x *UnregisterUserEmbeddingProviderResponse) Reset() {
 	*x = UnregisterUserEmbeddingProviderResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[129]
+	mi := &file_llmv1_llm_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10623,7 +10927,7 @@ func (x *UnregisterUserEmbeddingProviderResponse) String() string {
 func (*UnregisterUserEmbeddingProviderResponse) ProtoMessage() {}
 
 func (x *UnregisterUserEmbeddingProviderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[129]
+	mi := &file_llmv1_llm_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10636,7 +10940,7 @@ func (x *UnregisterUserEmbeddingProviderResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use UnregisterUserEmbeddingProviderResponse.ProtoReflect.Descriptor instead.
 func (*UnregisterUserEmbeddingProviderResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{129}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{132}
 }
 
 type ListEmbeddingProvidersRequest struct {
@@ -10647,7 +10951,7 @@ type ListEmbeddingProvidersRequest struct {
 
 func (x *ListEmbeddingProvidersRequest) Reset() {
 	*x = ListEmbeddingProvidersRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[130]
+	mi := &file_llmv1_llm_proto_msgTypes[133]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10659,7 +10963,7 @@ func (x *ListEmbeddingProvidersRequest) String() string {
 func (*ListEmbeddingProvidersRequest) ProtoMessage() {}
 
 func (x *ListEmbeddingProvidersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[130]
+	mi := &file_llmv1_llm_proto_msgTypes[133]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10672,7 +10976,7 @@ func (x *ListEmbeddingProvidersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEmbeddingProvidersRequest.ProtoReflect.Descriptor instead.
 func (*ListEmbeddingProvidersRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{130}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{133}
 }
 
 type ListEmbeddingProvidersResponse struct {
@@ -10684,7 +10988,7 @@ type ListEmbeddingProvidersResponse struct {
 
 func (x *ListEmbeddingProvidersResponse) Reset() {
 	*x = ListEmbeddingProvidersResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[131]
+	mi := &file_llmv1_llm_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10696,7 +11000,7 @@ func (x *ListEmbeddingProvidersResponse) String() string {
 func (*ListEmbeddingProvidersResponse) ProtoMessage() {}
 
 func (x *ListEmbeddingProvidersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[131]
+	mi := &file_llmv1_llm_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10709,7 +11013,7 @@ func (x *ListEmbeddingProvidersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEmbeddingProvidersResponse.ProtoReflect.Descriptor instead.
 func (*ListEmbeddingProvidersResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{131}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{134}
 }
 
 func (x *ListEmbeddingProvidersResponse) GetProviderIds() []string {
@@ -10735,7 +11039,7 @@ type TokenUsage struct {
 
 func (x *TokenUsage) Reset() {
 	*x = TokenUsage{}
-	mi := &file_llmv1_llm_proto_msgTypes[132]
+	mi := &file_llmv1_llm_proto_msgTypes[135]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10747,7 +11051,7 @@ func (x *TokenUsage) String() string {
 func (*TokenUsage) ProtoMessage() {}
 
 func (x *TokenUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[132]
+	mi := &file_llmv1_llm_proto_msgTypes[135]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10760,7 +11064,7 @@ func (x *TokenUsage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TokenUsage.ProtoReflect.Descriptor instead.
 func (*TokenUsage) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{132}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{135}
 }
 
 func (x *TokenUsage) GetInputTokens() int64 {
@@ -10822,7 +11126,7 @@ type QueryUsageRequest struct {
 
 func (x *QueryUsageRequest) Reset() {
 	*x = QueryUsageRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[133]
+	mi := &file_llmv1_llm_proto_msgTypes[136]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10834,7 +11138,7 @@ func (x *QueryUsageRequest) String() string {
 func (*QueryUsageRequest) ProtoMessage() {}
 
 func (x *QueryUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[133]
+	mi := &file_llmv1_llm_proto_msgTypes[136]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10847,7 +11151,7 @@ func (x *QueryUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryUsageRequest.ProtoReflect.Descriptor instead.
 func (*QueryUsageRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{133}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{136}
 }
 
 func (x *QueryUsageRequest) GetTenantId() string {
@@ -10911,7 +11215,7 @@ type UsageRow struct {
 
 func (x *UsageRow) Reset() {
 	*x = UsageRow{}
-	mi := &file_llmv1_llm_proto_msgTypes[134]
+	mi := &file_llmv1_llm_proto_msgTypes[137]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10923,7 +11227,7 @@ func (x *UsageRow) String() string {
 func (*UsageRow) ProtoMessage() {}
 
 func (x *UsageRow) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[134]
+	mi := &file_llmv1_llm_proto_msgTypes[137]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10936,7 +11240,7 @@ func (x *UsageRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageRow.ProtoReflect.Descriptor instead.
 func (*UsageRow) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{134}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{137}
 }
 
 func (x *UsageRow) GetTenantId() string {
@@ -11028,7 +11332,7 @@ type UsageTotal struct {
 
 func (x *UsageTotal) Reset() {
 	*x = UsageTotal{}
-	mi := &file_llmv1_llm_proto_msgTypes[135]
+	mi := &file_llmv1_llm_proto_msgTypes[138]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11040,7 +11344,7 @@ func (x *UsageTotal) String() string {
 func (*UsageTotal) ProtoMessage() {}
 
 func (x *UsageTotal) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[135]
+	mi := &file_llmv1_llm_proto_msgTypes[138]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11053,7 +11357,7 @@ func (x *UsageTotal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageTotal.ProtoReflect.Descriptor instead.
 func (*UsageTotal) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{135}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{138}
 }
 
 func (x *UsageTotal) GetTenantId() string {
@@ -11138,7 +11442,7 @@ type QueryUsageResponse struct {
 
 func (x *QueryUsageResponse) Reset() {
 	*x = QueryUsageResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[136]
+	mi := &file_llmv1_llm_proto_msgTypes[139]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11150,7 +11454,7 @@ func (x *QueryUsageResponse) String() string {
 func (*QueryUsageResponse) ProtoMessage() {}
 
 func (x *QueryUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[136]
+	mi := &file_llmv1_llm_proto_msgTypes[139]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11163,7 +11467,7 @@ func (x *QueryUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryUsageResponse.ProtoReflect.Descriptor instead.
 func (*QueryUsageResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{136}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{139}
 }
 
 func (x *QueryUsageResponse) GetRows() []*UsageRow {
@@ -11194,7 +11498,7 @@ type QueryToolUsageRequest struct {
 
 func (x *QueryToolUsageRequest) Reset() {
 	*x = QueryToolUsageRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[137]
+	mi := &file_llmv1_llm_proto_msgTypes[140]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11206,7 +11510,7 @@ func (x *QueryToolUsageRequest) String() string {
 func (*QueryToolUsageRequest) ProtoMessage() {}
 
 func (x *QueryToolUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[137]
+	mi := &file_llmv1_llm_proto_msgTypes[140]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11219,7 +11523,7 @@ func (x *QueryToolUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryToolUsageRequest.ProtoReflect.Descriptor instead.
 func (*QueryToolUsageRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{137}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{140}
 }
 
 func (x *QueryToolUsageRequest) GetSinceUnix() int64 {
@@ -11266,7 +11570,7 @@ type ToolUsageStat struct {
 
 func (x *ToolUsageStat) Reset() {
 	*x = ToolUsageStat{}
-	mi := &file_llmv1_llm_proto_msgTypes[138]
+	mi := &file_llmv1_llm_proto_msgTypes[141]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11278,7 +11582,7 @@ func (x *ToolUsageStat) String() string {
 func (*ToolUsageStat) ProtoMessage() {}
 
 func (x *ToolUsageStat) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[138]
+	mi := &file_llmv1_llm_proto_msgTypes[141]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11291,7 +11595,7 @@ func (x *ToolUsageStat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolUsageStat.ProtoReflect.Descriptor instead.
 func (*ToolUsageStat) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{138}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{141}
 }
 
 func (x *ToolUsageStat) GetToolName() string {
@@ -11352,7 +11656,7 @@ type QueryToolUsageResponse struct {
 
 func (x *QueryToolUsageResponse) Reset() {
 	*x = QueryToolUsageResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[139]
+	mi := &file_llmv1_llm_proto_msgTypes[142]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11364,7 +11668,7 @@ func (x *QueryToolUsageResponse) String() string {
 func (*QueryToolUsageResponse) ProtoMessage() {}
 
 func (x *QueryToolUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[139]
+	mi := &file_llmv1_llm_proto_msgTypes[142]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11377,7 +11681,7 @@ func (x *QueryToolUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryToolUsageResponse.ProtoReflect.Descriptor instead.
 func (*QueryToolUsageResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{139}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{142}
 }
 
 func (x *QueryToolUsageResponse) GetStats() []*ToolUsageStat {
@@ -11401,7 +11705,7 @@ type EvUserTurnCommitted struct {
 
 func (x *EvUserTurnCommitted) Reset() {
 	*x = EvUserTurnCommitted{}
-	mi := &file_llmv1_llm_proto_msgTypes[140]
+	mi := &file_llmv1_llm_proto_msgTypes[143]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11413,7 +11717,7 @@ func (x *EvUserTurnCommitted) String() string {
 func (*EvUserTurnCommitted) ProtoMessage() {}
 
 func (x *EvUserTurnCommitted) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[140]
+	mi := &file_llmv1_llm_proto_msgTypes[143]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11426,7 +11730,7 @@ func (x *EvUserTurnCommitted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvUserTurnCommitted.ProtoReflect.Descriptor instead.
 func (*EvUserTurnCommitted) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{140}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{143}
 }
 
 func (x *EvUserTurnCommitted) GetUserMessageId() string {
@@ -11463,7 +11767,7 @@ type EvAssistantTurnStarted struct {
 
 func (x *EvAssistantTurnStarted) Reset() {
 	*x = EvAssistantTurnStarted{}
-	mi := &file_llmv1_llm_proto_msgTypes[141]
+	mi := &file_llmv1_llm_proto_msgTypes[144]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11475,7 +11779,7 @@ func (x *EvAssistantTurnStarted) String() string {
 func (*EvAssistantTurnStarted) ProtoMessage() {}
 
 func (x *EvAssistantTurnStarted) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[141]
+	mi := &file_llmv1_llm_proto_msgTypes[144]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11488,7 +11792,7 @@ func (x *EvAssistantTurnStarted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvAssistantTurnStarted.ProtoReflect.Descriptor instead.
 func (*EvAssistantTurnStarted) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{141}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{144}
 }
 
 func (x *EvAssistantTurnStarted) GetTurnId() string {
@@ -11536,7 +11840,7 @@ type EvAssistantThinkingDelta struct {
 
 func (x *EvAssistantThinkingDelta) Reset() {
 	*x = EvAssistantThinkingDelta{}
-	mi := &file_llmv1_llm_proto_msgTypes[142]
+	mi := &file_llmv1_llm_proto_msgTypes[145]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11548,7 +11852,7 @@ func (x *EvAssistantThinkingDelta) String() string {
 func (*EvAssistantThinkingDelta) ProtoMessage() {}
 
 func (x *EvAssistantThinkingDelta) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[142]
+	mi := &file_llmv1_llm_proto_msgTypes[145]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11561,7 +11865,7 @@ func (x *EvAssistantThinkingDelta) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvAssistantThinkingDelta.ProtoReflect.Descriptor instead.
 func (*EvAssistantThinkingDelta) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{142}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{145}
 }
 
 func (x *EvAssistantThinkingDelta) GetTurnId() string {
@@ -11590,7 +11894,7 @@ type EvAssistantActivitySnapshot struct {
 
 func (x *EvAssistantActivitySnapshot) Reset() {
 	*x = EvAssistantActivitySnapshot{}
-	mi := &file_llmv1_llm_proto_msgTypes[143]
+	mi := &file_llmv1_llm_proto_msgTypes[146]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11602,7 +11906,7 @@ func (x *EvAssistantActivitySnapshot) String() string {
 func (*EvAssistantActivitySnapshot) ProtoMessage() {}
 
 func (x *EvAssistantActivitySnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[143]
+	mi := &file_llmv1_llm_proto_msgTypes[146]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11615,7 +11919,7 @@ func (x *EvAssistantActivitySnapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvAssistantActivitySnapshot.ProtoReflect.Descriptor instead.
 func (*EvAssistantActivitySnapshot) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{143}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{146}
 }
 
 func (x *EvAssistantActivitySnapshot) GetTurnId() string {
@@ -11642,7 +11946,7 @@ type EvAssistantTextDelta struct {
 
 func (x *EvAssistantTextDelta) Reset() {
 	*x = EvAssistantTextDelta{}
-	mi := &file_llmv1_llm_proto_msgTypes[144]
+	mi := &file_llmv1_llm_proto_msgTypes[147]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11654,7 +11958,7 @@ func (x *EvAssistantTextDelta) String() string {
 func (*EvAssistantTextDelta) ProtoMessage() {}
 
 func (x *EvAssistantTextDelta) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[144]
+	mi := &file_llmv1_llm_proto_msgTypes[147]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11667,7 +11971,7 @@ func (x *EvAssistantTextDelta) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvAssistantTextDelta.ProtoReflect.Descriptor instead.
 func (*EvAssistantTextDelta) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{144}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{147}
 }
 
 func (x *EvAssistantTextDelta) GetTurnId() string {
@@ -11695,7 +11999,7 @@ type EvToolCallStreamStarted struct {
 
 func (x *EvToolCallStreamStarted) Reset() {
 	*x = EvToolCallStreamStarted{}
-	mi := &file_llmv1_llm_proto_msgTypes[145]
+	mi := &file_llmv1_llm_proto_msgTypes[148]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11707,7 +12011,7 @@ func (x *EvToolCallStreamStarted) String() string {
 func (*EvToolCallStreamStarted) ProtoMessage() {}
 
 func (x *EvToolCallStreamStarted) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[145]
+	mi := &file_llmv1_llm_proto_msgTypes[148]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11720,7 +12024,7 @@ func (x *EvToolCallStreamStarted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvToolCallStreamStarted.ProtoReflect.Descriptor instead.
 func (*EvToolCallStreamStarted) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{145}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{148}
 }
 
 func (x *EvToolCallStreamStarted) GetTurnId() string {
@@ -11755,7 +12059,7 @@ type EvToolCallArgsDelta struct {
 
 func (x *EvToolCallArgsDelta) Reset() {
 	*x = EvToolCallArgsDelta{}
-	mi := &file_llmv1_llm_proto_msgTypes[146]
+	mi := &file_llmv1_llm_proto_msgTypes[149]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11767,7 +12071,7 @@ func (x *EvToolCallArgsDelta) String() string {
 func (*EvToolCallArgsDelta) ProtoMessage() {}
 
 func (x *EvToolCallArgsDelta) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[146]
+	mi := &file_llmv1_llm_proto_msgTypes[149]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11780,7 +12084,7 @@ func (x *EvToolCallArgsDelta) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvToolCallArgsDelta.ProtoReflect.Descriptor instead.
 func (*EvToolCallArgsDelta) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{146}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{149}
 }
 
 func (x *EvToolCallArgsDelta) GetTurnId() string {
@@ -11816,7 +12120,7 @@ type EvToolCallStreamFinished struct {
 
 func (x *EvToolCallStreamFinished) Reset() {
 	*x = EvToolCallStreamFinished{}
-	mi := &file_llmv1_llm_proto_msgTypes[147]
+	mi := &file_llmv1_llm_proto_msgTypes[150]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11828,7 +12132,7 @@ func (x *EvToolCallStreamFinished) String() string {
 func (*EvToolCallStreamFinished) ProtoMessage() {}
 
 func (x *EvToolCallStreamFinished) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[147]
+	mi := &file_llmv1_llm_proto_msgTypes[150]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11841,7 +12145,7 @@ func (x *EvToolCallStreamFinished) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvToolCallStreamFinished.ProtoReflect.Descriptor instead.
 func (*EvToolCallStreamFinished) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{147}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{150}
 }
 
 func (x *EvToolCallStreamFinished) GetTurnId() string {
@@ -11905,7 +12209,7 @@ type EvToolExecutionStarted struct {
 
 func (x *EvToolExecutionStarted) Reset() {
 	*x = EvToolExecutionStarted{}
-	mi := &file_llmv1_llm_proto_msgTypes[148]
+	mi := &file_llmv1_llm_proto_msgTypes[151]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11917,7 +12221,7 @@ func (x *EvToolExecutionStarted) String() string {
 func (*EvToolExecutionStarted) ProtoMessage() {}
 
 func (x *EvToolExecutionStarted) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[148]
+	mi := &file_llmv1_llm_proto_msgTypes[151]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11930,7 +12234,7 @@ func (x *EvToolExecutionStarted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvToolExecutionStarted.ProtoReflect.Descriptor instead.
 func (*EvToolExecutionStarted) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{148}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{151}
 }
 
 func (x *EvToolExecutionStarted) GetTurnId() string {
@@ -11988,7 +12292,7 @@ type EvToolExecutionFinished struct {
 
 func (x *EvToolExecutionFinished) Reset() {
 	*x = EvToolExecutionFinished{}
-	mi := &file_llmv1_llm_proto_msgTypes[149]
+	mi := &file_llmv1_llm_proto_msgTypes[152]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12000,7 +12304,7 @@ func (x *EvToolExecutionFinished) String() string {
 func (*EvToolExecutionFinished) ProtoMessage() {}
 
 func (x *EvToolExecutionFinished) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[149]
+	mi := &file_llmv1_llm_proto_msgTypes[152]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12013,7 +12317,7 @@ func (x *EvToolExecutionFinished) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvToolExecutionFinished.ProtoReflect.Descriptor instead.
 func (*EvToolExecutionFinished) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{149}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{152}
 }
 
 func (x *EvToolExecutionFinished) GetTurnId() string {
@@ -12066,7 +12370,7 @@ type EvAssistantTurnFinished struct {
 
 func (x *EvAssistantTurnFinished) Reset() {
 	*x = EvAssistantTurnFinished{}
-	mi := &file_llmv1_llm_proto_msgTypes[150]
+	mi := &file_llmv1_llm_proto_msgTypes[153]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12078,7 +12382,7 @@ func (x *EvAssistantTurnFinished) String() string {
 func (*EvAssistantTurnFinished) ProtoMessage() {}
 
 func (x *EvAssistantTurnFinished) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[150]
+	mi := &file_llmv1_llm_proto_msgTypes[153]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12091,7 +12395,7 @@ func (x *EvAssistantTurnFinished) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvAssistantTurnFinished.ProtoReflect.Descriptor instead.
 func (*EvAssistantTurnFinished) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{150}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{153}
 }
 
 func (x *EvAssistantTurnFinished) GetTurnId() string {
@@ -12139,7 +12443,7 @@ type EvAssistantTurnFailed struct {
 
 func (x *EvAssistantTurnFailed) Reset() {
 	*x = EvAssistantTurnFailed{}
-	mi := &file_llmv1_llm_proto_msgTypes[151]
+	mi := &file_llmv1_llm_proto_msgTypes[154]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12151,7 +12455,7 @@ func (x *EvAssistantTurnFailed) String() string {
 func (*EvAssistantTurnFailed) ProtoMessage() {}
 
 func (x *EvAssistantTurnFailed) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[151]
+	mi := &file_llmv1_llm_proto_msgTypes[154]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12164,7 +12468,7 @@ func (x *EvAssistantTurnFailed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvAssistantTurnFailed.ProtoReflect.Descriptor instead.
 func (*EvAssistantTurnFailed) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{151}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{154}
 }
 
 func (x *EvAssistantTurnFailed) GetTurnId() string {
@@ -12190,7 +12494,7 @@ type EvConversationAborted struct {
 
 func (x *EvConversationAborted) Reset() {
 	*x = EvConversationAborted{}
-	mi := &file_llmv1_llm_proto_msgTypes[152]
+	mi := &file_llmv1_llm_proto_msgTypes[155]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12202,7 +12506,7 @@ func (x *EvConversationAborted) String() string {
 func (*EvConversationAborted) ProtoMessage() {}
 
 func (x *EvConversationAborted) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[152]
+	mi := &file_llmv1_llm_proto_msgTypes[155]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12215,7 +12519,7 @@ func (x *EvConversationAborted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvConversationAborted.ProtoReflect.Descriptor instead.
 func (*EvConversationAborted) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{152}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{155}
 }
 
 func (x *EvConversationAborted) GetReason() string {
@@ -12241,7 +12545,7 @@ type EvSessionStatus struct {
 
 func (x *EvSessionStatus) Reset() {
 	*x = EvSessionStatus{}
-	mi := &file_llmv1_llm_proto_msgTypes[153]
+	mi := &file_llmv1_llm_proto_msgTypes[156]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12253,7 +12557,7 @@ func (x *EvSessionStatus) String() string {
 func (*EvSessionStatus) ProtoMessage() {}
 
 func (x *EvSessionStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[153]
+	mi := &file_llmv1_llm_proto_msgTypes[156]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12266,7 +12570,7 @@ func (x *EvSessionStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvSessionStatus.ProtoReflect.Descriptor instead.
 func (*EvSessionStatus) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{153}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{156}
 }
 
 func (x *EvSessionStatus) GetSessionId() string {
@@ -12296,7 +12600,7 @@ type EvSessionTitleChanged struct {
 
 func (x *EvSessionTitleChanged) Reset() {
 	*x = EvSessionTitleChanged{}
-	mi := &file_llmv1_llm_proto_msgTypes[154]
+	mi := &file_llmv1_llm_proto_msgTypes[157]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12308,7 +12612,7 @@ func (x *EvSessionTitleChanged) String() string {
 func (*EvSessionTitleChanged) ProtoMessage() {}
 
 func (x *EvSessionTitleChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[154]
+	mi := &file_llmv1_llm_proto_msgTypes[157]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12321,7 +12625,7 @@ func (x *EvSessionTitleChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvSessionTitleChanged.ProtoReflect.Descriptor instead.
 func (*EvSessionTitleChanged) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{154}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{157}
 }
 
 func (x *EvSessionTitleChanged) GetSessionId() string {
@@ -12352,7 +12656,7 @@ type EvTodosUpdated struct {
 
 func (x *EvTodosUpdated) Reset() {
 	*x = EvTodosUpdated{}
-	mi := &file_llmv1_llm_proto_msgTypes[155]
+	mi := &file_llmv1_llm_proto_msgTypes[158]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12364,7 +12668,7 @@ func (x *EvTodosUpdated) String() string {
 func (*EvTodosUpdated) ProtoMessage() {}
 
 func (x *EvTodosUpdated) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[155]
+	mi := &file_llmv1_llm_proto_msgTypes[158]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12377,7 +12681,7 @@ func (x *EvTodosUpdated) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvTodosUpdated.ProtoReflect.Descriptor instead.
 func (*EvTodosUpdated) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{155}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{158}
 }
 
 func (x *EvTodosUpdated) GetSessionId() string {
@@ -12421,7 +12725,7 @@ type QueuedMessage struct {
 
 func (x *QueuedMessage) Reset() {
 	*x = QueuedMessage{}
-	mi := &file_llmv1_llm_proto_msgTypes[156]
+	mi := &file_llmv1_llm_proto_msgTypes[159]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12433,7 +12737,7 @@ func (x *QueuedMessage) String() string {
 func (*QueuedMessage) ProtoMessage() {}
 
 func (x *QueuedMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[156]
+	mi := &file_llmv1_llm_proto_msgTypes[159]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12446,7 +12750,7 @@ func (x *QueuedMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueuedMessage.ProtoReflect.Descriptor instead.
 func (*QueuedMessage) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{156}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{159}
 }
 
 func (x *QueuedMessage) GetId() string {
@@ -12528,7 +12832,7 @@ type TurnOptions struct {
 
 func (x *TurnOptions) Reset() {
 	*x = TurnOptions{}
-	mi := &file_llmv1_llm_proto_msgTypes[157]
+	mi := &file_llmv1_llm_proto_msgTypes[160]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12540,7 +12844,7 @@ func (x *TurnOptions) String() string {
 func (*TurnOptions) ProtoMessage() {}
 
 func (x *TurnOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[157]
+	mi := &file_llmv1_llm_proto_msgTypes[160]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12553,7 +12857,7 @@ func (x *TurnOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TurnOptions.ProtoReflect.Descriptor instead.
 func (*TurnOptions) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{157}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{160}
 }
 
 func (x *TurnOptions) GetDisableTools() bool {
@@ -12583,7 +12887,7 @@ type EvTurnQueued struct {
 
 func (x *EvTurnQueued) Reset() {
 	*x = EvTurnQueued{}
-	mi := &file_llmv1_llm_proto_msgTypes[158]
+	mi := &file_llmv1_llm_proto_msgTypes[161]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12595,7 +12899,7 @@ func (x *EvTurnQueued) String() string {
 func (*EvTurnQueued) ProtoMessage() {}
 
 func (x *EvTurnQueued) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[158]
+	mi := &file_llmv1_llm_proto_msgTypes[161]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12608,7 +12912,7 @@ func (x *EvTurnQueued) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvTurnQueued.ProtoReflect.Descriptor instead.
 func (*EvTurnQueued) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{158}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{161}
 }
 
 func (x *EvTurnQueued) GetSessionId() string {
@@ -12640,7 +12944,7 @@ type EvQueueChanged struct {
 
 func (x *EvQueueChanged) Reset() {
 	*x = EvQueueChanged{}
-	mi := &file_llmv1_llm_proto_msgTypes[159]
+	mi := &file_llmv1_llm_proto_msgTypes[162]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12652,7 +12956,7 @@ func (x *EvQueueChanged) String() string {
 func (*EvQueueChanged) ProtoMessage() {}
 
 func (x *EvQueueChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[159]
+	mi := &file_llmv1_llm_proto_msgTypes[162]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12665,7 +12969,7 @@ func (x *EvQueueChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvQueueChanged.ProtoReflect.Descriptor instead.
 func (*EvQueueChanged) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{159}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{162}
 }
 
 func (x *EvQueueChanged) GetSessionId() string {
@@ -12708,7 +13012,7 @@ type EvAttachmentUpserted struct {
 
 func (x *EvAttachmentUpserted) Reset() {
 	*x = EvAttachmentUpserted{}
-	mi := &file_llmv1_llm_proto_msgTypes[160]
+	mi := &file_llmv1_llm_proto_msgTypes[163]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12720,7 +13024,7 @@ func (x *EvAttachmentUpserted) String() string {
 func (*EvAttachmentUpserted) ProtoMessage() {}
 
 func (x *EvAttachmentUpserted) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[160]
+	mi := &file_llmv1_llm_proto_msgTypes[163]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12733,7 +13037,7 @@ func (x *EvAttachmentUpserted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvAttachmentUpserted.ProtoReflect.Descriptor instead.
 func (*EvAttachmentUpserted) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{160}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{163}
 }
 
 func (x *EvAttachmentUpserted) GetSessionId() string {
@@ -12789,7 +13093,7 @@ type EvAttachmentDeleted struct {
 
 func (x *EvAttachmentDeleted) Reset() {
 	*x = EvAttachmentDeleted{}
-	mi := &file_llmv1_llm_proto_msgTypes[161]
+	mi := &file_llmv1_llm_proto_msgTypes[164]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12801,7 +13105,7 @@ func (x *EvAttachmentDeleted) String() string {
 func (*EvAttachmentDeleted) ProtoMessage() {}
 
 func (x *EvAttachmentDeleted) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[161]
+	mi := &file_llmv1_llm_proto_msgTypes[164]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12814,7 +13118,7 @@ func (x *EvAttachmentDeleted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvAttachmentDeleted.ProtoReflect.Descriptor instead.
 func (*EvAttachmentDeleted) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{161}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{164}
 }
 
 func (x *EvAttachmentDeleted) GetSessionId() string {
@@ -12866,7 +13170,7 @@ type ConversationStreamFrame struct {
 
 func (x *ConversationStreamFrame) Reset() {
 	*x = ConversationStreamFrame{}
-	mi := &file_llmv1_llm_proto_msgTypes[162]
+	mi := &file_llmv1_llm_proto_msgTypes[165]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12878,7 +13182,7 @@ func (x *ConversationStreamFrame) String() string {
 func (*ConversationStreamFrame) ProtoMessage() {}
 
 func (x *ConversationStreamFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[162]
+	mi := &file_llmv1_llm_proto_msgTypes[165]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12891,7 +13195,7 @@ func (x *ConversationStreamFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConversationStreamFrame.ProtoReflect.Descriptor instead.
 func (*ConversationStreamFrame) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{162}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{165}
 }
 
 func (x *ConversationStreamFrame) GetSchemaVersion() int32 {
@@ -13255,7 +13559,7 @@ type UpsertSessionDraftRequest struct {
 
 func (x *UpsertSessionDraftRequest) Reset() {
 	*x = UpsertSessionDraftRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[163]
+	mi := &file_llmv1_llm_proto_msgTypes[166]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13267,7 +13571,7 @@ func (x *UpsertSessionDraftRequest) String() string {
 func (*UpsertSessionDraftRequest) ProtoMessage() {}
 
 func (x *UpsertSessionDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[163]
+	mi := &file_llmv1_llm_proto_msgTypes[166]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13280,7 +13584,7 @@ func (x *UpsertSessionDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpsertSessionDraftRequest.ProtoReflect.Descriptor instead.
 func (*UpsertSessionDraftRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{163}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{166}
 }
 
 func (x *UpsertSessionDraftRequest) GetSessionId() string {
@@ -13305,7 +13609,7 @@ type UpsertSessionDraftResponse struct {
 
 func (x *UpsertSessionDraftResponse) Reset() {
 	*x = UpsertSessionDraftResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[164]
+	mi := &file_llmv1_llm_proto_msgTypes[167]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13317,7 +13621,7 @@ func (x *UpsertSessionDraftResponse) String() string {
 func (*UpsertSessionDraftResponse) ProtoMessage() {}
 
 func (x *UpsertSessionDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[164]
+	mi := &file_llmv1_llm_proto_msgTypes[167]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13330,7 +13634,7 @@ func (x *UpsertSessionDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpsertSessionDraftResponse.ProtoReflect.Descriptor instead.
 func (*UpsertSessionDraftResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{164}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{167}
 }
 
 type GetSessionDraftRequest struct {
@@ -13342,7 +13646,7 @@ type GetSessionDraftRequest struct {
 
 func (x *GetSessionDraftRequest) Reset() {
 	*x = GetSessionDraftRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[165]
+	mi := &file_llmv1_llm_proto_msgTypes[168]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13354,7 +13658,7 @@ func (x *GetSessionDraftRequest) String() string {
 func (*GetSessionDraftRequest) ProtoMessage() {}
 
 func (x *GetSessionDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[165]
+	mi := &file_llmv1_llm_proto_msgTypes[168]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13367,7 +13671,7 @@ func (x *GetSessionDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionDraftRequest.ProtoReflect.Descriptor instead.
 func (*GetSessionDraftRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{165}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{168}
 }
 
 func (x *GetSessionDraftRequest) GetSessionId() string {
@@ -13387,7 +13691,7 @@ type GetSessionDraftResponse struct {
 
 func (x *GetSessionDraftResponse) Reset() {
 	*x = GetSessionDraftResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[166]
+	mi := &file_llmv1_llm_proto_msgTypes[169]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13399,7 +13703,7 @@ func (x *GetSessionDraftResponse) String() string {
 func (*GetSessionDraftResponse) ProtoMessage() {}
 
 func (x *GetSessionDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[166]
+	mi := &file_llmv1_llm_proto_msgTypes[169]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13412,7 +13716,7 @@ func (x *GetSessionDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionDraftResponse.ProtoReflect.Descriptor instead.
 func (*GetSessionDraftResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{166}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{169}
 }
 
 func (x *GetSessionDraftResponse) GetContent() string {
@@ -13431,7 +13735,7 @@ type ClearSessionDraftRequest struct {
 
 func (x *ClearSessionDraftRequest) Reset() {
 	*x = ClearSessionDraftRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[167]
+	mi := &file_llmv1_llm_proto_msgTypes[170]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13443,7 +13747,7 @@ func (x *ClearSessionDraftRequest) String() string {
 func (*ClearSessionDraftRequest) ProtoMessage() {}
 
 func (x *ClearSessionDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[167]
+	mi := &file_llmv1_llm_proto_msgTypes[170]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13456,7 +13760,7 @@ func (x *ClearSessionDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearSessionDraftRequest.ProtoReflect.Descriptor instead.
 func (*ClearSessionDraftRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{167}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{170}
 }
 
 func (x *ClearSessionDraftRequest) GetSessionId() string {
@@ -13474,7 +13778,7 @@ type ClearSessionDraftResponse struct {
 
 func (x *ClearSessionDraftResponse) Reset() {
 	*x = ClearSessionDraftResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[168]
+	mi := &file_llmv1_llm_proto_msgTypes[171]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13486,7 +13790,7 @@ func (x *ClearSessionDraftResponse) String() string {
 func (*ClearSessionDraftResponse) ProtoMessage() {}
 
 func (x *ClearSessionDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[168]
+	mi := &file_llmv1_llm_proto_msgTypes[171]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13499,7 +13803,7 @@ func (x *ClearSessionDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearSessionDraftResponse.ProtoReflect.Descriptor instead.
 func (*ClearSessionDraftResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{168}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{171}
 }
 
 type EnqueueMessageRequest struct {
@@ -13516,7 +13820,7 @@ type EnqueueMessageRequest struct {
 
 func (x *EnqueueMessageRequest) Reset() {
 	*x = EnqueueMessageRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[169]
+	mi := &file_llmv1_llm_proto_msgTypes[172]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13528,7 +13832,7 @@ func (x *EnqueueMessageRequest) String() string {
 func (*EnqueueMessageRequest) ProtoMessage() {}
 
 func (x *EnqueueMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[169]
+	mi := &file_llmv1_llm_proto_msgTypes[172]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13541,7 +13845,7 @@ func (x *EnqueueMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnqueueMessageRequest.ProtoReflect.Descriptor instead.
 func (*EnqueueMessageRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{169}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{172}
 }
 
 func (x *EnqueueMessageRequest) GetSessionId() string {
@@ -13581,7 +13885,7 @@ type EnqueueMessageResponse struct {
 
 func (x *EnqueueMessageResponse) Reset() {
 	*x = EnqueueMessageResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[170]
+	mi := &file_llmv1_llm_proto_msgTypes[173]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13593,7 +13897,7 @@ func (x *EnqueueMessageResponse) String() string {
 func (*EnqueueMessageResponse) ProtoMessage() {}
 
 func (x *EnqueueMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[170]
+	mi := &file_llmv1_llm_proto_msgTypes[173]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13606,7 +13910,7 @@ func (x *EnqueueMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnqueueMessageResponse.ProtoReflect.Descriptor instead.
 func (*EnqueueMessageResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{170}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{173}
 }
 
 func (x *EnqueueMessageResponse) GetEntry() *QueuedMessage {
@@ -13645,7 +13949,7 @@ type AnswerAskCardRequest struct {
 
 func (x *AnswerAskCardRequest) Reset() {
 	*x = AnswerAskCardRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[171]
+	mi := &file_llmv1_llm_proto_msgTypes[174]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13657,7 +13961,7 @@ func (x *AnswerAskCardRequest) String() string {
 func (*AnswerAskCardRequest) ProtoMessage() {}
 
 func (x *AnswerAskCardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[171]
+	mi := &file_llmv1_llm_proto_msgTypes[174]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13670,7 +13974,7 @@ func (x *AnswerAskCardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerAskCardRequest.ProtoReflect.Descriptor instead.
 func (*AnswerAskCardRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{171}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{174}
 }
 
 func (x *AnswerAskCardRequest) GetSessionId() string {
@@ -13714,7 +14018,7 @@ type AnswerAskCardResponse struct {
 
 func (x *AnswerAskCardResponse) Reset() {
 	*x = AnswerAskCardResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[172]
+	mi := &file_llmv1_llm_proto_msgTypes[175]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13726,7 +14030,7 @@ func (x *AnswerAskCardResponse) String() string {
 func (*AnswerAskCardResponse) ProtoMessage() {}
 
 func (x *AnswerAskCardResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[172]
+	mi := &file_llmv1_llm_proto_msgTypes[175]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13739,7 +14043,7 @@ func (x *AnswerAskCardResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerAskCardResponse.ProtoReflect.Descriptor instead.
 func (*AnswerAskCardResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{172}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{175}
 }
 
 func (x *AnswerAskCardResponse) GetEntry() *QueuedMessage {
@@ -13773,7 +14077,7 @@ type OpenAskCard struct {
 
 func (x *OpenAskCard) Reset() {
 	*x = OpenAskCard{}
-	mi := &file_llmv1_llm_proto_msgTypes[173]
+	mi := &file_llmv1_llm_proto_msgTypes[176]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13785,7 +14089,7 @@ func (x *OpenAskCard) String() string {
 func (*OpenAskCard) ProtoMessage() {}
 
 func (x *OpenAskCard) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[173]
+	mi := &file_llmv1_llm_proto_msgTypes[176]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13798,7 +14102,7 @@ func (x *OpenAskCard) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenAskCard.ProtoReflect.Descriptor instead.
 func (*OpenAskCard) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{173}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{176}
 }
 
 func (x *OpenAskCard) GetScopeId() string {
@@ -13846,7 +14150,7 @@ type ListOpenAskCardsRequest struct {
 
 func (x *ListOpenAskCardsRequest) Reset() {
 	*x = ListOpenAskCardsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[174]
+	mi := &file_llmv1_llm_proto_msgTypes[177]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13858,7 +14162,7 @@ func (x *ListOpenAskCardsRequest) String() string {
 func (*ListOpenAskCardsRequest) ProtoMessage() {}
 
 func (x *ListOpenAskCardsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[174]
+	mi := &file_llmv1_llm_proto_msgTypes[177]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13871,7 +14175,7 @@ func (x *ListOpenAskCardsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOpenAskCardsRequest.ProtoReflect.Descriptor instead.
 func (*ListOpenAskCardsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{174}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{177}
 }
 
 type ListOpenAskCardsResponse struct {
@@ -13884,7 +14188,7 @@ type ListOpenAskCardsResponse struct {
 
 func (x *ListOpenAskCardsResponse) Reset() {
 	*x = ListOpenAskCardsResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[175]
+	mi := &file_llmv1_llm_proto_msgTypes[178]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13896,7 +14200,7 @@ func (x *ListOpenAskCardsResponse) String() string {
 func (*ListOpenAskCardsResponse) ProtoMessage() {}
 
 func (x *ListOpenAskCardsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[175]
+	mi := &file_llmv1_llm_proto_msgTypes[178]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13909,7 +14213,7 @@ func (x *ListOpenAskCardsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOpenAskCardsResponse.ProtoReflect.Descriptor instead.
 func (*ListOpenAskCardsResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{175}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{178}
 }
 
 func (x *ListOpenAskCardsResponse) GetCards() []*OpenAskCard {
@@ -13928,7 +14232,7 @@ type SubscribeAskCardsRequest struct {
 
 func (x *SubscribeAskCardsRequest) Reset() {
 	*x = SubscribeAskCardsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[176]
+	mi := &file_llmv1_llm_proto_msgTypes[179]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13940,7 +14244,7 @@ func (x *SubscribeAskCardsRequest) String() string {
 func (*SubscribeAskCardsRequest) ProtoMessage() {}
 
 func (x *SubscribeAskCardsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[176]
+	mi := &file_llmv1_llm_proto_msgTypes[179]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13953,7 +14257,7 @@ func (x *SubscribeAskCardsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubscribeAskCardsRequest.ProtoReflect.Descriptor instead.
 func (*SubscribeAskCardsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{176}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{179}
 }
 
 // One ask card's state after a change. open=true carries the card as it is
@@ -13971,7 +14275,7 @@ type AskCardChange struct {
 
 func (x *AskCardChange) Reset() {
 	*x = AskCardChange{}
-	mi := &file_llmv1_llm_proto_msgTypes[177]
+	mi := &file_llmv1_llm_proto_msgTypes[180]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13983,7 +14287,7 @@ func (x *AskCardChange) String() string {
 func (*AskCardChange) ProtoMessage() {}
 
 func (x *AskCardChange) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[177]
+	mi := &file_llmv1_llm_proto_msgTypes[180]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13996,7 +14300,7 @@ func (x *AskCardChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AskCardChange.ProtoReflect.Descriptor instead.
 func (*AskCardChange) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{177}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{180}
 }
 
 func (x *AskCardChange) GetCard() *OpenAskCard {
@@ -14022,7 +14326,7 @@ type ListQueueRequest struct {
 
 func (x *ListQueueRequest) Reset() {
 	*x = ListQueueRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[178]
+	mi := &file_llmv1_llm_proto_msgTypes[181]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14034,7 +14338,7 @@ func (x *ListQueueRequest) String() string {
 func (*ListQueueRequest) ProtoMessage() {}
 
 func (x *ListQueueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[178]
+	mi := &file_llmv1_llm_proto_msgTypes[181]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14047,7 +14351,7 @@ func (x *ListQueueRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListQueueRequest.ProtoReflect.Descriptor instead.
 func (*ListQueueRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{178}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{181}
 }
 
 func (x *ListQueueRequest) GetSessionId() string {
@@ -14067,7 +14371,7 @@ type ListQueueResponse struct {
 
 func (x *ListQueueResponse) Reset() {
 	*x = ListQueueResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[179]
+	mi := &file_llmv1_llm_proto_msgTypes[182]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14079,7 +14383,7 @@ func (x *ListQueueResponse) String() string {
 func (*ListQueueResponse) ProtoMessage() {}
 
 func (x *ListQueueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[179]
+	mi := &file_llmv1_llm_proto_msgTypes[182]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14092,7 +14396,7 @@ func (x *ListQueueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListQueueResponse.ProtoReflect.Descriptor instead.
 func (*ListQueueResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{179}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{182}
 }
 
 func (x *ListQueueResponse) GetQueue() []*QueuedMessage {
@@ -14119,7 +14423,7 @@ type RemoveQueuedMessageRequest struct {
 
 func (x *RemoveQueuedMessageRequest) Reset() {
 	*x = RemoveQueuedMessageRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[180]
+	mi := &file_llmv1_llm_proto_msgTypes[183]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14131,7 +14435,7 @@ func (x *RemoveQueuedMessageRequest) String() string {
 func (*RemoveQueuedMessageRequest) ProtoMessage() {}
 
 func (x *RemoveQueuedMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[180]
+	mi := &file_llmv1_llm_proto_msgTypes[183]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14144,7 +14448,7 @@ func (x *RemoveQueuedMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveQueuedMessageRequest.ProtoReflect.Descriptor instead.
 func (*RemoveQueuedMessageRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{180}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{183}
 }
 
 func (x *RemoveQueuedMessageRequest) GetSessionId() string {
@@ -14171,7 +14475,7 @@ type RemoveQueuedMessageResponse struct {
 
 func (x *RemoveQueuedMessageResponse) Reset() {
 	*x = RemoveQueuedMessageResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[181]
+	mi := &file_llmv1_llm_proto_msgTypes[184]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14183,7 +14487,7 @@ func (x *RemoveQueuedMessageResponse) String() string {
 func (*RemoveQueuedMessageResponse) ProtoMessage() {}
 
 func (x *RemoveQueuedMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[181]
+	mi := &file_llmv1_llm_proto_msgTypes[184]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14196,7 +14500,7 @@ func (x *RemoveQueuedMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveQueuedMessageResponse.ProtoReflect.Descriptor instead.
 func (*RemoveQueuedMessageResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{181}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{184}
 }
 
 func (x *RemoveQueuedMessageResponse) GetRemoved() bool {
@@ -14219,7 +14523,7 @@ type ReorderQueueRequest struct {
 
 func (x *ReorderQueueRequest) Reset() {
 	*x = ReorderQueueRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[182]
+	mi := &file_llmv1_llm_proto_msgTypes[185]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14231,7 +14535,7 @@ func (x *ReorderQueueRequest) String() string {
 func (*ReorderQueueRequest) ProtoMessage() {}
 
 func (x *ReorderQueueRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[182]
+	mi := &file_llmv1_llm_proto_msgTypes[185]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14244,7 +14548,7 @@ func (x *ReorderQueueRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReorderQueueRequest.ProtoReflect.Descriptor instead.
 func (*ReorderQueueRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{182}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{185}
 }
 
 func (x *ReorderQueueRequest) GetSessionId() string {
@@ -14270,7 +14574,7 @@ type ReorderQueueResponse struct {
 
 func (x *ReorderQueueResponse) Reset() {
 	*x = ReorderQueueResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[183]
+	mi := &file_llmv1_llm_proto_msgTypes[186]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14282,7 +14586,7 @@ func (x *ReorderQueueResponse) String() string {
 func (*ReorderQueueResponse) ProtoMessage() {}
 
 func (x *ReorderQueueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[183]
+	mi := &file_llmv1_llm_proto_msgTypes[186]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14295,7 +14599,7 @@ func (x *ReorderQueueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReorderQueueResponse.ProtoReflect.Descriptor instead.
 func (*ReorderQueueResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{183}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{186}
 }
 
 func (x *ReorderQueueResponse) GetQueue() []*QueuedMessage {
@@ -14315,7 +14619,7 @@ type SetQueuePausedRequest struct {
 
 func (x *SetQueuePausedRequest) Reset() {
 	*x = SetQueuePausedRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[184]
+	mi := &file_llmv1_llm_proto_msgTypes[187]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14327,7 +14631,7 @@ func (x *SetQueuePausedRequest) String() string {
 func (*SetQueuePausedRequest) ProtoMessage() {}
 
 func (x *SetQueuePausedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[184]
+	mi := &file_llmv1_llm_proto_msgTypes[187]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14340,7 +14644,7 @@ func (x *SetQueuePausedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetQueuePausedRequest.ProtoReflect.Descriptor instead.
 func (*SetQueuePausedRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{184}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{187}
 }
 
 func (x *SetQueuePausedRequest) GetSessionId() string {
@@ -14365,7 +14669,7 @@ type SetQueuePausedResponse struct {
 
 func (x *SetQueuePausedResponse) Reset() {
 	*x = SetQueuePausedResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[185]
+	mi := &file_llmv1_llm_proto_msgTypes[188]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14377,7 +14681,7 @@ func (x *SetQueuePausedResponse) String() string {
 func (*SetQueuePausedResponse) ProtoMessage() {}
 
 func (x *SetQueuePausedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[185]
+	mi := &file_llmv1_llm_proto_msgTypes[188]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14390,7 +14694,7 @@ func (x *SetQueuePausedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetQueuePausedResponse.ProtoReflect.Descriptor instead.
 func (*SetQueuePausedResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{185}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{188}
 }
 
 type ClaimNextQueuedMessageRequest struct {
@@ -14405,7 +14709,7 @@ type ClaimNextQueuedMessageRequest struct {
 
 func (x *ClaimNextQueuedMessageRequest) Reset() {
 	*x = ClaimNextQueuedMessageRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[186]
+	mi := &file_llmv1_llm_proto_msgTypes[189]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14417,7 +14721,7 @@ func (x *ClaimNextQueuedMessageRequest) String() string {
 func (*ClaimNextQueuedMessageRequest) ProtoMessage() {}
 
 func (x *ClaimNextQueuedMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[186]
+	mi := &file_llmv1_llm_proto_msgTypes[189]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14430,7 +14734,7 @@ func (x *ClaimNextQueuedMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClaimNextQueuedMessageRequest.ProtoReflect.Descriptor instead.
 func (*ClaimNextQueuedMessageRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{186}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{189}
 }
 
 func (x *ClaimNextQueuedMessageRequest) GetSessionId() string {
@@ -14461,7 +14765,7 @@ type ClaimNextQueuedMessageResponse struct {
 
 func (x *ClaimNextQueuedMessageResponse) Reset() {
 	*x = ClaimNextQueuedMessageResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[187]
+	mi := &file_llmv1_llm_proto_msgTypes[190]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14473,7 +14777,7 @@ func (x *ClaimNextQueuedMessageResponse) String() string {
 func (*ClaimNextQueuedMessageResponse) ProtoMessage() {}
 
 func (x *ClaimNextQueuedMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[187]
+	mi := &file_llmv1_llm_proto_msgTypes[190]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14486,7 +14790,7 @@ func (x *ClaimNextQueuedMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClaimNextQueuedMessageResponse.ProtoReflect.Descriptor instead.
 func (*ClaimNextQueuedMessageResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{187}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{190}
 }
 
 func (x *ClaimNextQueuedMessageResponse) GetEntry() *QueuedMessage {
@@ -14514,7 +14818,7 @@ type HeartbeatQueuedMessageRequest struct {
 
 func (x *HeartbeatQueuedMessageRequest) Reset() {
 	*x = HeartbeatQueuedMessageRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[188]
+	mi := &file_llmv1_llm_proto_msgTypes[191]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14526,7 +14830,7 @@ func (x *HeartbeatQueuedMessageRequest) String() string {
 func (*HeartbeatQueuedMessageRequest) ProtoMessage() {}
 
 func (x *HeartbeatQueuedMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[188]
+	mi := &file_llmv1_llm_proto_msgTypes[191]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14539,7 +14843,7 @@ func (x *HeartbeatQueuedMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeartbeatQueuedMessageRequest.ProtoReflect.Descriptor instead.
 func (*HeartbeatQueuedMessageRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{188}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{191}
 }
 
 func (x *HeartbeatQueuedMessageRequest) GetSessionId() string {
@@ -14571,7 +14875,7 @@ type HeartbeatQueuedMessageResponse struct {
 
 func (x *HeartbeatQueuedMessageResponse) Reset() {
 	*x = HeartbeatQueuedMessageResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[189]
+	mi := &file_llmv1_llm_proto_msgTypes[192]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14583,7 +14887,7 @@ func (x *HeartbeatQueuedMessageResponse) String() string {
 func (*HeartbeatQueuedMessageResponse) ProtoMessage() {}
 
 func (x *HeartbeatQueuedMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[189]
+	mi := &file_llmv1_llm_proto_msgTypes[192]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14596,7 +14900,7 @@ func (x *HeartbeatQueuedMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeartbeatQueuedMessageResponse.ProtoReflect.Descriptor instead.
 func (*HeartbeatQueuedMessageResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{189}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{192}
 }
 
 // MarkQueuedMessageStarted records the turn a claimed entry produced, and is
@@ -14615,7 +14919,7 @@ type MarkQueuedMessageStartedRequest struct {
 
 func (x *MarkQueuedMessageStartedRequest) Reset() {
 	*x = MarkQueuedMessageStartedRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[190]
+	mi := &file_llmv1_llm_proto_msgTypes[193]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14627,7 +14931,7 @@ func (x *MarkQueuedMessageStartedRequest) String() string {
 func (*MarkQueuedMessageStartedRequest) ProtoMessage() {}
 
 func (x *MarkQueuedMessageStartedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[190]
+	mi := &file_llmv1_llm_proto_msgTypes[193]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14640,7 +14944,7 @@ func (x *MarkQueuedMessageStartedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkQueuedMessageStartedRequest.ProtoReflect.Descriptor instead.
 func (*MarkQueuedMessageStartedRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{190}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{193}
 }
 
 func (x *MarkQueuedMessageStartedRequest) GetSessionId() string {
@@ -14679,7 +14983,7 @@ type MarkQueuedMessageStartedResponse struct {
 
 func (x *MarkQueuedMessageStartedResponse) Reset() {
 	*x = MarkQueuedMessageStartedResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[191]
+	mi := &file_llmv1_llm_proto_msgTypes[194]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14691,7 +14995,7 @@ func (x *MarkQueuedMessageStartedResponse) String() string {
 func (*MarkQueuedMessageStartedResponse) ProtoMessage() {}
 
 func (x *MarkQueuedMessageStartedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[191]
+	mi := &file_llmv1_llm_proto_msgTypes[194]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14704,7 +15008,7 @@ func (x *MarkQueuedMessageStartedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkQueuedMessageStartedResponse.ProtoReflect.Descriptor instead.
 func (*MarkQueuedMessageStartedResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{191}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{194}
 }
 
 type RetireQueuedMessageRequest struct {
@@ -14718,7 +15022,7 @@ type RetireQueuedMessageRequest struct {
 
 func (x *RetireQueuedMessageRequest) Reset() {
 	*x = RetireQueuedMessageRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[192]
+	mi := &file_llmv1_llm_proto_msgTypes[195]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14730,7 +15034,7 @@ func (x *RetireQueuedMessageRequest) String() string {
 func (*RetireQueuedMessageRequest) ProtoMessage() {}
 
 func (x *RetireQueuedMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[192]
+	mi := &file_llmv1_llm_proto_msgTypes[195]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14743,7 +15047,7 @@ func (x *RetireQueuedMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetireQueuedMessageRequest.ProtoReflect.Descriptor instead.
 func (*RetireQueuedMessageRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{192}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{195}
 }
 
 func (x *RetireQueuedMessageRequest) GetSessionId() string {
@@ -14775,7 +15079,7 @@ type RetireQueuedMessageResponse struct {
 
 func (x *RetireQueuedMessageResponse) Reset() {
 	*x = RetireQueuedMessageResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[193]
+	mi := &file_llmv1_llm_proto_msgTypes[196]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14787,7 +15091,7 @@ func (x *RetireQueuedMessageResponse) String() string {
 func (*RetireQueuedMessageResponse) ProtoMessage() {}
 
 func (x *RetireQueuedMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[193]
+	mi := &file_llmv1_llm_proto_msgTypes[196]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14800,7 +15104,7 @@ func (x *RetireQueuedMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetireQueuedMessageResponse.ProtoReflect.Descriptor instead.
 func (*RetireQueuedMessageResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{193}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{196}
 }
 
 // ReleaseQueuedMessage hands a claimed entry back without running it, keeping
@@ -14817,7 +15121,7 @@ type ReleaseQueuedMessageRequest struct {
 
 func (x *ReleaseQueuedMessageRequest) Reset() {
 	*x = ReleaseQueuedMessageRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[194]
+	mi := &file_llmv1_llm_proto_msgTypes[197]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14829,7 +15133,7 @@ func (x *ReleaseQueuedMessageRequest) String() string {
 func (*ReleaseQueuedMessageRequest) ProtoMessage() {}
 
 func (x *ReleaseQueuedMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[194]
+	mi := &file_llmv1_llm_proto_msgTypes[197]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14842,7 +15146,7 @@ func (x *ReleaseQueuedMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseQueuedMessageRequest.ProtoReflect.Descriptor instead.
 func (*ReleaseQueuedMessageRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{194}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{197}
 }
 
 func (x *ReleaseQueuedMessageRequest) GetSessionId() string {
@@ -14874,7 +15178,7 @@ type ReleaseQueuedMessageResponse struct {
 
 func (x *ReleaseQueuedMessageResponse) Reset() {
 	*x = ReleaseQueuedMessageResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[195]
+	mi := &file_llmv1_llm_proto_msgTypes[198]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14886,7 +15190,7 @@ func (x *ReleaseQueuedMessageResponse) String() string {
 func (*ReleaseQueuedMessageResponse) ProtoMessage() {}
 
 func (x *ReleaseQueuedMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[195]
+	mi := &file_llmv1_llm_proto_msgTypes[198]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14899,7 +15203,7 @@ func (x *ReleaseQueuedMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseQueuedMessageResponse.ProtoReflect.Descriptor instead.
 func (*ReleaseQueuedMessageResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{195}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{198}
 }
 
 type ChatStreamRequest struct {
@@ -14947,7 +15251,7 @@ type ChatStreamRequest struct {
 
 func (x *ChatStreamRequest) Reset() {
 	*x = ChatStreamRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[196]
+	mi := &file_llmv1_llm_proto_msgTypes[199]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14959,7 +15263,7 @@ func (x *ChatStreamRequest) String() string {
 func (*ChatStreamRequest) ProtoMessage() {}
 
 func (x *ChatStreamRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[196]
+	mi := &file_llmv1_llm_proto_msgTypes[199]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14972,7 +15276,7 @@ func (x *ChatStreamRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatStreamRequest.ProtoReflect.Descriptor instead.
 func (*ChatStreamRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{196}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{199}
 }
 
 func (x *ChatStreamRequest) GetMessages() []*Message {
@@ -15067,7 +15371,7 @@ type ResultSpec struct {
 
 func (x *ResultSpec) Reset() {
 	*x = ResultSpec{}
-	mi := &file_llmv1_llm_proto_msgTypes[197]
+	mi := &file_llmv1_llm_proto_msgTypes[200]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15079,7 +15383,7 @@ func (x *ResultSpec) String() string {
 func (*ResultSpec) ProtoMessage() {}
 
 func (x *ResultSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[197]
+	mi := &file_llmv1_llm_proto_msgTypes[200]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15092,7 +15396,7 @@ func (x *ResultSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResultSpec.ProtoReflect.Descriptor instead.
 func (*ResultSpec) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{197}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{200}
 }
 
 func (x *ResultSpec) GetJsonSchema() string {
@@ -15134,7 +15438,7 @@ type HookRequest struct {
 
 func (x *HookRequest) Reset() {
 	*x = HookRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[198]
+	mi := &file_llmv1_llm_proto_msgTypes[201]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15146,7 +15450,7 @@ func (x *HookRequest) String() string {
 func (*HookRequest) ProtoMessage() {}
 
 func (x *HookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[198]
+	mi := &file_llmv1_llm_proto_msgTypes[201]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15159,7 +15463,7 @@ func (x *HookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HookRequest.ProtoReflect.Descriptor instead.
 func (*HookRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{198}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{201}
 }
 
 func (x *HookRequest) GetKind() HookKind {
@@ -15217,7 +15521,7 @@ type HookVerdict struct {
 
 func (x *HookVerdict) Reset() {
 	*x = HookVerdict{}
-	mi := &file_llmv1_llm_proto_msgTypes[199]
+	mi := &file_llmv1_llm_proto_msgTypes[202]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15229,7 +15533,7 @@ func (x *HookVerdict) String() string {
 func (*HookVerdict) ProtoMessage() {}
 
 func (x *HookVerdict) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[199]
+	mi := &file_llmv1_llm_proto_msgTypes[202]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15242,7 +15546,7 @@ func (x *HookVerdict) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HookVerdict.ProtoReflect.Descriptor instead.
 func (*HookVerdict) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{199}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{202}
 }
 
 func (x *HookVerdict) GetVerdict() HookVerdictKind {
@@ -15276,7 +15580,7 @@ type ResultValidationErrors struct {
 
 func (x *ResultValidationErrors) Reset() {
 	*x = ResultValidationErrors{}
-	mi := &file_llmv1_llm_proto_msgTypes[200]
+	mi := &file_llmv1_llm_proto_msgTypes[203]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15288,7 +15592,7 @@ func (x *ResultValidationErrors) String() string {
 func (*ResultValidationErrors) ProtoMessage() {}
 
 func (x *ResultValidationErrors) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[200]
+	mi := &file_llmv1_llm_proto_msgTypes[203]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15301,7 +15605,7 @@ func (x *ResultValidationErrors) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResultValidationErrors.ProtoReflect.Descriptor instead.
 func (*ResultValidationErrors) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{200}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{203}
 }
 
 func (x *ResultValidationErrors) GetErrors() []string {
@@ -15329,7 +15633,7 @@ type TurnResult struct {
 
 func (x *TurnResult) Reset() {
 	*x = TurnResult{}
-	mi := &file_llmv1_llm_proto_msgTypes[201]
+	mi := &file_llmv1_llm_proto_msgTypes[204]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15341,7 +15645,7 @@ func (x *TurnResult) String() string {
 func (*TurnResult) ProtoMessage() {}
 
 func (x *TurnResult) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[201]
+	mi := &file_llmv1_llm_proto_msgTypes[204]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15354,7 +15658,7 @@ func (x *TurnResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TurnResult.ProtoReflect.Descriptor instead.
 func (*TurnResult) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{201}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{204}
 }
 
 func (x *TurnResult) GetOutcome() isTurnResult_Outcome {
@@ -15424,7 +15728,7 @@ type SystemPromptSection struct {
 
 func (x *SystemPromptSection) Reset() {
 	*x = SystemPromptSection{}
-	mi := &file_llmv1_llm_proto_msgTypes[202]
+	mi := &file_llmv1_llm_proto_msgTypes[205]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15436,7 +15740,7 @@ func (x *SystemPromptSection) String() string {
 func (*SystemPromptSection) ProtoMessage() {}
 
 func (x *SystemPromptSection) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[202]
+	mi := &file_llmv1_llm_proto_msgTypes[205]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15449,7 +15753,7 @@ func (x *SystemPromptSection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SystemPromptSection.ProtoReflect.Descriptor instead.
 func (*SystemPromptSection) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{202}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{205}
 }
 
 func (x *SystemPromptSection) GetId() string {
@@ -15492,7 +15796,7 @@ type SubmitToolResultsRequest struct {
 
 func (x *SubmitToolResultsRequest) Reset() {
 	*x = SubmitToolResultsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[203]
+	mi := &file_llmv1_llm_proto_msgTypes[206]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15504,7 +15808,7 @@ func (x *SubmitToolResultsRequest) String() string {
 func (*SubmitToolResultsRequest) ProtoMessage() {}
 
 func (x *SubmitToolResultsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[203]
+	mi := &file_llmv1_llm_proto_msgTypes[206]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15517,7 +15821,7 @@ func (x *SubmitToolResultsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitToolResultsRequest.ProtoReflect.Descriptor instead.
 func (*SubmitToolResultsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{203}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{206}
 }
 
 func (x *SubmitToolResultsRequest) GetSessionId() string {
@@ -15570,7 +15874,7 @@ type SubmitToolResultsResponse struct {
 
 func (x *SubmitToolResultsResponse) Reset() {
 	*x = SubmitToolResultsResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[204]
+	mi := &file_llmv1_llm_proto_msgTypes[207]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15582,7 +15886,7 @@ func (x *SubmitToolResultsResponse) String() string {
 func (*SubmitToolResultsResponse) ProtoMessage() {}
 
 func (x *SubmitToolResultsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[204]
+	mi := &file_llmv1_llm_proto_msgTypes[207]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15595,7 +15899,7 @@ func (x *SubmitToolResultsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitToolResultsResponse.ProtoReflect.Descriptor instead.
 func (*SubmitToolResultsResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{204}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{207}
 }
 
 type GetSessionTokenUsageRequest struct {
@@ -15607,7 +15911,7 @@ type GetSessionTokenUsageRequest struct {
 
 func (x *GetSessionTokenUsageRequest) Reset() {
 	*x = GetSessionTokenUsageRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[205]
+	mi := &file_llmv1_llm_proto_msgTypes[208]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15619,7 +15923,7 @@ func (x *GetSessionTokenUsageRequest) String() string {
 func (*GetSessionTokenUsageRequest) ProtoMessage() {}
 
 func (x *GetSessionTokenUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[205]
+	mi := &file_llmv1_llm_proto_msgTypes[208]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15632,7 +15936,7 @@ func (x *GetSessionTokenUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionTokenUsageRequest.ProtoReflect.Descriptor instead.
 func (*GetSessionTokenUsageRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{205}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{208}
 }
 
 func (x *GetSessionTokenUsageRequest) GetSessionId() string {
@@ -15654,7 +15958,7 @@ type GetSessionTokenUsageResponse struct {
 
 func (x *GetSessionTokenUsageResponse) Reset() {
 	*x = GetSessionTokenUsageResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[206]
+	mi := &file_llmv1_llm_proto_msgTypes[209]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15666,7 +15970,7 @@ func (x *GetSessionTokenUsageResponse) String() string {
 func (*GetSessionTokenUsageResponse) ProtoMessage() {}
 
 func (x *GetSessionTokenUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[206]
+	mi := &file_llmv1_llm_proto_msgTypes[209]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15679,7 +15983,7 @@ func (x *GetSessionTokenUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionTokenUsageResponse.ProtoReflect.Descriptor instead.
 func (*GetSessionTokenUsageResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{206}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{209}
 }
 
 func (x *GetSessionTokenUsageResponse) GetTotalProviderInToks() int64 {
@@ -15736,7 +16040,7 @@ type TurnDecoration struct {
 
 func (x *TurnDecoration) Reset() {
 	*x = TurnDecoration{}
-	mi := &file_llmv1_llm_proto_msgTypes[207]
+	mi := &file_llmv1_llm_proto_msgTypes[210]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15748,7 +16052,7 @@ func (x *TurnDecoration) String() string {
 func (*TurnDecoration) ProtoMessage() {}
 
 func (x *TurnDecoration) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[207]
+	mi := &file_llmv1_llm_proto_msgTypes[210]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15761,7 +16065,7 @@ func (x *TurnDecoration) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TurnDecoration.ProtoReflect.Descriptor instead.
 func (*TurnDecoration) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{207}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{210}
 }
 
 func (x *TurnDecoration) GetTurnSeq() int64 {
@@ -15822,7 +16126,7 @@ type ListTurnDecorationsRequest struct {
 
 func (x *ListTurnDecorationsRequest) Reset() {
 	*x = ListTurnDecorationsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[208]
+	mi := &file_llmv1_llm_proto_msgTypes[211]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15834,7 +16138,7 @@ func (x *ListTurnDecorationsRequest) String() string {
 func (*ListTurnDecorationsRequest) ProtoMessage() {}
 
 func (x *ListTurnDecorationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[208]
+	mi := &file_llmv1_llm_proto_msgTypes[211]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15847,7 +16151,7 @@ func (x *ListTurnDecorationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTurnDecorationsRequest.ProtoReflect.Descriptor instead.
 func (*ListTurnDecorationsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{208}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{211}
 }
 
 func (x *ListTurnDecorationsRequest) GetSessionId() string {
@@ -15867,7 +16171,7 @@ type ListTurnDecorationsResponse struct {
 
 func (x *ListTurnDecorationsResponse) Reset() {
 	*x = ListTurnDecorationsResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[209]
+	mi := &file_llmv1_llm_proto_msgTypes[212]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15879,7 +16183,7 @@ func (x *ListTurnDecorationsResponse) String() string {
 func (*ListTurnDecorationsResponse) ProtoMessage() {}
 
 func (x *ListTurnDecorationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[209]
+	mi := &file_llmv1_llm_proto_msgTypes[212]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15892,7 +16196,7 @@ func (x *ListTurnDecorationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTurnDecorationsResponse.ProtoReflect.Descriptor instead.
 func (*ListTurnDecorationsResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{209}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{212}
 }
 
 func (x *ListTurnDecorationsResponse) GetDecorations() []*TurnDecoration {
@@ -15927,7 +16231,7 @@ type TurnUsageEntry struct {
 
 func (x *TurnUsageEntry) Reset() {
 	*x = TurnUsageEntry{}
-	mi := &file_llmv1_llm_proto_msgTypes[210]
+	mi := &file_llmv1_llm_proto_msgTypes[213]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15939,7 +16243,7 @@ func (x *TurnUsageEntry) String() string {
 func (*TurnUsageEntry) ProtoMessage() {}
 
 func (x *TurnUsageEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[210]
+	mi := &file_llmv1_llm_proto_msgTypes[213]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15952,7 +16256,7 @@ func (x *TurnUsageEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TurnUsageEntry.ProtoReflect.Descriptor instead.
 func (*TurnUsageEntry) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{210}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{213}
 }
 
 func (x *TurnUsageEntry) GetMessageId() string {
@@ -16027,7 +16331,7 @@ type GetSessionTurnBreakdownRequest struct {
 
 func (x *GetSessionTurnBreakdownRequest) Reset() {
 	*x = GetSessionTurnBreakdownRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[211]
+	mi := &file_llmv1_llm_proto_msgTypes[214]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16039,7 +16343,7 @@ func (x *GetSessionTurnBreakdownRequest) String() string {
 func (*GetSessionTurnBreakdownRequest) ProtoMessage() {}
 
 func (x *GetSessionTurnBreakdownRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[211]
+	mi := &file_llmv1_llm_proto_msgTypes[214]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16052,7 +16356,7 @@ func (x *GetSessionTurnBreakdownRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionTurnBreakdownRequest.ProtoReflect.Descriptor instead.
 func (*GetSessionTurnBreakdownRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{211}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{214}
 }
 
 func (x *GetSessionTurnBreakdownRequest) GetSessionId() string {
@@ -16076,7 +16380,7 @@ type GetSessionTurnBreakdownResponse struct {
 
 func (x *GetSessionTurnBreakdownResponse) Reset() {
 	*x = GetSessionTurnBreakdownResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[212]
+	mi := &file_llmv1_llm_proto_msgTypes[215]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16088,7 +16392,7 @@ func (x *GetSessionTurnBreakdownResponse) String() string {
 func (*GetSessionTurnBreakdownResponse) ProtoMessage() {}
 
 func (x *GetSessionTurnBreakdownResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[212]
+	mi := &file_llmv1_llm_proto_msgTypes[215]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16101,7 +16405,7 @@ func (x *GetSessionTurnBreakdownResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionTurnBreakdownResponse.ProtoReflect.Descriptor instead.
 func (*GetSessionTurnBreakdownResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{212}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{215}
 }
 
 func (x *GetSessionTurnBreakdownResponse) GetTurns() []*TurnUsageEntry {
@@ -16151,7 +16455,7 @@ type GetScopeTokenMetricsRequest struct {
 
 func (x *GetScopeTokenMetricsRequest) Reset() {
 	*x = GetScopeTokenMetricsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[213]
+	mi := &file_llmv1_llm_proto_msgTypes[216]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16163,7 +16467,7 @@ func (x *GetScopeTokenMetricsRequest) String() string {
 func (*GetScopeTokenMetricsRequest) ProtoMessage() {}
 
 func (x *GetScopeTokenMetricsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[213]
+	mi := &file_llmv1_llm_proto_msgTypes[216]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16176,7 +16480,7 @@ func (x *GetScopeTokenMetricsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetScopeTokenMetricsRequest.ProtoReflect.Descriptor instead.
 func (*GetScopeTokenMetricsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{213}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{216}
 }
 
 func (x *GetScopeTokenMetricsRequest) GetAllScopes() bool {
@@ -16203,7 +16507,7 @@ type GetScopeTokenMetricsResponse struct {
 
 func (x *GetScopeTokenMetricsResponse) Reset() {
 	*x = GetScopeTokenMetricsResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[214]
+	mi := &file_llmv1_llm_proto_msgTypes[217]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16215,7 +16519,7 @@ func (x *GetScopeTokenMetricsResponse) String() string {
 func (*GetScopeTokenMetricsResponse) ProtoMessage() {}
 
 func (x *GetScopeTokenMetricsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[214]
+	mi := &file_llmv1_llm_proto_msgTypes[217]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16228,7 +16532,7 @@ func (x *GetScopeTokenMetricsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetScopeTokenMetricsResponse.ProtoReflect.Descriptor instead.
 func (*GetScopeTokenMetricsResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{214}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{217}
 }
 
 func (x *GetScopeTokenMetricsResponse) GetTotalProviderInToks() int64 {
@@ -16296,7 +16600,7 @@ type TokenUsageBucket struct {
 
 func (x *TokenUsageBucket) Reset() {
 	*x = TokenUsageBucket{}
-	mi := &file_llmv1_llm_proto_msgTypes[215]
+	mi := &file_llmv1_llm_proto_msgTypes[218]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16308,7 +16612,7 @@ func (x *TokenUsageBucket) String() string {
 func (*TokenUsageBucket) ProtoMessage() {}
 
 func (x *TokenUsageBucket) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[215]
+	mi := &file_llmv1_llm_proto_msgTypes[218]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16321,7 +16625,7 @@ func (x *TokenUsageBucket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TokenUsageBucket.ProtoReflect.Descriptor instead.
 func (*TokenUsageBucket) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{215}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{218}
 }
 
 func (x *TokenUsageBucket) GetBucketUnix() int64 {
@@ -16368,7 +16672,7 @@ type GetTokenUsageTimelineRequest struct {
 
 func (x *GetTokenUsageTimelineRequest) Reset() {
 	*x = GetTokenUsageTimelineRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[216]
+	mi := &file_llmv1_llm_proto_msgTypes[219]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16380,7 +16684,7 @@ func (x *GetTokenUsageTimelineRequest) String() string {
 func (*GetTokenUsageTimelineRequest) ProtoMessage() {}
 
 func (x *GetTokenUsageTimelineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[216]
+	mi := &file_llmv1_llm_proto_msgTypes[219]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16393,7 +16697,7 @@ func (x *GetTokenUsageTimelineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTokenUsageTimelineRequest.ProtoReflect.Descriptor instead.
 func (*GetTokenUsageTimelineRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{216}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{219}
 }
 
 func (x *GetTokenUsageTimelineRequest) GetAllScopes() bool {
@@ -16412,7 +16716,7 @@ type GetTokenUsageTimelineResponse struct {
 
 func (x *GetTokenUsageTimelineResponse) Reset() {
 	*x = GetTokenUsageTimelineResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[217]
+	mi := &file_llmv1_llm_proto_msgTypes[220]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16424,7 +16728,7 @@ func (x *GetTokenUsageTimelineResponse) String() string {
 func (*GetTokenUsageTimelineResponse) ProtoMessage() {}
 
 func (x *GetTokenUsageTimelineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[217]
+	mi := &file_llmv1_llm_proto_msgTypes[220]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16437,7 +16741,7 @@ func (x *GetTokenUsageTimelineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTokenUsageTimelineResponse.ProtoReflect.Descriptor instead.
 func (*GetTokenUsageTimelineResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{217}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{220}
 }
 
 func (x *GetTokenUsageTimelineResponse) GetBuckets() []*TokenUsageBucket {
@@ -16460,7 +16764,7 @@ type TokenSavingsBucket struct {
 
 func (x *TokenSavingsBucket) Reset() {
 	*x = TokenSavingsBucket{}
-	mi := &file_llmv1_llm_proto_msgTypes[218]
+	mi := &file_llmv1_llm_proto_msgTypes[221]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16472,7 +16776,7 @@ func (x *TokenSavingsBucket) String() string {
 func (*TokenSavingsBucket) ProtoMessage() {}
 
 func (x *TokenSavingsBucket) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[218]
+	mi := &file_llmv1_llm_proto_msgTypes[221]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16485,7 +16789,7 @@ func (x *TokenSavingsBucket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TokenSavingsBucket.ProtoReflect.Descriptor instead.
 func (*TokenSavingsBucket) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{218}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{221}
 }
 
 func (x *TokenSavingsBucket) GetDayUnix() int64 {
@@ -16518,7 +16822,7 @@ type GetTokenSavingsTimelineRequest struct {
 
 func (x *GetTokenSavingsTimelineRequest) Reset() {
 	*x = GetTokenSavingsTimelineRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[219]
+	mi := &file_llmv1_llm_proto_msgTypes[222]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16530,7 +16834,7 @@ func (x *GetTokenSavingsTimelineRequest) String() string {
 func (*GetTokenSavingsTimelineRequest) ProtoMessage() {}
 
 func (x *GetTokenSavingsTimelineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[219]
+	mi := &file_llmv1_llm_proto_msgTypes[222]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16543,7 +16847,7 @@ func (x *GetTokenSavingsTimelineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTokenSavingsTimelineRequest.ProtoReflect.Descriptor instead.
 func (*GetTokenSavingsTimelineRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{219}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{222}
 }
 
 func (x *GetTokenSavingsTimelineRequest) GetAllScopes() bool {
@@ -16562,7 +16866,7 @@ type GetTokenSavingsTimelineResponse struct {
 
 func (x *GetTokenSavingsTimelineResponse) Reset() {
 	*x = GetTokenSavingsTimelineResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[220]
+	mi := &file_llmv1_llm_proto_msgTypes[223]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16574,7 +16878,7 @@ func (x *GetTokenSavingsTimelineResponse) String() string {
 func (*GetTokenSavingsTimelineResponse) ProtoMessage() {}
 
 func (x *GetTokenSavingsTimelineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[220]
+	mi := &file_llmv1_llm_proto_msgTypes[223]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16587,7 +16891,7 @@ func (x *GetTokenSavingsTimelineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTokenSavingsTimelineResponse.ProtoReflect.Descriptor instead.
 func (*GetTokenSavingsTimelineResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{220}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{223}
 }
 
 func (x *GetTokenSavingsTimelineResponse) GetBuckets() []*TokenSavingsBucket {
@@ -16607,7 +16911,7 @@ type GetToolResultOriginalRequest struct {
 
 func (x *GetToolResultOriginalRequest) Reset() {
 	*x = GetToolResultOriginalRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[221]
+	mi := &file_llmv1_llm_proto_msgTypes[224]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16619,7 +16923,7 @@ func (x *GetToolResultOriginalRequest) String() string {
 func (*GetToolResultOriginalRequest) ProtoMessage() {}
 
 func (x *GetToolResultOriginalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[221]
+	mi := &file_llmv1_llm_proto_msgTypes[224]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16632,7 +16936,7 @@ func (x *GetToolResultOriginalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetToolResultOriginalRequest.ProtoReflect.Descriptor instead.
 func (*GetToolResultOriginalRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{221}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{224}
 }
 
 func (x *GetToolResultOriginalRequest) GetToolCallId() string {
@@ -16659,7 +16963,7 @@ type GetToolResultOriginalResponse struct {
 
 func (x *GetToolResultOriginalResponse) Reset() {
 	*x = GetToolResultOriginalResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[222]
+	mi := &file_llmv1_llm_proto_msgTypes[225]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16671,7 +16975,7 @@ func (x *GetToolResultOriginalResponse) String() string {
 func (*GetToolResultOriginalResponse) ProtoMessage() {}
 
 func (x *GetToolResultOriginalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[222]
+	mi := &file_llmv1_llm_proto_msgTypes[225]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16684,7 +16988,7 @@ func (x *GetToolResultOriginalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetToolResultOriginalResponse.ProtoReflect.Descriptor instead.
 func (*GetToolResultOriginalResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{222}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{225}
 }
 
 func (x *GetToolResultOriginalResponse) GetOriginalContent() string {
@@ -16723,7 +17027,7 @@ type UpdateSessionCompressionSettingsRequest struct {
 
 func (x *UpdateSessionCompressionSettingsRequest) Reset() {
 	*x = UpdateSessionCompressionSettingsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[223]
+	mi := &file_llmv1_llm_proto_msgTypes[226]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16735,7 +17039,7 @@ func (x *UpdateSessionCompressionSettingsRequest) String() string {
 func (*UpdateSessionCompressionSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateSessionCompressionSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[223]
+	mi := &file_llmv1_llm_proto_msgTypes[226]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16748,7 +17052,7 @@ func (x *UpdateSessionCompressionSettingsRequest) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use UpdateSessionCompressionSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSessionCompressionSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{223}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{226}
 }
 
 func (x *UpdateSessionCompressionSettingsRequest) GetSessionId() string {
@@ -16807,7 +17111,7 @@ type UpdateSessionCompressionSettingsResponse struct {
 
 func (x *UpdateSessionCompressionSettingsResponse) Reset() {
 	*x = UpdateSessionCompressionSettingsResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[224]
+	mi := &file_llmv1_llm_proto_msgTypes[227]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16819,7 +17123,7 @@ func (x *UpdateSessionCompressionSettingsResponse) String() string {
 func (*UpdateSessionCompressionSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateSessionCompressionSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[224]
+	mi := &file_llmv1_llm_proto_msgTypes[227]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16832,7 +17136,7 @@ func (x *UpdateSessionCompressionSettingsResponse) ProtoReflect() protoreflect.M
 
 // Deprecated: Use UpdateSessionCompressionSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateSessionCompressionSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{224}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{227}
 }
 
 func (x *UpdateSessionCompressionSettingsResponse) GetSuccess() bool {
@@ -16888,7 +17192,7 @@ type TodoItem struct {
 
 func (x *TodoItem) Reset() {
 	*x = TodoItem{}
-	mi := &file_llmv1_llm_proto_msgTypes[225]
+	mi := &file_llmv1_llm_proto_msgTypes[228]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16900,7 +17204,7 @@ func (x *TodoItem) String() string {
 func (*TodoItem) ProtoMessage() {}
 
 func (x *TodoItem) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[225]
+	mi := &file_llmv1_llm_proto_msgTypes[228]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16913,7 +17217,7 @@ func (x *TodoItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TodoItem.ProtoReflect.Descriptor instead.
 func (*TodoItem) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{225}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{228}
 }
 
 func (x *TodoItem) GetId() string {
@@ -16974,7 +17278,7 @@ type SessionMeta struct {
 
 func (x *SessionMeta) Reset() {
 	*x = SessionMeta{}
-	mi := &file_llmv1_llm_proto_msgTypes[226]
+	mi := &file_llmv1_llm_proto_msgTypes[229]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16986,7 +17290,7 @@ func (x *SessionMeta) String() string {
 func (*SessionMeta) ProtoMessage() {}
 
 func (x *SessionMeta) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[226]
+	mi := &file_llmv1_llm_proto_msgTypes[229]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16999,7 +17303,7 @@ func (x *SessionMeta) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionMeta.ProtoReflect.Descriptor instead.
 func (*SessionMeta) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{226}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{229}
 }
 
 func (x *SessionMeta) GetTitle() string {
@@ -17131,7 +17435,7 @@ type SessionSummary struct {
 
 func (x *SessionSummary) Reset() {
 	*x = SessionSummary{}
-	mi := &file_llmv1_llm_proto_msgTypes[227]
+	mi := &file_llmv1_llm_proto_msgTypes[230]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17143,7 +17447,7 @@ func (x *SessionSummary) String() string {
 func (*SessionSummary) ProtoMessage() {}
 
 func (x *SessionSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[227]
+	mi := &file_llmv1_llm_proto_msgTypes[230]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17156,7 +17460,7 @@ func (x *SessionSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionSummary.ProtoReflect.Descriptor instead.
 func (*SessionSummary) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{227}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{230}
 }
 
 func (x *SessionSummary) GetSessionId() string {
@@ -17238,7 +17542,7 @@ type GetSessionRequest struct {
 
 func (x *GetSessionRequest) Reset() {
 	*x = GetSessionRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[228]
+	mi := &file_llmv1_llm_proto_msgTypes[231]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17250,7 +17554,7 @@ func (x *GetSessionRequest) String() string {
 func (*GetSessionRequest) ProtoMessage() {}
 
 func (x *GetSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[228]
+	mi := &file_llmv1_llm_proto_msgTypes[231]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17263,7 +17567,7 @@ func (x *GetSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionRequest.ProtoReflect.Descriptor instead.
 func (*GetSessionRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{228}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{231}
 }
 
 func (x *GetSessionRequest) GetSessionId() string {
@@ -17282,7 +17586,7 @@ type GetSessionResponse struct {
 
 func (x *GetSessionResponse) Reset() {
 	*x = GetSessionResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[229]
+	mi := &file_llmv1_llm_proto_msgTypes[232]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17294,7 +17598,7 @@ func (x *GetSessionResponse) String() string {
 func (*GetSessionResponse) ProtoMessage() {}
 
 func (x *GetSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[229]
+	mi := &file_llmv1_llm_proto_msgTypes[232]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17307,7 +17611,7 @@ func (x *GetSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionResponse.ProtoReflect.Descriptor instead.
 func (*GetSessionResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{229}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{232}
 }
 
 func (x *GetSessionResponse) GetMeta() *SessionMeta {
@@ -17327,7 +17631,7 @@ type SetSessionMetaRequest struct {
 
 func (x *SetSessionMetaRequest) Reset() {
 	*x = SetSessionMetaRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[230]
+	mi := &file_llmv1_llm_proto_msgTypes[233]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17339,7 +17643,7 @@ func (x *SetSessionMetaRequest) String() string {
 func (*SetSessionMetaRequest) ProtoMessage() {}
 
 func (x *SetSessionMetaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[230]
+	mi := &file_llmv1_llm_proto_msgTypes[233]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17352,7 +17656,7 @@ func (x *SetSessionMetaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSessionMetaRequest.ProtoReflect.Descriptor instead.
 func (*SetSessionMetaRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{230}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{233}
 }
 
 func (x *SetSessionMetaRequest) GetSessionId() string {
@@ -17378,7 +17682,7 @@ type SetSessionMetaResponse struct {
 
 func (x *SetSessionMetaResponse) Reset() {
 	*x = SetSessionMetaResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[231]
+	mi := &file_llmv1_llm_proto_msgTypes[234]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17390,7 +17694,7 @@ func (x *SetSessionMetaResponse) String() string {
 func (*SetSessionMetaResponse) ProtoMessage() {}
 
 func (x *SetSessionMetaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[231]
+	mi := &file_llmv1_llm_proto_msgTypes[234]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17403,7 +17707,7 @@ func (x *SetSessionMetaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSessionMetaResponse.ProtoReflect.Descriptor instead.
 func (*SetSessionMetaResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{231}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{234}
 }
 
 func (x *SetSessionMetaResponse) GetSuccess() bool {
@@ -17446,7 +17750,7 @@ type ListSessionsRequest struct {
 
 func (x *ListSessionsRequest) Reset() {
 	*x = ListSessionsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[232]
+	mi := &file_llmv1_llm_proto_msgTypes[235]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17458,7 +17762,7 @@ func (x *ListSessionsRequest) String() string {
 func (*ListSessionsRequest) ProtoMessage() {}
 
 func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[232]
+	mi := &file_llmv1_llm_proto_msgTypes[235]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17471,7 +17775,7 @@ func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSessionsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{232}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{235}
 }
 
 func (x *ListSessionsRequest) GetSortBy() SessionSortField {
@@ -17538,7 +17842,7 @@ type ListSessionsResponse struct {
 
 func (x *ListSessionsResponse) Reset() {
 	*x = ListSessionsResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[233]
+	mi := &file_llmv1_llm_proto_msgTypes[236]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17550,7 +17854,7 @@ func (x *ListSessionsResponse) String() string {
 func (*ListSessionsResponse) ProtoMessage() {}
 
 func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[233]
+	mi := &file_llmv1_llm_proto_msgTypes[236]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17563,7 +17867,7 @@ func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSessionsResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{233}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{236}
 }
 
 func (x *ListSessionsResponse) GetSessions() []*SessionSummary {
@@ -17611,7 +17915,7 @@ type UpdateSessionTagsRequest struct {
 
 func (x *UpdateSessionTagsRequest) Reset() {
 	*x = UpdateSessionTagsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[234]
+	mi := &file_llmv1_llm_proto_msgTypes[237]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17623,7 +17927,7 @@ func (x *UpdateSessionTagsRequest) String() string {
 func (*UpdateSessionTagsRequest) ProtoMessage() {}
 
 func (x *UpdateSessionTagsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[234]
+	mi := &file_llmv1_llm_proto_msgTypes[237]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17636,7 +17940,7 @@ func (x *UpdateSessionTagsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSessionTagsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSessionTagsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{234}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{237}
 }
 
 func (x *UpdateSessionTagsRequest) GetSessionId() string {
@@ -17670,7 +17974,7 @@ type UpdateSessionTagsResponse struct {
 
 func (x *UpdateSessionTagsResponse) Reset() {
 	*x = UpdateSessionTagsResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[235]
+	mi := &file_llmv1_llm_proto_msgTypes[238]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17682,7 +17986,7 @@ func (x *UpdateSessionTagsResponse) String() string {
 func (*UpdateSessionTagsResponse) ProtoMessage() {}
 
 func (x *UpdateSessionTagsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[235]
+	mi := &file_llmv1_llm_proto_msgTypes[238]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17695,7 +17999,7 @@ func (x *UpdateSessionTagsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSessionTagsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateSessionTagsResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{235}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{238}
 }
 
 func (x *UpdateSessionTagsResponse) GetTags() map[string]string {
@@ -17714,7 +18018,7 @@ type GetStorageStatsRequest struct {
 
 func (x *GetStorageStatsRequest) Reset() {
 	*x = GetStorageStatsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[236]
+	mi := &file_llmv1_llm_proto_msgTypes[239]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17726,7 +18030,7 @@ func (x *GetStorageStatsRequest) String() string {
 func (*GetStorageStatsRequest) ProtoMessage() {}
 
 func (x *GetStorageStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[236]
+	mi := &file_llmv1_llm_proto_msgTypes[239]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17739,7 +18043,7 @@ func (x *GetStorageStatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStorageStatsRequest.ProtoReflect.Descriptor instead.
 func (*GetStorageStatsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{236}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{239}
 }
 
 func (x *GetStorageStatsRequest) GetLargestSessionsLimit() int32 {
@@ -17759,7 +18063,7 @@ type StorageTableStat struct {
 
 func (x *StorageTableStat) Reset() {
 	*x = StorageTableStat{}
-	mi := &file_llmv1_llm_proto_msgTypes[237]
+	mi := &file_llmv1_llm_proto_msgTypes[240]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17771,7 +18075,7 @@ func (x *StorageTableStat) String() string {
 func (*StorageTableStat) ProtoMessage() {}
 
 func (x *StorageTableStat) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[237]
+	mi := &file_llmv1_llm_proto_msgTypes[240]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17784,7 +18088,7 @@ func (x *StorageTableStat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StorageTableStat.ProtoReflect.Descriptor instead.
 func (*StorageTableStat) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{237}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{240}
 }
 
 func (x *StorageTableStat) GetName() string {
@@ -17816,7 +18120,7 @@ type StorageSessionStat struct {
 
 func (x *StorageSessionStat) Reset() {
 	*x = StorageSessionStat{}
-	mi := &file_llmv1_llm_proto_msgTypes[238]
+	mi := &file_llmv1_llm_proto_msgTypes[241]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17828,7 +18132,7 @@ func (x *StorageSessionStat) String() string {
 func (*StorageSessionStat) ProtoMessage() {}
 
 func (x *StorageSessionStat) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[238]
+	mi := &file_llmv1_llm_proto_msgTypes[241]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17841,7 +18145,7 @@ func (x *StorageSessionStat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StorageSessionStat.ProtoReflect.Descriptor instead.
 func (*StorageSessionStat) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{238}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{241}
 }
 
 func (x *StorageSessionStat) GetSessionId() string {
@@ -17906,7 +18210,7 @@ type GetStorageStatsResponse struct {
 
 func (x *GetStorageStatsResponse) Reset() {
 	*x = GetStorageStatsResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[239]
+	mi := &file_llmv1_llm_proto_msgTypes[242]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17918,7 +18222,7 @@ func (x *GetStorageStatsResponse) String() string {
 func (*GetStorageStatsResponse) ProtoMessage() {}
 
 func (x *GetStorageStatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[239]
+	mi := &file_llmv1_llm_proto_msgTypes[242]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17931,7 +18235,7 @@ func (x *GetStorageStatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStorageStatsResponse.ProtoReflect.Descriptor instead.
 func (*GetStorageStatsResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{239}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{242}
 }
 
 func (x *GetStorageStatsResponse) GetDatabaseBytes() int64 {
@@ -17978,7 +18282,7 @@ type DeleteSessionsRequest struct {
 
 func (x *DeleteSessionsRequest) Reset() {
 	*x = DeleteSessionsRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[240]
+	mi := &file_llmv1_llm_proto_msgTypes[243]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17990,7 +18294,7 @@ func (x *DeleteSessionsRequest) String() string {
 func (*DeleteSessionsRequest) ProtoMessage() {}
 
 func (x *DeleteSessionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[240]
+	mi := &file_llmv1_llm_proto_msgTypes[243]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18003,7 +18307,7 @@ func (x *DeleteSessionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSessionsRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSessionsRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{240}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{243}
 }
 
 func (x *DeleteSessionsRequest) GetSessionIds() []string {
@@ -18022,7 +18326,7 @@ type DeleteSessionsResponse struct {
 
 func (x *DeleteSessionsResponse) Reset() {
 	*x = DeleteSessionsResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[241]
+	mi := &file_llmv1_llm_proto_msgTypes[244]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18034,7 +18338,7 @@ func (x *DeleteSessionsResponse) String() string {
 func (*DeleteSessionsResponse) ProtoMessage() {}
 
 func (x *DeleteSessionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[241]
+	mi := &file_llmv1_llm_proto_msgTypes[244]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18047,7 +18351,7 @@ func (x *DeleteSessionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSessionsResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSessionsResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{241}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{244}
 }
 
 func (x *DeleteSessionsResponse) GetDeleted() int32 {
@@ -18065,7 +18369,7 @@ type CompactRequest struct {
 
 func (x *CompactRequest) Reset() {
 	*x = CompactRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[242]
+	mi := &file_llmv1_llm_proto_msgTypes[245]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18077,7 +18381,7 @@ func (x *CompactRequest) String() string {
 func (*CompactRequest) ProtoMessage() {}
 
 func (x *CompactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[242]
+	mi := &file_llmv1_llm_proto_msgTypes[245]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18090,7 +18394,7 @@ func (x *CompactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompactRequest.ProtoReflect.Descriptor instead.
 func (*CompactRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{242}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{245}
 }
 
 type CompactResponse struct {
@@ -18105,7 +18409,7 @@ type CompactResponse struct {
 
 func (x *CompactResponse) Reset() {
 	*x = CompactResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[243]
+	mi := &file_llmv1_llm_proto_msgTypes[246]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18117,7 +18421,7 @@ func (x *CompactResponse) String() string {
 func (*CompactResponse) ProtoMessage() {}
 
 func (x *CompactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[243]
+	mi := &file_llmv1_llm_proto_msgTypes[246]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18130,7 +18434,7 @@ func (x *CompactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompactResponse.ProtoReflect.Descriptor instead.
 func (*CompactResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{243}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{246}
 }
 
 func (x *CompactResponse) GetRunId() string {
@@ -18170,7 +18474,7 @@ type DeleteSessionRequest struct {
 
 func (x *DeleteSessionRequest) Reset() {
 	*x = DeleteSessionRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[244]
+	mi := &file_llmv1_llm_proto_msgTypes[247]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18182,7 +18486,7 @@ func (x *DeleteSessionRequest) String() string {
 func (*DeleteSessionRequest) ProtoMessage() {}
 
 func (x *DeleteSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[244]
+	mi := &file_llmv1_llm_proto_msgTypes[247]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18195,7 +18499,7 @@ func (x *DeleteSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSessionRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSessionRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{244}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{247}
 }
 
 func (x *DeleteSessionRequest) GetSessionId() string {
@@ -18214,7 +18518,7 @@ type DeleteSessionResponse struct {
 
 func (x *DeleteSessionResponse) Reset() {
 	*x = DeleteSessionResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[245]
+	mi := &file_llmv1_llm_proto_msgTypes[248]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18226,7 +18530,7 @@ func (x *DeleteSessionResponse) String() string {
 func (*DeleteSessionResponse) ProtoMessage() {}
 
 func (x *DeleteSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[245]
+	mi := &file_llmv1_llm_proto_msgTypes[248]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18239,7 +18543,7 @@ func (x *DeleteSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSessionResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSessionResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{245}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{248}
 }
 
 func (x *DeleteSessionResponse) GetSuccess() bool {
@@ -18280,7 +18584,7 @@ type ForkSessionRequest struct {
 
 func (x *ForkSessionRequest) Reset() {
 	*x = ForkSessionRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[246]
+	mi := &file_llmv1_llm_proto_msgTypes[249]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18292,7 +18596,7 @@ func (x *ForkSessionRequest) String() string {
 func (*ForkSessionRequest) ProtoMessage() {}
 
 func (x *ForkSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[246]
+	mi := &file_llmv1_llm_proto_msgTypes[249]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18305,7 +18609,7 @@ func (x *ForkSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForkSessionRequest.ProtoReflect.Descriptor instead.
 func (*ForkSessionRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{246}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{249}
 }
 
 func (x *ForkSessionRequest) GetSourceSessionId() string {
@@ -18347,7 +18651,7 @@ type ForkSessionResponse struct {
 
 func (x *ForkSessionResponse) Reset() {
 	*x = ForkSessionResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[247]
+	mi := &file_llmv1_llm_proto_msgTypes[250]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18359,7 +18663,7 @@ func (x *ForkSessionResponse) String() string {
 func (*ForkSessionResponse) ProtoMessage() {}
 
 func (x *ForkSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[247]
+	mi := &file_llmv1_llm_proto_msgTypes[250]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18372,7 +18676,7 @@ func (x *ForkSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForkSessionResponse.ProtoReflect.Descriptor instead.
 func (*ForkSessionResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{247}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{250}
 }
 
 func (x *ForkSessionResponse) GetSessionId() string {
@@ -18399,7 +18703,7 @@ type SetSessionCursorRequest struct {
 
 func (x *SetSessionCursorRequest) Reset() {
 	*x = SetSessionCursorRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[248]
+	mi := &file_llmv1_llm_proto_msgTypes[251]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18411,7 +18715,7 @@ func (x *SetSessionCursorRequest) String() string {
 func (*SetSessionCursorRequest) ProtoMessage() {}
 
 func (x *SetSessionCursorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[248]
+	mi := &file_llmv1_llm_proto_msgTypes[251]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18424,7 +18728,7 @@ func (x *SetSessionCursorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSessionCursorRequest.ProtoReflect.Descriptor instead.
 func (*SetSessionCursorRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{248}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{251}
 }
 
 func (x *SetSessionCursorRequest) GetSessionId() string {
@@ -18450,7 +18754,7 @@ type SetSessionCursorResponse struct {
 
 func (x *SetSessionCursorResponse) Reset() {
 	*x = SetSessionCursorResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[249]
+	mi := &file_llmv1_llm_proto_msgTypes[252]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18462,7 +18766,7 @@ func (x *SetSessionCursorResponse) String() string {
 func (*SetSessionCursorResponse) ProtoMessage() {}
 
 func (x *SetSessionCursorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[249]
+	mi := &file_llmv1_llm_proto_msgTypes[252]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18475,7 +18779,7 @@ func (x *SetSessionCursorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSessionCursorResponse.ProtoReflect.Descriptor instead.
 func (*SetSessionCursorResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{249}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{252}
 }
 
 func (x *SetSessionCursorResponse) GetSuccess() bool {
@@ -18495,7 +18799,7 @@ type AdvanceSessionCursorRequest struct {
 
 func (x *AdvanceSessionCursorRequest) Reset() {
 	*x = AdvanceSessionCursorRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[250]
+	mi := &file_llmv1_llm_proto_msgTypes[253]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18507,7 +18811,7 @@ func (x *AdvanceSessionCursorRequest) String() string {
 func (*AdvanceSessionCursorRequest) ProtoMessage() {}
 
 func (x *AdvanceSessionCursorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[250]
+	mi := &file_llmv1_llm_proto_msgTypes[253]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18520,7 +18824,7 @@ func (x *AdvanceSessionCursorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdvanceSessionCursorRequest.ProtoReflect.Descriptor instead.
 func (*AdvanceSessionCursorRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{250}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{253}
 }
 
 func (x *AdvanceSessionCursorRequest) GetSessionId() string {
@@ -18546,7 +18850,7 @@ type AdvanceSessionCursorResponse struct {
 
 func (x *AdvanceSessionCursorResponse) Reset() {
 	*x = AdvanceSessionCursorResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[251]
+	mi := &file_llmv1_llm_proto_msgTypes[254]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18558,7 +18862,7 @@ func (x *AdvanceSessionCursorResponse) String() string {
 func (*AdvanceSessionCursorResponse) ProtoMessage() {}
 
 func (x *AdvanceSessionCursorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[251]
+	mi := &file_llmv1_llm_proto_msgTypes[254]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18571,7 +18875,7 @@ func (x *AdvanceSessionCursorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdvanceSessionCursorResponse.ProtoReflect.Descriptor instead.
 func (*AdvanceSessionCursorResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{251}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{254}
 }
 
 func (x *AdvanceSessionCursorResponse) GetNewCursorPos() int64 {
@@ -18598,7 +18902,7 @@ type ToolProviderHello struct {
 
 func (x *ToolProviderHello) Reset() {
 	*x = ToolProviderHello{}
-	mi := &file_llmv1_llm_proto_msgTypes[252]
+	mi := &file_llmv1_llm_proto_msgTypes[255]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18610,7 +18914,7 @@ func (x *ToolProviderHello) String() string {
 func (*ToolProviderHello) ProtoMessage() {}
 
 func (x *ToolProviderHello) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[252]
+	mi := &file_llmv1_llm_proto_msgTypes[255]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18623,7 +18927,7 @@ func (x *ToolProviderHello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolProviderHello.ProtoReflect.Descriptor instead.
 func (*ToolProviderHello) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{252}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{255}
 }
 
 func (x *ToolProviderHello) GetProviderId() string {
@@ -18654,7 +18958,7 @@ type ToolExecutionInvoke struct {
 
 func (x *ToolExecutionInvoke) Reset() {
 	*x = ToolExecutionInvoke{}
-	mi := &file_llmv1_llm_proto_msgTypes[253]
+	mi := &file_llmv1_llm_proto_msgTypes[256]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18666,7 +18970,7 @@ func (x *ToolExecutionInvoke) String() string {
 func (*ToolExecutionInvoke) ProtoMessage() {}
 
 func (x *ToolExecutionInvoke) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[253]
+	mi := &file_llmv1_llm_proto_msgTypes[256]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18679,7 +18983,7 @@ func (x *ToolExecutionInvoke) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolExecutionInvoke.ProtoReflect.Descriptor instead.
 func (*ToolExecutionInvoke) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{253}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{256}
 }
 
 func (x *ToolExecutionInvoke) GetExecutionId() string {
@@ -18737,7 +19041,7 @@ type ToolResultAttachment struct {
 
 func (x *ToolResultAttachment) Reset() {
 	*x = ToolResultAttachment{}
-	mi := &file_llmv1_llm_proto_msgTypes[254]
+	mi := &file_llmv1_llm_proto_msgTypes[257]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18749,7 +19053,7 @@ func (x *ToolResultAttachment) String() string {
 func (*ToolResultAttachment) ProtoMessage() {}
 
 func (x *ToolResultAttachment) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[254]
+	mi := &file_llmv1_llm_proto_msgTypes[257]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18762,7 +19066,7 @@ func (x *ToolResultAttachment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolResultAttachment.ProtoReflect.Descriptor instead.
 func (*ToolResultAttachment) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{254}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{257}
 }
 
 func (x *ToolResultAttachment) GetKind() string {
@@ -18799,7 +19103,7 @@ type ToolExecutionResult struct {
 
 func (x *ToolExecutionResult) Reset() {
 	*x = ToolExecutionResult{}
-	mi := &file_llmv1_llm_proto_msgTypes[255]
+	mi := &file_llmv1_llm_proto_msgTypes[258]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18811,7 +19115,7 @@ func (x *ToolExecutionResult) String() string {
 func (*ToolExecutionResult) ProtoMessage() {}
 
 func (x *ToolExecutionResult) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[255]
+	mi := &file_llmv1_llm_proto_msgTypes[258]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18824,7 +19128,7 @@ func (x *ToolExecutionResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolExecutionResult.ProtoReflect.Descriptor instead.
 func (*ToolExecutionResult) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{255}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{258}
 }
 
 func (x *ToolExecutionResult) GetExecutionId() string {
@@ -18904,7 +19208,7 @@ type ExecutorHello struct {
 
 func (x *ExecutorHello) Reset() {
 	*x = ExecutorHello{}
-	mi := &file_llmv1_llm_proto_msgTypes[256]
+	mi := &file_llmv1_llm_proto_msgTypes[259]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18916,7 +19220,7 @@ func (x *ExecutorHello) String() string {
 func (*ExecutorHello) ProtoMessage() {}
 
 func (x *ExecutorHello) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[256]
+	mi := &file_llmv1_llm_proto_msgTypes[259]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18929,7 +19233,7 @@ func (x *ExecutorHello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutorHello.ProtoReflect.Descriptor instead.
 func (*ExecutorHello) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{256}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{259}
 }
 
 func (x *ExecutorHello) GetExecutorId() string {
@@ -18977,7 +19281,7 @@ type RejectedTool struct {
 
 func (x *RejectedTool) Reset() {
 	*x = RejectedTool{}
-	mi := &file_llmv1_llm_proto_msgTypes[257]
+	mi := &file_llmv1_llm_proto_msgTypes[260]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18989,7 +19293,7 @@ func (x *RejectedTool) String() string {
 func (*RejectedTool) ProtoMessage() {}
 
 func (x *RejectedTool) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[257]
+	mi := &file_llmv1_llm_proto_msgTypes[260]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19002,7 +19306,7 @@ func (x *RejectedTool) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectedTool.ProtoReflect.Descriptor instead.
 func (*RejectedTool) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{257}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{260}
 }
 
 func (x *RejectedTool) GetName() string {
@@ -19034,7 +19338,7 @@ type ExecutorHelloAck struct {
 
 func (x *ExecutorHelloAck) Reset() {
 	*x = ExecutorHelloAck{}
-	mi := &file_llmv1_llm_proto_msgTypes[258]
+	mi := &file_llmv1_llm_proto_msgTypes[261]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19046,7 +19350,7 @@ func (x *ExecutorHelloAck) String() string {
 func (*ExecutorHelloAck) ProtoMessage() {}
 
 func (x *ExecutorHelloAck) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[258]
+	mi := &file_llmv1_llm_proto_msgTypes[261]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19059,7 +19363,7 @@ func (x *ExecutorHelloAck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutorHelloAck.ProtoReflect.Descriptor instead.
 func (*ExecutorHelloAck) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{258}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{261}
 }
 
 func (x *ExecutorHelloAck) GetExecutorId() string {
@@ -19125,7 +19429,7 @@ type ExecutorToolCall struct {
 
 func (x *ExecutorToolCall) Reset() {
 	*x = ExecutorToolCall{}
-	mi := &file_llmv1_llm_proto_msgTypes[259]
+	mi := &file_llmv1_llm_proto_msgTypes[262]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19137,7 +19441,7 @@ func (x *ExecutorToolCall) String() string {
 func (*ExecutorToolCall) ProtoMessage() {}
 
 func (x *ExecutorToolCall) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[259]
+	mi := &file_llmv1_llm_proto_msgTypes[262]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19150,7 +19454,7 @@ func (x *ExecutorToolCall) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutorToolCall.ProtoReflect.Descriptor instead.
 func (*ExecutorToolCall) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{259}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{262}
 }
 
 func (x *ExecutorToolCall) GetCallId() string {
@@ -19236,7 +19540,7 @@ type ToolCallCancel struct {
 
 func (x *ToolCallCancel) Reset() {
 	*x = ToolCallCancel{}
-	mi := &file_llmv1_llm_proto_msgTypes[260]
+	mi := &file_llmv1_llm_proto_msgTypes[263]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19248,7 +19552,7 @@ func (x *ToolCallCancel) String() string {
 func (*ToolCallCancel) ProtoMessage() {}
 
 func (x *ToolCallCancel) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[260]
+	mi := &file_llmv1_llm_proto_msgTypes[263]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19261,7 +19565,7 @@ func (x *ToolCallCancel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolCallCancel.ProtoReflect.Descriptor instead.
 func (*ToolCallCancel) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{260}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{263}
 }
 
 func (x *ToolCallCancel) GetCallId() string {
@@ -19300,7 +19604,7 @@ type ToolCallOutput struct {
 
 func (x *ToolCallOutput) Reset() {
 	*x = ToolCallOutput{}
-	mi := &file_llmv1_llm_proto_msgTypes[261]
+	mi := &file_llmv1_llm_proto_msgTypes[264]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19312,7 +19616,7 @@ func (x *ToolCallOutput) String() string {
 func (*ToolCallOutput) ProtoMessage() {}
 
 func (x *ToolCallOutput) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[261]
+	mi := &file_llmv1_llm_proto_msgTypes[264]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19325,7 +19629,7 @@ func (x *ToolCallOutput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolCallOutput.ProtoReflect.Descriptor instead.
 func (*ToolCallOutput) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{261}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{264}
 }
 
 func (x *ToolCallOutput) GetContent() string {
@@ -19380,7 +19684,7 @@ type ToolCallFailure struct {
 
 func (x *ToolCallFailure) Reset() {
 	*x = ToolCallFailure{}
-	mi := &file_llmv1_llm_proto_msgTypes[262]
+	mi := &file_llmv1_llm_proto_msgTypes[265]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19392,7 +19696,7 @@ func (x *ToolCallFailure) String() string {
 func (*ToolCallFailure) ProtoMessage() {}
 
 func (x *ToolCallFailure) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[262]
+	mi := &file_llmv1_llm_proto_msgTypes[265]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19405,7 +19709,7 @@ func (x *ToolCallFailure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolCallFailure.ProtoReflect.Descriptor instead.
 func (*ToolCallFailure) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{262}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{265}
 }
 
 func (x *ToolCallFailure) GetCode() string {
@@ -19436,7 +19740,7 @@ type ToolCallResult struct {
 
 func (x *ToolCallResult) Reset() {
 	*x = ToolCallResult{}
-	mi := &file_llmv1_llm_proto_msgTypes[263]
+	mi := &file_llmv1_llm_proto_msgTypes[266]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19448,7 +19752,7 @@ func (x *ToolCallResult) String() string {
 func (*ToolCallResult) ProtoMessage() {}
 
 func (x *ToolCallResult) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[263]
+	mi := &file_llmv1_llm_proto_msgTypes[266]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19461,7 +19765,7 @@ func (x *ToolCallResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolCallResult.ProtoReflect.Descriptor instead.
 func (*ToolCallResult) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{263}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{266}
 }
 
 func (x *ToolCallResult) GetCallId() string {
@@ -19593,7 +19897,7 @@ type ToolProviderToServer struct {
 
 func (x *ToolProviderToServer) Reset() {
 	*x = ToolProviderToServer{}
-	mi := &file_llmv1_llm_proto_msgTypes[264]
+	mi := &file_llmv1_llm_proto_msgTypes[267]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19605,7 +19909,7 @@ func (x *ToolProviderToServer) String() string {
 func (*ToolProviderToServer) ProtoMessage() {}
 
 func (x *ToolProviderToServer) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[264]
+	mi := &file_llmv1_llm_proto_msgTypes[267]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19618,7 +19922,7 @@ func (x *ToolProviderToServer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolProviderToServer.ProtoReflect.Descriptor instead.
 func (*ToolProviderToServer) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{264}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{267}
 }
 
 func (x *ToolProviderToServer) GetFrame() isToolProviderToServer_Frame {
@@ -19709,7 +20013,7 @@ type ToolServerToProvider struct {
 
 func (x *ToolServerToProvider) Reset() {
 	*x = ToolServerToProvider{}
-	mi := &file_llmv1_llm_proto_msgTypes[265]
+	mi := &file_llmv1_llm_proto_msgTypes[268]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19721,7 +20025,7 @@ func (x *ToolServerToProvider) String() string {
 func (*ToolServerToProvider) ProtoMessage() {}
 
 func (x *ToolServerToProvider) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[265]
+	mi := &file_llmv1_llm_proto_msgTypes[268]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19734,7 +20038,7 @@ func (x *ToolServerToProvider) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolServerToProvider.ProtoReflect.Descriptor instead.
 func (*ToolServerToProvider) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{265}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{268}
 }
 
 func (x *ToolServerToProvider) GetFrame() isToolServerToProvider_Frame {
@@ -19825,7 +20129,7 @@ type InvokeToolRequest struct {
 
 func (x *InvokeToolRequest) Reset() {
 	*x = InvokeToolRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[266]
+	mi := &file_llmv1_llm_proto_msgTypes[269]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19837,7 +20141,7 @@ func (x *InvokeToolRequest) String() string {
 func (*InvokeToolRequest) ProtoMessage() {}
 
 func (x *InvokeToolRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[266]
+	mi := &file_llmv1_llm_proto_msgTypes[269]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19850,7 +20154,7 @@ func (x *InvokeToolRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvokeToolRequest.ProtoReflect.Descriptor instead.
 func (*InvokeToolRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{266}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{269}
 }
 
 func (x *InvokeToolRequest) GetToolId() string {
@@ -19885,7 +20189,7 @@ type InvokeToolResponse struct {
 
 func (x *InvokeToolResponse) Reset() {
 	*x = InvokeToolResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[267]
+	mi := &file_llmv1_llm_proto_msgTypes[270]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19897,7 +20201,7 @@ func (x *InvokeToolResponse) String() string {
 func (*InvokeToolResponse) ProtoMessage() {}
 
 func (x *InvokeToolResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[267]
+	mi := &file_llmv1_llm_proto_msgTypes[270]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19910,7 +20214,7 @@ func (x *InvokeToolResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvokeToolResponse.ProtoReflect.Descriptor instead.
 func (*InvokeToolResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{267}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{270}
 }
 
 func (x *InvokeToolResponse) GetResultJson() string {
@@ -19945,7 +20249,7 @@ type SessionCacheGetRequest struct {
 
 func (x *SessionCacheGetRequest) Reset() {
 	*x = SessionCacheGetRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[268]
+	mi := &file_llmv1_llm_proto_msgTypes[271]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19957,7 +20261,7 @@ func (x *SessionCacheGetRequest) String() string {
 func (*SessionCacheGetRequest) ProtoMessage() {}
 
 func (x *SessionCacheGetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[268]
+	mi := &file_llmv1_llm_proto_msgTypes[271]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19970,7 +20274,7 @@ func (x *SessionCacheGetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionCacheGetRequest.ProtoReflect.Descriptor instead.
 func (*SessionCacheGetRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{268}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{271}
 }
 
 func (x *SessionCacheGetRequest) GetSessionId() string {
@@ -20004,7 +20308,7 @@ type SessionCacheGetResponse struct {
 
 func (x *SessionCacheGetResponse) Reset() {
 	*x = SessionCacheGetResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[269]
+	mi := &file_llmv1_llm_proto_msgTypes[272]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20016,7 +20320,7 @@ func (x *SessionCacheGetResponse) String() string {
 func (*SessionCacheGetResponse) ProtoMessage() {}
 
 func (x *SessionCacheGetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[269]
+	mi := &file_llmv1_llm_proto_msgTypes[272]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20029,7 +20333,7 @@ func (x *SessionCacheGetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionCacheGetResponse.ProtoReflect.Descriptor instead.
 func (*SessionCacheGetResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{269}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{272}
 }
 
 func (x *SessionCacheGetResponse) GetValue() []byte {
@@ -20058,7 +20362,7 @@ type SessionCacheSetRequest struct {
 
 func (x *SessionCacheSetRequest) Reset() {
 	*x = SessionCacheSetRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[270]
+	mi := &file_llmv1_llm_proto_msgTypes[273]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20070,7 +20374,7 @@ func (x *SessionCacheSetRequest) String() string {
 func (*SessionCacheSetRequest) ProtoMessage() {}
 
 func (x *SessionCacheSetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[270]
+	mi := &file_llmv1_llm_proto_msgTypes[273]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20083,7 +20387,7 @@ func (x *SessionCacheSetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionCacheSetRequest.ProtoReflect.Descriptor instead.
 func (*SessionCacheSetRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{270}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{273}
 }
 
 func (x *SessionCacheSetRequest) GetSessionId() string {
@@ -20123,7 +20427,7 @@ type SessionCacheSetResponse struct {
 
 func (x *SessionCacheSetResponse) Reset() {
 	*x = SessionCacheSetResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[271]
+	mi := &file_llmv1_llm_proto_msgTypes[274]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20135,7 +20439,7 @@ func (x *SessionCacheSetResponse) String() string {
 func (*SessionCacheSetResponse) ProtoMessage() {}
 
 func (x *SessionCacheSetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[271]
+	mi := &file_llmv1_llm_proto_msgTypes[274]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20148,7 +20452,7 @@ func (x *SessionCacheSetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionCacheSetResponse.ProtoReflect.Descriptor instead.
 func (*SessionCacheSetResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{271}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{274}
 }
 
 func (x *SessionCacheSetResponse) GetSuccess() bool {
@@ -20170,7 +20474,7 @@ type SessionCacheDeleteRequest struct {
 
 func (x *SessionCacheDeleteRequest) Reset() {
 	*x = SessionCacheDeleteRequest{}
-	mi := &file_llmv1_llm_proto_msgTypes[272]
+	mi := &file_llmv1_llm_proto_msgTypes[275]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20182,7 +20486,7 @@ func (x *SessionCacheDeleteRequest) String() string {
 func (*SessionCacheDeleteRequest) ProtoMessage() {}
 
 func (x *SessionCacheDeleteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[272]
+	mi := &file_llmv1_llm_proto_msgTypes[275]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20195,7 +20499,7 @@ func (x *SessionCacheDeleteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionCacheDeleteRequest.ProtoReflect.Descriptor instead.
 func (*SessionCacheDeleteRequest) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{272}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{275}
 }
 
 func (x *SessionCacheDeleteRequest) GetSessionId() string {
@@ -20228,7 +20532,7 @@ type SessionCacheDeleteResponse struct {
 
 func (x *SessionCacheDeleteResponse) Reset() {
 	*x = SessionCacheDeleteResponse{}
-	mi := &file_llmv1_llm_proto_msgTypes[273]
+	mi := &file_llmv1_llm_proto_msgTypes[276]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20240,7 +20544,7 @@ func (x *SessionCacheDeleteResponse) String() string {
 func (*SessionCacheDeleteResponse) ProtoMessage() {}
 
 func (x *SessionCacheDeleteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[273]
+	mi := &file_llmv1_llm_proto_msgTypes[276]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20253,7 +20557,7 @@ func (x *SessionCacheDeleteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionCacheDeleteResponse.ProtoReflect.Descriptor instead.
 func (*SessionCacheDeleteResponse) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{273}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{276}
 }
 
 func (x *SessionCacheDeleteResponse) GetDeleted() int64 {
@@ -20279,7 +20583,7 @@ type LlmError struct {
 
 func (x *LlmError) Reset() {
 	*x = LlmError{}
-	mi := &file_llmv1_llm_proto_msgTypes[274]
+	mi := &file_llmv1_llm_proto_msgTypes[277]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20291,7 +20595,7 @@ func (x *LlmError) String() string {
 func (*LlmError) ProtoMessage() {}
 
 func (x *LlmError) ProtoReflect() protoreflect.Message {
-	mi := &file_llmv1_llm_proto_msgTypes[274]
+	mi := &file_llmv1_llm_proto_msgTypes[277]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20304,7 +20608,7 @@ func (x *LlmError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LlmError.ProtoReflect.Descriptor instead.
 func (*LlmError) Descriptor() ([]byte, []int) {
-	return file_llmv1_llm_proto_rawDescGZIP(), []int{274}
+	return file_llmv1_llm_proto_rawDescGZIP(), []int{277}
 }
 
 func (x *LlmError) GetKind() LlmErrorKind {
@@ -20397,7 +20701,7 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"\vdocument_id\x18\x01 \x01(\tR\n" +
 	"documentId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
-	"\acontent\x18\x03 \x01(\tR\acontent\"\xd4\x03\n" +
+	"\acontent\x18\x03 \x01(\tR\acontent\"\xff\x03\n" +
 	"\aMessage\x12\x12\n" +
 	"\x04role\x18\x01 \x01(\tR\x04role\x12\x18\n" +
 	"\acontent\x18\x02 \x01(\tR\acontent\x12\x0e\n" +
@@ -20412,9 +20716,13 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"\x05usage\x18\t \x01(\v2\x12.llm.v1.TokenUsageH\x00R\x05usage\x88\x01\x01\x12#\n" +
 	"\rfinish_reason\x18\n" +
 	" \x01(\tR\ffinishReason\x12/\n" +
-	"\x11model_duration_ms\x18\v \x01(\x03H\x01R\x0fmodelDurationMs\x88\x01\x01B\b\n" +
+	"\x11model_duration_ms\x18\v \x01(\x03H\x01R\x0fmodelDurationMs\x88\x01\x01\x12)\n" +
+	"\x06images\x18\f \x03(\v2\x11.llm.v1.ImagePartR\x06imagesB\b\n" +
 	"\x06_usageB\x14\n" +
-	"\x12_model_duration_ms\"\xf8\x01\n" +
+	"\x12_model_duration_ms\"<\n" +
+	"\tImagePart\x12\x1b\n" +
+	"\tmime_type\x18\x01 \x01(\tR\bmimeType\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\"\xf8\x01\n" +
 	"\fCacheOptions\x12P\n" +
 	"\x11prompt_cache_mode\x18\x01 \x01(\x0e2$.llm.v1.CacheOptions.PromptCacheModeR\x0fpromptCacheMode\"\x95\x01\n" +
 	"\x0fPromptCacheMode\x12!\n" +
@@ -20558,7 +20866,7 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"\r_bearer_tokenB\x0e\n" +
 	"\f_hmac_secret\"H\n" +
 	"\x1dToolExecutionDelegateToClient\x12'\n" +
-	"\x0ftimeout_seconds\x18\x01 \x01(\x05R\x0etimeoutSeconds\"\xa3\x04\n" +
+	"\x0ftimeout_seconds\x18\x01 \x01(\x05R\x0etimeoutSeconds\"\xca\x04\n" +
 	"\x0eToolDefinition\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x124\n" +
@@ -20569,7 +20877,8 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"\x12delegate_to_client\x18\f \x01(\v2%.llm.v1.ToolExecutionDelegateToClientH\x00R\x10delegateToClient\x12;\n" +
 	"\bexecutor\x18\x0e \x01(\v2\x1d.llm.v1.ToolExecutionExecutorH\x00R\bexecutor\x12B\n" +
 	"\x0eclassification\x18\r \x01(\x0e2\x1a.llm.v1.ToolClassificationR\x0eclassification\x12\x1f\n" +
-	"\bpriority\x18\x0f \x01(\x05H\x01R\bpriority\x88\x01\x01B\v\n" +
+	"\bpriority\x18\x0f \x01(\x05H\x01R\bpriority\x88\x01\x01\x12%\n" +
+	"\x0ereturns_images\x18\x10 \x01(\bR\rreturnsImagesB\v\n" +
 	"\texecutionB\v\n" +
 	"\t_priority\"j\n" +
 	"\x15ToolExecutionExecutor\x12\x1f\n" +
@@ -20821,13 +21130,24 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"\x13catalog_model_count\x18\x04 \x01(\x05R\x11catalogModelCount\x127\n" +
 	"\x18models_refreshed_unix_ms\x18\x05 \x01(\x03R\x15modelsRefreshedUnixMs\x12'\n" +
 	"\x0fuser_registered\x18\x06 \x01(\bR\x0euserRegistered\x12\x1a\n" +
-	"\bstateful\x18\a \x01(\bR\bstateful\"\x86\x01\n" +
+	"\bstateful\x18\a \x01(\bR\bstateful\"\x8d\x02\n" +
 	"\x0fCatalogLlmModel\x12\x1f\n" +
 	"\vprovider_id\x18\x01 \x01(\tR\n" +
 	"providerId\x12\x19\n" +
 	"\bmodel_id\x18\x02 \x01(\tR\amodelId\x12&\n" +
-	"\fdisplay_name\x18\x03 \x01(\tH\x00R\vdisplayName\x88\x01\x01B\x0f\n" +
-	"\r_display_name\"\x19\n" +
+	"\fdisplay_name\x18\x03 \x01(\tH\x00R\vdisplayName\x88\x01\x01\x128\n" +
+	"\vimage_input\x18\x04 \x01(\x0e2\x17.llm.v1.ModelImageInputR\n" +
+	"imageInput\x12K\n" +
+	"\x12image_input_source\x18\x05 \x01(\x0e2\x1d.llm.v1.ModelCapabilitySourceR\x10imageInputSourceB\x0f\n" +
+	"\r_display_name\"\x96\x01\n" +
+	"\x1eSetLlmModelCapabilitiesRequest\x12\x1f\n" +
+	"\vprovider_id\x18\x01 \x01(\tR\n" +
+	"providerId\x12\x19\n" +
+	"\bmodel_id\x18\x02 \x01(\tR\amodelId\x128\n" +
+	"\vimage_input\x18\x03 \x01(\x0e2\x17.llm.v1.ModelImageInputR\n" +
+	"imageInput\"P\n" +
+	"\x1fSetLlmModelCapabilitiesResponse\x12-\n" +
+	"\x05model\x18\x01 \x01(\v2\x17.llm.v1.CatalogLlmModelR\x05model\"\x19\n" +
 	"\x17ListLlmProvidersRequest\"Q\n" +
 	"\x18ListLlmProvidersResponse\x125\n" +
 	"\tproviders\x18\x01 \x03(\v2\x17.llm.v1.LlmProviderInfoR\tproviders\"\xd7\x01\n" +
@@ -22044,7 +22364,16 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"\x1bCURSOR_CLI_MODE_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17CURSOR_CLI_MODE_DEFAULT\x10\x01\x12\x17\n" +
 	"\x13CURSOR_CLI_MODE_ASK\x10\x02\x12\x18\n" +
-	"\x14CURSOR_CLI_MODE_PLAN\x10\x03*\x80\x03\n" +
+	"\x14CURSOR_CLI_MODE_PLAN\x10\x03*i\n" +
+	"\x0fModelImageInput\x12!\n" +
+	"\x1dMODEL_IMAGE_INPUT_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15MODEL_IMAGE_INPUT_YES\x10\x01\x12\x18\n" +
+	"\x14MODEL_IMAGE_INPUT_NO\x10\x02*\xb5\x01\n" +
+	"\x15ModelCapabilitySource\x12'\n" +
+	"#MODEL_CAPABILITY_SOURCE_UNSPECIFIED\x10\x00\x12,\n" +
+	"(MODEL_CAPABILITY_SOURCE_PROVIDER_DEFAULT\x10\x01\x12#\n" +
+	"\x1fMODEL_CAPABILITY_SOURCE_LEARNED\x10\x02\x12 \n" +
+	"\x1cMODEL_CAPABILITY_SOURCE_USER\x10\x03*\x80\x03\n" +
 	"\x18ProviderConnectionStatus\x12*\n" +
 	"&PROVIDER_CONNECTION_STATUS_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dPROVIDER_CONNECTION_STATUS_OK\x10\x01\x12/\n" +
@@ -22107,7 +22436,7 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"\x1eLLM_ERROR_KIND_INVALID_REQUEST\x10\b\x12\x1a\n" +
 	"\x16LLM_ERROR_KIND_UNKNOWN\x10\t2`\n" +
 	"\x13ToolProviderService\x12I\n" +
-	"\aConnect\x12\x1c.llm.v1.ToolProviderToServer\x1a\x1c.llm.v1.ToolServerToProvider(\x010\x012\xd2=\n" +
+	"\aConnect\x12\x1c.llm.v1.ToolProviderToServer\x1a\x1c.llm.v1.ToolServerToProvider(\x010\x012\xbe>\n" +
 	"\n" +
 	"LlmService\x12C\n" +
 	"\fGenerateOnce\x12\x1b.llm.v1.GenerateOnceRequest\x1a\x16.llm.v1.AssistantReply\x12=\n" +
@@ -22148,7 +22477,8 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"\x10ListLlmProviders\x12\x1f.llm.v1.ListLlmProvidersRequest\x1a .llm.v1.ListLlmProvidersResponse\x12|\n" +
 	"\x1dListSupportedLlmProviderTypes\x12,.llm.v1.ListSupportedLlmProviderTypesRequest\x1a-.llm.v1.ListSupportedLlmProviderTypesResponse\x12m\n" +
 	"\x18RefreshLlmProviderModels\x12'.llm.v1.RefreshLlmProviderModelsRequest\x1a(.llm.v1.RefreshLlmProviderModelsResponse\x12a\n" +
-	"\x14ListLlmCatalogModels\x12#.llm.v1.ListLlmCatalogModelsRequest\x1a$.llm.v1.ListLlmCatalogModelsResponse\x12^\n" +
+	"\x14ListLlmCatalogModels\x12#.llm.v1.ListLlmCatalogModelsRequest\x1a$.llm.v1.ListLlmCatalogModelsResponse\x12j\n" +
+	"\x17SetLlmModelCapabilities\x12&.llm.v1.SetLlmModelCapabilitiesRequest\x1a'.llm.v1.SetLlmModelCapabilitiesResponse\x12^\n" +
 	"\x13RegisterLlmProvider\x12\".llm.v1.RegisterLlmProviderRequest\x1a#.llm.v1.RegisterLlmProviderResponse\x12d\n" +
 	"\x15UnregisterLlmProvider\x12$.llm.v1.UnregisterLlmProviderRequest\x1a%.llm.v1.UnregisterLlmProviderResponse\x12a\n" +
 	"\x14GetLlmProviderConfig\x12#.llm.v1.GetLlmProviderConfigRequest\x1a$.llm.v1.GetLlmProviderConfigResponse\x12j\n" +
@@ -22216,8 +22546,8 @@ func file_llmv1_llm_proto_rawDescGZIP() []byte {
 	return file_llmv1_llm_proto_rawDescData
 }
 
-var file_llmv1_llm_proto_enumTypes = make([]protoimpl.EnumInfo, 21)
-var file_llmv1_llm_proto_msgTypes = make([]protoimpl.MessageInfo, 284)
+var file_llmv1_llm_proto_enumTypes = make([]protoimpl.EnumInfo, 23)
+var file_llmv1_llm_proto_msgTypes = make([]protoimpl.MessageInfo, 287)
 var file_llmv1_llm_proto_goTypes = []any{
 	(AskCardType)(0),                                 // 0: llm.v1.AskCardType
 	(TextToolCallMode)(0),                            // 1: llm.v1.TextToolCallMode
@@ -22226,705 +22556,717 @@ var file_llmv1_llm_proto_goTypes = []any{
 	(AgentProfileOverlayField)(0),                    // 4: llm.v1.AgentProfileOverlayField
 	(LlmProviderType)(0),                             // 5: llm.v1.LlmProviderType
 	(CursorCliMode)(0),                               // 6: llm.v1.CursorCliMode
-	(ProviderConnectionStatus)(0),                    // 7: llm.v1.ProviderConnectionStatus
-	(CredentialSource)(0),                            // 8: llm.v1.CredentialSource
-	(UsageGroupBy)(0),                                // 9: llm.v1.UsageGroupBy
-	(HookKind)(0),                                    // 10: llm.v1.HookKind
-	(HookVerdictKind)(0),                             // 11: llm.v1.HookVerdictKind
-	(TurnResultFailure)(0),                           // 12: llm.v1.TurnResultFailure
-	(SessionSortField)(0),                            // 13: llm.v1.SessionSortField
-	(SessionSortOrder)(0),                            // 14: llm.v1.SessionSortOrder
-	(ToolCallOrigin)(0),                              // 15: llm.v1.ToolCallOrigin
-	(LlmErrorKind)(0),                                // 16: llm.v1.LlmErrorKind
-	(CacheOptions_PromptCacheMode)(0),                // 17: llm.v1.CacheOptions.PromptCacheMode
-	(OpenRouterCallOptions_Sort)(0),                  // 18: llm.v1.OpenRouterCallOptions.Sort
-	(ResponseFormat_Kind)(0),                         // 19: llm.v1.ResponseFormat.Kind
-	(ToolChoice_Mode)(0),                             // 20: llm.v1.ToolChoice.Mode
-	(*ToolCall)(nil),                                 // 21: llm.v1.ToolCall
-	(*MessageAttachment)(nil),                        // 22: llm.v1.MessageAttachment
-	(*AskChoiceCard)(nil),                            // 23: llm.v1.AskChoiceCard
-	(*AskChoiceOption)(nil),                          // 24: llm.v1.AskChoiceOption
-	(*AskFileCard)(nil),                              // 25: llm.v1.AskFileCard
-	(*AskCard)(nil),                                  // 26: llm.v1.AskCard
-	(*AskChoiceResponse)(nil),                        // 27: llm.v1.AskChoiceResponse
-	(*AskFileResponse)(nil),                          // 28: llm.v1.AskFileResponse
-	(*AskCardResponse)(nil),                          // 29: llm.v1.AskCardResponse
-	(*TrackedDocument)(nil),                          // 30: llm.v1.TrackedDocument
-	(*Message)(nil),                                  // 31: llm.v1.Message
-	(*CacheOptions)(nil),                             // 32: llm.v1.CacheOptions
-	(*ClaudeCodeCallOptions)(nil),                    // 33: llm.v1.ClaudeCodeCallOptions
-	(*OpenRouterCallOptions)(nil),                    // 34: llm.v1.OpenRouterCallOptions
-	(*ResponseFormat)(nil),                           // 35: llm.v1.ResponseFormat
-	(*CallOptions)(nil),                              // 36: llm.v1.CallOptions
-	(*FinalRoundOptions)(nil),                        // 37: llm.v1.FinalRoundOptions
-	(*ToolChoice)(nil),                               // 38: llm.v1.ToolChoice
-	(*GenerateOnceRequest)(nil),                      // 39: llm.v1.GenerateOnceRequest
-	(*PromptPart)(nil),                               // 40: llm.v1.PromptPart
-	(*CompleteRequest)(nil),                          // 41: llm.v1.CompleteRequest
-	(*CompleteResponse)(nil),                         // 42: llm.v1.CompleteResponse
-	(*CompleteStreamResponse)(nil),                   // 43: llm.v1.CompleteStreamResponse
-	(*AssistantReply)(nil),                           // 44: llm.v1.AssistantReply
-	(*ToolExecutionInlineBuiltin)(nil),               // 45: llm.v1.ToolExecutionInlineBuiltin
-	(*ToolExecutionHttpWebhook)(nil),                 // 46: llm.v1.ToolExecutionHttpWebhook
-	(*ToolExecutionDelegateToClient)(nil),            // 47: llm.v1.ToolExecutionDelegateToClient
-	(*ToolDefinition)(nil),                           // 48: llm.v1.ToolDefinition
-	(*ToolExecutionExecutor)(nil),                    // 49: llm.v1.ToolExecutionExecutor
-	(*EnsureSessionRequest)(nil),                     // 50: llm.v1.EnsureSessionRequest
-	(*EnsureSessionResponse)(nil),                    // 51: llm.v1.EnsureSessionResponse
-	(*ToolMapping)(nil),                              // 52: llm.v1.ToolMapping
-	(*AgentProfile)(nil),                             // 53: llm.v1.AgentProfile
-	(*AgentProfileOverlay)(nil),                      // 54: llm.v1.AgentProfileOverlay
-	(*GetAgentProfileOverlayRequest)(nil),            // 55: llm.v1.GetAgentProfileOverlayRequest
-	(*GetAgentProfileOverlayResponse)(nil),           // 56: llm.v1.GetAgentProfileOverlayResponse
-	(*SetAgentProfileOverlayRequest)(nil),            // 57: llm.v1.SetAgentProfileOverlayRequest
-	(*SetAgentProfileOverlayResponse)(nil),           // 58: llm.v1.SetAgentProfileOverlayResponse
-	(*ResetAgentProfileOverlayRequest)(nil),          // 59: llm.v1.ResetAgentProfileOverlayRequest
-	(*ResetAgentProfileOverlayResponse)(nil),         // 60: llm.v1.ResetAgentProfileOverlayResponse
-	(*CreateAgentProfileRequest)(nil),                // 61: llm.v1.CreateAgentProfileRequest
-	(*CreateAgentProfileResponse)(nil),               // 62: llm.v1.CreateAgentProfileResponse
-	(*UpdateAgentProfileRequest)(nil),                // 63: llm.v1.UpdateAgentProfileRequest
-	(*UpdateAgentProfileResponse)(nil),               // 64: llm.v1.UpdateAgentProfileResponse
-	(*DeleteAgentProfileRequest)(nil),                // 65: llm.v1.DeleteAgentProfileRequest
-	(*DeleteAgentProfileResponse)(nil),               // 66: llm.v1.DeleteAgentProfileResponse
-	(*GetAgentProfileRequest)(nil),                   // 67: llm.v1.GetAgentProfileRequest
-	(*GetAgentProfileResponse)(nil),                  // 68: llm.v1.GetAgentProfileResponse
-	(*ListAgentProfilesRequest)(nil),                 // 69: llm.v1.ListAgentProfilesRequest
-	(*ListAgentProfilesResponse)(nil),                // 70: llm.v1.ListAgentProfilesResponse
-	(*CreateSessionFromAgentProfileRequest)(nil),     // 71: llm.v1.CreateSessionFromAgentProfileRequest
-	(*CreateSessionFromAgentProfileResponse)(nil),    // 72: llm.v1.CreateSessionFromAgentProfileResponse
-	(*UpdateSessionLlmRequest)(nil),                  // 73: llm.v1.UpdateSessionLlmRequest
-	(*UpdateSessionLlmResponse)(nil),                 // 74: llm.v1.UpdateSessionLlmResponse
-	(*DestroySessionRequest)(nil),                    // 75: llm.v1.DestroySessionRequest
-	(*DestroySessionResponse)(nil),                   // 76: llm.v1.DestroySessionResponse
-	(*RegisterSessionToolRequest)(nil),               // 77: llm.v1.RegisterSessionToolRequest
-	(*RegisterSessionToolResponse)(nil),              // 78: llm.v1.RegisterSessionToolResponse
-	(*UnregisterSessionToolRequest)(nil),             // 79: llm.v1.UnregisterSessionToolRequest
-	(*UnregisterSessionToolResponse)(nil),            // 80: llm.v1.UnregisterSessionToolResponse
-	(*ListSessionToolsRequest)(nil),                  // 81: llm.v1.ListSessionToolsRequest
-	(*ListSessionToolsResponse)(nil),                 // 82: llm.v1.ListSessionToolsResponse
-	(*ListToolsRequest)(nil),                         // 83: llm.v1.ListToolsRequest
-	(*ListToolsResponse)(nil),                        // 84: llm.v1.ListToolsResponse
-	(*GetSessionHistoryRequest)(nil),                 // 85: llm.v1.GetSessionHistoryRequest
-	(*SessionAttachmentRow)(nil),                     // 86: llm.v1.SessionAttachmentRow
-	(*TrackedDocumentRef)(nil),                       // 87: llm.v1.TrackedDocumentRef
-	(*GetSessionHistoryResponse)(nil),                // 88: llm.v1.GetSessionHistoryResponse
-	(*SubscribeSessionEventsRequest)(nil),            // 89: llm.v1.SubscribeSessionEventsRequest
-	(*CancelTurnRequest)(nil),                        // 90: llm.v1.CancelTurnRequest
-	(*CancelTurnResponse)(nil),                       // 91: llm.v1.CancelTurnResponse
-	(*ReplaceSessionHistoryRequest)(nil),             // 92: llm.v1.ReplaceSessionHistoryRequest
-	(*ReplaceSessionHistoryResponse)(nil),            // 93: llm.v1.ReplaceSessionHistoryResponse
-	(*UpsertSessionAttachmentRequest)(nil),           // 94: llm.v1.UpsertSessionAttachmentRequest
-	(*UpsertSessionAttachmentResponse)(nil),          // 95: llm.v1.UpsertSessionAttachmentResponse
-	(*DeleteSessionAttachmentRequest)(nil),           // 96: llm.v1.DeleteSessionAttachmentRequest
-	(*DeleteSessionAttachmentResponse)(nil),          // 97: llm.v1.DeleteSessionAttachmentResponse
-	(*PatchAssistantMessageContentRequest)(nil),      // 98: llm.v1.PatchAssistantMessageContentRequest
-	(*PatchAssistantMessageContentResponse)(nil),     // 99: llm.v1.PatchAssistantMessageContentResponse
-	(*LlmProviderInfo)(nil),                          // 100: llm.v1.LlmProviderInfo
-	(*CatalogLlmModel)(nil),                          // 101: llm.v1.CatalogLlmModel
-	(*ListLlmProvidersRequest)(nil),                  // 102: llm.v1.ListLlmProvidersRequest
-	(*ListLlmProvidersResponse)(nil),                 // 103: llm.v1.ListLlmProvidersResponse
-	(*SupportedLlmProviderType)(nil),                 // 104: llm.v1.SupportedLlmProviderType
-	(*ListSupportedLlmProviderTypesRequest)(nil),     // 105: llm.v1.ListSupportedLlmProviderTypesRequest
-	(*ListSupportedLlmProviderTypesResponse)(nil),    // 106: llm.v1.ListSupportedLlmProviderTypesResponse
-	(*RefreshLlmProviderModelsRequest)(nil),          // 107: llm.v1.RefreshLlmProviderModelsRequest
-	(*RefreshLlmProviderModelsResponse)(nil),         // 108: llm.v1.RefreshLlmProviderModelsResponse
-	(*ListLlmCatalogModelsRequest)(nil),              // 109: llm.v1.ListLlmCatalogModelsRequest
-	(*ListLlmCatalogModelsResponse)(nil),             // 110: llm.v1.ListLlmCatalogModelsResponse
-	(*AnthropicLlmConfig)(nil),                       // 111: llm.v1.AnthropicLlmConfig
-	(*OpenAiLlmConfig)(nil),                          // 112: llm.v1.OpenAiLlmConfig
-	(*OllamaLlmConfig)(nil),                          // 113: llm.v1.OllamaLlmConfig
-	(*CursorCliLlmConfig)(nil),                       // 114: llm.v1.CursorCliLlmConfig
-	(*ClaudeCodeLlmConfig)(nil),                      // 115: llm.v1.ClaudeCodeLlmConfig
-	(*GeminiLlmConfig)(nil),                          // 116: llm.v1.GeminiLlmConfig
-	(*OpenRouterLlmConfig)(nil),                      // 117: llm.v1.OpenRouterLlmConfig
-	(*BedrockLlmConfig)(nil),                         // 118: llm.v1.BedrockLlmConfig
-	(*RegisterLlmProviderRequest)(nil),               // 119: llm.v1.RegisterLlmProviderRequest
-	(*RegisterLlmProviderResponse)(nil),              // 120: llm.v1.RegisterLlmProviderResponse
-	(*UnregisterLlmProviderRequest)(nil),             // 121: llm.v1.UnregisterLlmProviderRequest
-	(*UnregisterLlmProviderResponse)(nil),            // 122: llm.v1.UnregisterLlmProviderResponse
-	(*GetLlmProviderConfigRequest)(nil),              // 123: llm.v1.GetLlmProviderConfigRequest
-	(*GetLlmProviderConfigResponse)(nil),             // 124: llm.v1.GetLlmProviderConfigResponse
-	(*UpdateLlmProviderConfigRequest)(nil),           // 125: llm.v1.UpdateLlmProviderConfigRequest
-	(*UpdateLlmProviderConfigResponse)(nil),          // 126: llm.v1.UpdateLlmProviderConfigResponse
-	(*DiscoverProviderBinariesRequest)(nil),          // 127: llm.v1.DiscoverProviderBinariesRequest
-	(*DiscoveredProviderBinary)(nil),                 // 128: llm.v1.DiscoveredProviderBinary
-	(*DiscoverProviderBinariesResponse)(nil),         // 129: llm.v1.DiscoverProviderBinariesResponse
-	(*CheckProviderConnectionRequest)(nil),           // 130: llm.v1.CheckProviderConnectionRequest
-	(*CallerIdentity)(nil),                           // 131: llm.v1.CallerIdentity
-	(*CheckProviderConnectionResponse)(nil),          // 132: llm.v1.CheckProviderConnectionResponse
-	(*ProviderAuthCommandStart)(nil),                 // 133: llm.v1.ProviderAuthCommandStart
-	(*ProviderAuthCommandResize)(nil),                // 134: llm.v1.ProviderAuthCommandResize
-	(*StartProviderAuthSessionRequest)(nil),          // 135: llm.v1.StartProviderAuthSessionRequest
-	(*StartProviderAuthSessionResponse)(nil),         // 136: llm.v1.StartProviderAuthSessionResponse
-	(*StreamProviderAuthOutputRequest)(nil),          // 137: llm.v1.StreamProviderAuthOutputRequest
-	(*SendProviderAuthInputRequest)(nil),             // 138: llm.v1.SendProviderAuthInputRequest
-	(*SendProviderAuthInputResponse)(nil),            // 139: llm.v1.SendProviderAuthInputResponse
-	(*EndProviderAuthSessionRequest)(nil),            // 140: llm.v1.EndProviderAuthSessionRequest
-	(*EndProviderAuthSessionResponse)(nil),           // 141: llm.v1.EndProviderAuthSessionResponse
-	(*ProviderAuthCommandInput)(nil),                 // 142: llm.v1.ProviderAuthCommandInput
-	(*ProviderAuthCommandOutput)(nil),                // 143: llm.v1.ProviderAuthCommandOutput
-	(*UserOllamaEmbeddingConfig)(nil),                // 144: llm.v1.UserOllamaEmbeddingConfig
-	(*UserOpenAiCompatEmbeddingConfig)(nil),          // 145: llm.v1.UserOpenAiCompatEmbeddingConfig
-	(*UserBedrockEmbeddingConfig)(nil),               // 146: llm.v1.UserBedrockEmbeddingConfig
-	(*RegisterUserEmbeddingProviderRequest)(nil),     // 147: llm.v1.RegisterUserEmbeddingProviderRequest
-	(*RegisterUserEmbeddingProviderResponse)(nil),    // 148: llm.v1.RegisterUserEmbeddingProviderResponse
-	(*UnregisterUserEmbeddingProviderRequest)(nil),   // 149: llm.v1.UnregisterUserEmbeddingProviderRequest
-	(*UnregisterUserEmbeddingProviderResponse)(nil),  // 150: llm.v1.UnregisterUserEmbeddingProviderResponse
-	(*ListEmbeddingProvidersRequest)(nil),            // 151: llm.v1.ListEmbeddingProvidersRequest
-	(*ListEmbeddingProvidersResponse)(nil),           // 152: llm.v1.ListEmbeddingProvidersResponse
-	(*TokenUsage)(nil),                               // 153: llm.v1.TokenUsage
-	(*QueryUsageRequest)(nil),                        // 154: llm.v1.QueryUsageRequest
-	(*UsageRow)(nil),                                 // 155: llm.v1.UsageRow
-	(*UsageTotal)(nil),                               // 156: llm.v1.UsageTotal
-	(*QueryUsageResponse)(nil),                       // 157: llm.v1.QueryUsageResponse
-	(*QueryToolUsageRequest)(nil),                    // 158: llm.v1.QueryToolUsageRequest
-	(*ToolUsageStat)(nil),                            // 159: llm.v1.ToolUsageStat
-	(*QueryToolUsageResponse)(nil),                   // 160: llm.v1.QueryToolUsageResponse
-	(*EvUserTurnCommitted)(nil),                      // 161: llm.v1.EvUserTurnCommitted
-	(*EvAssistantTurnStarted)(nil),                   // 162: llm.v1.EvAssistantTurnStarted
-	(*EvAssistantThinkingDelta)(nil),                 // 163: llm.v1.EvAssistantThinkingDelta
-	(*EvAssistantActivitySnapshot)(nil),              // 164: llm.v1.EvAssistantActivitySnapshot
-	(*EvAssistantTextDelta)(nil),                     // 165: llm.v1.EvAssistantTextDelta
-	(*EvToolCallStreamStarted)(nil),                  // 166: llm.v1.EvToolCallStreamStarted
-	(*EvToolCallArgsDelta)(nil),                      // 167: llm.v1.EvToolCallArgsDelta
-	(*EvToolCallStreamFinished)(nil),                 // 168: llm.v1.EvToolCallStreamFinished
-	(*EvToolExecutionStarted)(nil),                   // 169: llm.v1.EvToolExecutionStarted
-	(*EvToolExecutionFinished)(nil),                  // 170: llm.v1.EvToolExecutionFinished
-	(*EvAssistantTurnFinished)(nil),                  // 171: llm.v1.EvAssistantTurnFinished
-	(*EvAssistantTurnFailed)(nil),                    // 172: llm.v1.EvAssistantTurnFailed
-	(*EvConversationAborted)(nil),                    // 173: llm.v1.EvConversationAborted
-	(*EvSessionStatus)(nil),                          // 174: llm.v1.EvSessionStatus
-	(*EvSessionTitleChanged)(nil),                    // 175: llm.v1.EvSessionTitleChanged
-	(*EvTodosUpdated)(nil),                           // 176: llm.v1.EvTodosUpdated
-	(*QueuedMessage)(nil),                            // 177: llm.v1.QueuedMessage
-	(*TurnOptions)(nil),                              // 178: llm.v1.TurnOptions
-	(*EvTurnQueued)(nil),                             // 179: llm.v1.EvTurnQueued
-	(*EvQueueChanged)(nil),                           // 180: llm.v1.EvQueueChanged
-	(*EvAttachmentUpserted)(nil),                     // 181: llm.v1.EvAttachmentUpserted
-	(*EvAttachmentDeleted)(nil),                      // 182: llm.v1.EvAttachmentDeleted
-	(*ConversationStreamFrame)(nil),                  // 183: llm.v1.ConversationStreamFrame
-	(*UpsertSessionDraftRequest)(nil),                // 184: llm.v1.UpsertSessionDraftRequest
-	(*UpsertSessionDraftResponse)(nil),               // 185: llm.v1.UpsertSessionDraftResponse
-	(*GetSessionDraftRequest)(nil),                   // 186: llm.v1.GetSessionDraftRequest
-	(*GetSessionDraftResponse)(nil),                  // 187: llm.v1.GetSessionDraftResponse
-	(*ClearSessionDraftRequest)(nil),                 // 188: llm.v1.ClearSessionDraftRequest
-	(*ClearSessionDraftResponse)(nil),                // 189: llm.v1.ClearSessionDraftResponse
-	(*EnqueueMessageRequest)(nil),                    // 190: llm.v1.EnqueueMessageRequest
-	(*EnqueueMessageResponse)(nil),                   // 191: llm.v1.EnqueueMessageResponse
-	(*AnswerAskCardRequest)(nil),                     // 192: llm.v1.AnswerAskCardRequest
-	(*AnswerAskCardResponse)(nil),                    // 193: llm.v1.AnswerAskCardResponse
-	(*OpenAskCard)(nil),                              // 194: llm.v1.OpenAskCard
-	(*ListOpenAskCardsRequest)(nil),                  // 195: llm.v1.ListOpenAskCardsRequest
-	(*ListOpenAskCardsResponse)(nil),                 // 196: llm.v1.ListOpenAskCardsResponse
-	(*SubscribeAskCardsRequest)(nil),                 // 197: llm.v1.SubscribeAskCardsRequest
-	(*AskCardChange)(nil),                            // 198: llm.v1.AskCardChange
-	(*ListQueueRequest)(nil),                         // 199: llm.v1.ListQueueRequest
-	(*ListQueueResponse)(nil),                        // 200: llm.v1.ListQueueResponse
-	(*RemoveQueuedMessageRequest)(nil),               // 201: llm.v1.RemoveQueuedMessageRequest
-	(*RemoveQueuedMessageResponse)(nil),              // 202: llm.v1.RemoveQueuedMessageResponse
-	(*ReorderQueueRequest)(nil),                      // 203: llm.v1.ReorderQueueRequest
-	(*ReorderQueueResponse)(nil),                     // 204: llm.v1.ReorderQueueResponse
-	(*SetQueuePausedRequest)(nil),                    // 205: llm.v1.SetQueuePausedRequest
-	(*SetQueuePausedResponse)(nil),                   // 206: llm.v1.SetQueuePausedResponse
-	(*ClaimNextQueuedMessageRequest)(nil),            // 207: llm.v1.ClaimNextQueuedMessageRequest
-	(*ClaimNextQueuedMessageResponse)(nil),           // 208: llm.v1.ClaimNextQueuedMessageResponse
-	(*HeartbeatQueuedMessageRequest)(nil),            // 209: llm.v1.HeartbeatQueuedMessageRequest
-	(*HeartbeatQueuedMessageResponse)(nil),           // 210: llm.v1.HeartbeatQueuedMessageResponse
-	(*MarkQueuedMessageStartedRequest)(nil),          // 211: llm.v1.MarkQueuedMessageStartedRequest
-	(*MarkQueuedMessageStartedResponse)(nil),         // 212: llm.v1.MarkQueuedMessageStartedResponse
-	(*RetireQueuedMessageRequest)(nil),               // 213: llm.v1.RetireQueuedMessageRequest
-	(*RetireQueuedMessageResponse)(nil),              // 214: llm.v1.RetireQueuedMessageResponse
-	(*ReleaseQueuedMessageRequest)(nil),              // 215: llm.v1.ReleaseQueuedMessageRequest
-	(*ReleaseQueuedMessageResponse)(nil),             // 216: llm.v1.ReleaseQueuedMessageResponse
-	(*ChatStreamRequest)(nil),                        // 217: llm.v1.ChatStreamRequest
-	(*ResultSpec)(nil),                               // 218: llm.v1.ResultSpec
-	(*HookRequest)(nil),                              // 219: llm.v1.HookRequest
-	(*HookVerdict)(nil),                              // 220: llm.v1.HookVerdict
-	(*ResultValidationErrors)(nil),                   // 221: llm.v1.ResultValidationErrors
-	(*TurnResult)(nil),                               // 222: llm.v1.TurnResult
-	(*SystemPromptSection)(nil),                      // 223: llm.v1.SystemPromptSection
-	(*SubmitToolResultsRequest)(nil),                 // 224: llm.v1.SubmitToolResultsRequest
-	(*SubmitToolResultsResponse)(nil),                // 225: llm.v1.SubmitToolResultsResponse
-	(*GetSessionTokenUsageRequest)(nil),              // 226: llm.v1.GetSessionTokenUsageRequest
-	(*GetSessionTokenUsageResponse)(nil),             // 227: llm.v1.GetSessionTokenUsageResponse
-	(*TurnDecoration)(nil),                           // 228: llm.v1.TurnDecoration
-	(*ListTurnDecorationsRequest)(nil),               // 229: llm.v1.ListTurnDecorationsRequest
-	(*ListTurnDecorationsResponse)(nil),              // 230: llm.v1.ListTurnDecorationsResponse
-	(*TurnUsageEntry)(nil),                           // 231: llm.v1.TurnUsageEntry
-	(*GetSessionTurnBreakdownRequest)(nil),           // 232: llm.v1.GetSessionTurnBreakdownRequest
-	(*GetSessionTurnBreakdownResponse)(nil),          // 233: llm.v1.GetSessionTurnBreakdownResponse
-	(*GetScopeTokenMetricsRequest)(nil),              // 234: llm.v1.GetScopeTokenMetricsRequest
-	(*GetScopeTokenMetricsResponse)(nil),             // 235: llm.v1.GetScopeTokenMetricsResponse
-	(*TokenUsageBucket)(nil),                         // 236: llm.v1.TokenUsageBucket
-	(*GetTokenUsageTimelineRequest)(nil),             // 237: llm.v1.GetTokenUsageTimelineRequest
-	(*GetTokenUsageTimelineResponse)(nil),            // 238: llm.v1.GetTokenUsageTimelineResponse
-	(*TokenSavingsBucket)(nil),                       // 239: llm.v1.TokenSavingsBucket
-	(*GetTokenSavingsTimelineRequest)(nil),           // 240: llm.v1.GetTokenSavingsTimelineRequest
-	(*GetTokenSavingsTimelineResponse)(nil),          // 241: llm.v1.GetTokenSavingsTimelineResponse
-	(*GetToolResultOriginalRequest)(nil),             // 242: llm.v1.GetToolResultOriginalRequest
-	(*GetToolResultOriginalResponse)(nil),            // 243: llm.v1.GetToolResultOriginalResponse
-	(*UpdateSessionCompressionSettingsRequest)(nil),  // 244: llm.v1.UpdateSessionCompressionSettingsRequest
-	(*UpdateSessionCompressionSettingsResponse)(nil), // 245: llm.v1.UpdateSessionCompressionSettingsResponse
-	(*TodoItem)(nil),                                 // 246: llm.v1.TodoItem
-	(*SessionMeta)(nil),                              // 247: llm.v1.SessionMeta
-	(*SessionSummary)(nil),                           // 248: llm.v1.SessionSummary
-	(*GetSessionRequest)(nil),                        // 249: llm.v1.GetSessionRequest
-	(*GetSessionResponse)(nil),                       // 250: llm.v1.GetSessionResponse
-	(*SetSessionMetaRequest)(nil),                    // 251: llm.v1.SetSessionMetaRequest
-	(*SetSessionMetaResponse)(nil),                   // 252: llm.v1.SetSessionMetaResponse
-	(*ListSessionsRequest)(nil),                      // 253: llm.v1.ListSessionsRequest
-	(*ListSessionsResponse)(nil),                     // 254: llm.v1.ListSessionsResponse
-	(*UpdateSessionTagsRequest)(nil),                 // 255: llm.v1.UpdateSessionTagsRequest
-	(*UpdateSessionTagsResponse)(nil),                // 256: llm.v1.UpdateSessionTagsResponse
-	(*GetStorageStatsRequest)(nil),                   // 257: llm.v1.GetStorageStatsRequest
-	(*StorageTableStat)(nil),                         // 258: llm.v1.StorageTableStat
-	(*StorageSessionStat)(nil),                       // 259: llm.v1.StorageSessionStat
-	(*GetStorageStatsResponse)(nil),                  // 260: llm.v1.GetStorageStatsResponse
-	(*DeleteSessionsRequest)(nil),                    // 261: llm.v1.DeleteSessionsRequest
-	(*DeleteSessionsResponse)(nil),                   // 262: llm.v1.DeleteSessionsResponse
-	(*CompactRequest)(nil),                           // 263: llm.v1.CompactRequest
-	(*CompactResponse)(nil),                          // 264: llm.v1.CompactResponse
-	(*DeleteSessionRequest)(nil),                     // 265: llm.v1.DeleteSessionRequest
-	(*DeleteSessionResponse)(nil),                    // 266: llm.v1.DeleteSessionResponse
-	(*ForkSessionRequest)(nil),                       // 267: llm.v1.ForkSessionRequest
-	(*ForkSessionResponse)(nil),                      // 268: llm.v1.ForkSessionResponse
-	(*SetSessionCursorRequest)(nil),                  // 269: llm.v1.SetSessionCursorRequest
-	(*SetSessionCursorResponse)(nil),                 // 270: llm.v1.SetSessionCursorResponse
-	(*AdvanceSessionCursorRequest)(nil),              // 271: llm.v1.AdvanceSessionCursorRequest
-	(*AdvanceSessionCursorResponse)(nil),             // 272: llm.v1.AdvanceSessionCursorResponse
-	(*ToolProviderHello)(nil),                        // 273: llm.v1.ToolProviderHello
-	(*ToolExecutionInvoke)(nil),                      // 274: llm.v1.ToolExecutionInvoke
-	(*ToolResultAttachment)(nil),                     // 275: llm.v1.ToolResultAttachment
-	(*ToolExecutionResult)(nil),                      // 276: llm.v1.ToolExecutionResult
-	(*ExecutorHello)(nil),                            // 277: llm.v1.ExecutorHello
-	(*RejectedTool)(nil),                             // 278: llm.v1.RejectedTool
-	(*ExecutorHelloAck)(nil),                         // 279: llm.v1.ExecutorHelloAck
-	(*ExecutorToolCall)(nil),                         // 280: llm.v1.ExecutorToolCall
-	(*ToolCallCancel)(nil),                           // 281: llm.v1.ToolCallCancel
-	(*ToolCallOutput)(nil),                           // 282: llm.v1.ToolCallOutput
-	(*ToolCallFailure)(nil),                          // 283: llm.v1.ToolCallFailure
-	(*ToolCallResult)(nil),                           // 284: llm.v1.ToolCallResult
-	(*ToolProviderToServer)(nil),                     // 285: llm.v1.ToolProviderToServer
-	(*ToolServerToProvider)(nil),                     // 286: llm.v1.ToolServerToProvider
-	(*InvokeToolRequest)(nil),                        // 287: llm.v1.InvokeToolRequest
-	(*InvokeToolResponse)(nil),                       // 288: llm.v1.InvokeToolResponse
-	(*SessionCacheGetRequest)(nil),                   // 289: llm.v1.SessionCacheGetRequest
-	(*SessionCacheGetResponse)(nil),                  // 290: llm.v1.SessionCacheGetResponse
-	(*SessionCacheSetRequest)(nil),                   // 291: llm.v1.SessionCacheSetRequest
-	(*SessionCacheSetResponse)(nil),                  // 292: llm.v1.SessionCacheSetResponse
-	(*SessionCacheDeleteRequest)(nil),                // 293: llm.v1.SessionCacheDeleteRequest
-	(*SessionCacheDeleteResponse)(nil),               // 294: llm.v1.SessionCacheDeleteResponse
-	(*LlmError)(nil),                                 // 295: llm.v1.LlmError
-	nil,                                              // 296: llm.v1.EnsureSessionRequest.ToolContextEntry
-	nil,                                              // 297: llm.v1.CreateSessionFromAgentProfileRequest.ToolContextEntry
-	nil,                                              // 298: llm.v1.ChatStreamRequest.ToolContextEntry
-	nil,                                              // 299: llm.v1.SessionMeta.TagsEntry
-	nil,                                              // 300: llm.v1.SessionSummary.TagsEntry
-	nil,                                              // 301: llm.v1.ListSessionsRequest.TagFiltersEntry
-	nil,                                              // 302: llm.v1.UpdateSessionTagsRequest.TagsEntry
-	nil,                                              // 303: llm.v1.UpdateSessionTagsResponse.TagsEntry
-	nil,                                              // 304: llm.v1.ExecutorToolCall.ToolContextEntry
-	(*durationpb.Duration)(nil),                      // 305: google.protobuf.Duration
+	(ModelImageInput)(0),                             // 7: llm.v1.ModelImageInput
+	(ModelCapabilitySource)(0),                       // 8: llm.v1.ModelCapabilitySource
+	(ProviderConnectionStatus)(0),                    // 9: llm.v1.ProviderConnectionStatus
+	(CredentialSource)(0),                            // 10: llm.v1.CredentialSource
+	(UsageGroupBy)(0),                                // 11: llm.v1.UsageGroupBy
+	(HookKind)(0),                                    // 12: llm.v1.HookKind
+	(HookVerdictKind)(0),                             // 13: llm.v1.HookVerdictKind
+	(TurnResultFailure)(0),                           // 14: llm.v1.TurnResultFailure
+	(SessionSortField)(0),                            // 15: llm.v1.SessionSortField
+	(SessionSortOrder)(0),                            // 16: llm.v1.SessionSortOrder
+	(ToolCallOrigin)(0),                              // 17: llm.v1.ToolCallOrigin
+	(LlmErrorKind)(0),                                // 18: llm.v1.LlmErrorKind
+	(CacheOptions_PromptCacheMode)(0),                // 19: llm.v1.CacheOptions.PromptCacheMode
+	(OpenRouterCallOptions_Sort)(0),                  // 20: llm.v1.OpenRouterCallOptions.Sort
+	(ResponseFormat_Kind)(0),                         // 21: llm.v1.ResponseFormat.Kind
+	(ToolChoice_Mode)(0),                             // 22: llm.v1.ToolChoice.Mode
+	(*ToolCall)(nil),                                 // 23: llm.v1.ToolCall
+	(*MessageAttachment)(nil),                        // 24: llm.v1.MessageAttachment
+	(*AskChoiceCard)(nil),                            // 25: llm.v1.AskChoiceCard
+	(*AskChoiceOption)(nil),                          // 26: llm.v1.AskChoiceOption
+	(*AskFileCard)(nil),                              // 27: llm.v1.AskFileCard
+	(*AskCard)(nil),                                  // 28: llm.v1.AskCard
+	(*AskChoiceResponse)(nil),                        // 29: llm.v1.AskChoiceResponse
+	(*AskFileResponse)(nil),                          // 30: llm.v1.AskFileResponse
+	(*AskCardResponse)(nil),                          // 31: llm.v1.AskCardResponse
+	(*TrackedDocument)(nil),                          // 32: llm.v1.TrackedDocument
+	(*Message)(nil),                                  // 33: llm.v1.Message
+	(*ImagePart)(nil),                                // 34: llm.v1.ImagePart
+	(*CacheOptions)(nil),                             // 35: llm.v1.CacheOptions
+	(*ClaudeCodeCallOptions)(nil),                    // 36: llm.v1.ClaudeCodeCallOptions
+	(*OpenRouterCallOptions)(nil),                    // 37: llm.v1.OpenRouterCallOptions
+	(*ResponseFormat)(nil),                           // 38: llm.v1.ResponseFormat
+	(*CallOptions)(nil),                              // 39: llm.v1.CallOptions
+	(*FinalRoundOptions)(nil),                        // 40: llm.v1.FinalRoundOptions
+	(*ToolChoice)(nil),                               // 41: llm.v1.ToolChoice
+	(*GenerateOnceRequest)(nil),                      // 42: llm.v1.GenerateOnceRequest
+	(*PromptPart)(nil),                               // 43: llm.v1.PromptPart
+	(*CompleteRequest)(nil),                          // 44: llm.v1.CompleteRequest
+	(*CompleteResponse)(nil),                         // 45: llm.v1.CompleteResponse
+	(*CompleteStreamResponse)(nil),                   // 46: llm.v1.CompleteStreamResponse
+	(*AssistantReply)(nil),                           // 47: llm.v1.AssistantReply
+	(*ToolExecutionInlineBuiltin)(nil),               // 48: llm.v1.ToolExecutionInlineBuiltin
+	(*ToolExecutionHttpWebhook)(nil),                 // 49: llm.v1.ToolExecutionHttpWebhook
+	(*ToolExecutionDelegateToClient)(nil),            // 50: llm.v1.ToolExecutionDelegateToClient
+	(*ToolDefinition)(nil),                           // 51: llm.v1.ToolDefinition
+	(*ToolExecutionExecutor)(nil),                    // 52: llm.v1.ToolExecutionExecutor
+	(*EnsureSessionRequest)(nil),                     // 53: llm.v1.EnsureSessionRequest
+	(*EnsureSessionResponse)(nil),                    // 54: llm.v1.EnsureSessionResponse
+	(*ToolMapping)(nil),                              // 55: llm.v1.ToolMapping
+	(*AgentProfile)(nil),                             // 56: llm.v1.AgentProfile
+	(*AgentProfileOverlay)(nil),                      // 57: llm.v1.AgentProfileOverlay
+	(*GetAgentProfileOverlayRequest)(nil),            // 58: llm.v1.GetAgentProfileOverlayRequest
+	(*GetAgentProfileOverlayResponse)(nil),           // 59: llm.v1.GetAgentProfileOverlayResponse
+	(*SetAgentProfileOverlayRequest)(nil),            // 60: llm.v1.SetAgentProfileOverlayRequest
+	(*SetAgentProfileOverlayResponse)(nil),           // 61: llm.v1.SetAgentProfileOverlayResponse
+	(*ResetAgentProfileOverlayRequest)(nil),          // 62: llm.v1.ResetAgentProfileOverlayRequest
+	(*ResetAgentProfileOverlayResponse)(nil),         // 63: llm.v1.ResetAgentProfileOverlayResponse
+	(*CreateAgentProfileRequest)(nil),                // 64: llm.v1.CreateAgentProfileRequest
+	(*CreateAgentProfileResponse)(nil),               // 65: llm.v1.CreateAgentProfileResponse
+	(*UpdateAgentProfileRequest)(nil),                // 66: llm.v1.UpdateAgentProfileRequest
+	(*UpdateAgentProfileResponse)(nil),               // 67: llm.v1.UpdateAgentProfileResponse
+	(*DeleteAgentProfileRequest)(nil),                // 68: llm.v1.DeleteAgentProfileRequest
+	(*DeleteAgentProfileResponse)(nil),               // 69: llm.v1.DeleteAgentProfileResponse
+	(*GetAgentProfileRequest)(nil),                   // 70: llm.v1.GetAgentProfileRequest
+	(*GetAgentProfileResponse)(nil),                  // 71: llm.v1.GetAgentProfileResponse
+	(*ListAgentProfilesRequest)(nil),                 // 72: llm.v1.ListAgentProfilesRequest
+	(*ListAgentProfilesResponse)(nil),                // 73: llm.v1.ListAgentProfilesResponse
+	(*CreateSessionFromAgentProfileRequest)(nil),     // 74: llm.v1.CreateSessionFromAgentProfileRequest
+	(*CreateSessionFromAgentProfileResponse)(nil),    // 75: llm.v1.CreateSessionFromAgentProfileResponse
+	(*UpdateSessionLlmRequest)(nil),                  // 76: llm.v1.UpdateSessionLlmRequest
+	(*UpdateSessionLlmResponse)(nil),                 // 77: llm.v1.UpdateSessionLlmResponse
+	(*DestroySessionRequest)(nil),                    // 78: llm.v1.DestroySessionRequest
+	(*DestroySessionResponse)(nil),                   // 79: llm.v1.DestroySessionResponse
+	(*RegisterSessionToolRequest)(nil),               // 80: llm.v1.RegisterSessionToolRequest
+	(*RegisterSessionToolResponse)(nil),              // 81: llm.v1.RegisterSessionToolResponse
+	(*UnregisterSessionToolRequest)(nil),             // 82: llm.v1.UnregisterSessionToolRequest
+	(*UnregisterSessionToolResponse)(nil),            // 83: llm.v1.UnregisterSessionToolResponse
+	(*ListSessionToolsRequest)(nil),                  // 84: llm.v1.ListSessionToolsRequest
+	(*ListSessionToolsResponse)(nil),                 // 85: llm.v1.ListSessionToolsResponse
+	(*ListToolsRequest)(nil),                         // 86: llm.v1.ListToolsRequest
+	(*ListToolsResponse)(nil),                        // 87: llm.v1.ListToolsResponse
+	(*GetSessionHistoryRequest)(nil),                 // 88: llm.v1.GetSessionHistoryRequest
+	(*SessionAttachmentRow)(nil),                     // 89: llm.v1.SessionAttachmentRow
+	(*TrackedDocumentRef)(nil),                       // 90: llm.v1.TrackedDocumentRef
+	(*GetSessionHistoryResponse)(nil),                // 91: llm.v1.GetSessionHistoryResponse
+	(*SubscribeSessionEventsRequest)(nil),            // 92: llm.v1.SubscribeSessionEventsRequest
+	(*CancelTurnRequest)(nil),                        // 93: llm.v1.CancelTurnRequest
+	(*CancelTurnResponse)(nil),                       // 94: llm.v1.CancelTurnResponse
+	(*ReplaceSessionHistoryRequest)(nil),             // 95: llm.v1.ReplaceSessionHistoryRequest
+	(*ReplaceSessionHistoryResponse)(nil),            // 96: llm.v1.ReplaceSessionHistoryResponse
+	(*UpsertSessionAttachmentRequest)(nil),           // 97: llm.v1.UpsertSessionAttachmentRequest
+	(*UpsertSessionAttachmentResponse)(nil),          // 98: llm.v1.UpsertSessionAttachmentResponse
+	(*DeleteSessionAttachmentRequest)(nil),           // 99: llm.v1.DeleteSessionAttachmentRequest
+	(*DeleteSessionAttachmentResponse)(nil),          // 100: llm.v1.DeleteSessionAttachmentResponse
+	(*PatchAssistantMessageContentRequest)(nil),      // 101: llm.v1.PatchAssistantMessageContentRequest
+	(*PatchAssistantMessageContentResponse)(nil),     // 102: llm.v1.PatchAssistantMessageContentResponse
+	(*LlmProviderInfo)(nil),                          // 103: llm.v1.LlmProviderInfo
+	(*CatalogLlmModel)(nil),                          // 104: llm.v1.CatalogLlmModel
+	(*SetLlmModelCapabilitiesRequest)(nil),           // 105: llm.v1.SetLlmModelCapabilitiesRequest
+	(*SetLlmModelCapabilitiesResponse)(nil),          // 106: llm.v1.SetLlmModelCapabilitiesResponse
+	(*ListLlmProvidersRequest)(nil),                  // 107: llm.v1.ListLlmProvidersRequest
+	(*ListLlmProvidersResponse)(nil),                 // 108: llm.v1.ListLlmProvidersResponse
+	(*SupportedLlmProviderType)(nil),                 // 109: llm.v1.SupportedLlmProviderType
+	(*ListSupportedLlmProviderTypesRequest)(nil),     // 110: llm.v1.ListSupportedLlmProviderTypesRequest
+	(*ListSupportedLlmProviderTypesResponse)(nil),    // 111: llm.v1.ListSupportedLlmProviderTypesResponse
+	(*RefreshLlmProviderModelsRequest)(nil),          // 112: llm.v1.RefreshLlmProviderModelsRequest
+	(*RefreshLlmProviderModelsResponse)(nil),         // 113: llm.v1.RefreshLlmProviderModelsResponse
+	(*ListLlmCatalogModelsRequest)(nil),              // 114: llm.v1.ListLlmCatalogModelsRequest
+	(*ListLlmCatalogModelsResponse)(nil),             // 115: llm.v1.ListLlmCatalogModelsResponse
+	(*AnthropicLlmConfig)(nil),                       // 116: llm.v1.AnthropicLlmConfig
+	(*OpenAiLlmConfig)(nil),                          // 117: llm.v1.OpenAiLlmConfig
+	(*OllamaLlmConfig)(nil),                          // 118: llm.v1.OllamaLlmConfig
+	(*CursorCliLlmConfig)(nil),                       // 119: llm.v1.CursorCliLlmConfig
+	(*ClaudeCodeLlmConfig)(nil),                      // 120: llm.v1.ClaudeCodeLlmConfig
+	(*GeminiLlmConfig)(nil),                          // 121: llm.v1.GeminiLlmConfig
+	(*OpenRouterLlmConfig)(nil),                      // 122: llm.v1.OpenRouterLlmConfig
+	(*BedrockLlmConfig)(nil),                         // 123: llm.v1.BedrockLlmConfig
+	(*RegisterLlmProviderRequest)(nil),               // 124: llm.v1.RegisterLlmProviderRequest
+	(*RegisterLlmProviderResponse)(nil),              // 125: llm.v1.RegisterLlmProviderResponse
+	(*UnregisterLlmProviderRequest)(nil),             // 126: llm.v1.UnregisterLlmProviderRequest
+	(*UnregisterLlmProviderResponse)(nil),            // 127: llm.v1.UnregisterLlmProviderResponse
+	(*GetLlmProviderConfigRequest)(nil),              // 128: llm.v1.GetLlmProviderConfigRequest
+	(*GetLlmProviderConfigResponse)(nil),             // 129: llm.v1.GetLlmProviderConfigResponse
+	(*UpdateLlmProviderConfigRequest)(nil),           // 130: llm.v1.UpdateLlmProviderConfigRequest
+	(*UpdateLlmProviderConfigResponse)(nil),          // 131: llm.v1.UpdateLlmProviderConfigResponse
+	(*DiscoverProviderBinariesRequest)(nil),          // 132: llm.v1.DiscoverProviderBinariesRequest
+	(*DiscoveredProviderBinary)(nil),                 // 133: llm.v1.DiscoveredProviderBinary
+	(*DiscoverProviderBinariesResponse)(nil),         // 134: llm.v1.DiscoverProviderBinariesResponse
+	(*CheckProviderConnectionRequest)(nil),           // 135: llm.v1.CheckProviderConnectionRequest
+	(*CallerIdentity)(nil),                           // 136: llm.v1.CallerIdentity
+	(*CheckProviderConnectionResponse)(nil),          // 137: llm.v1.CheckProviderConnectionResponse
+	(*ProviderAuthCommandStart)(nil),                 // 138: llm.v1.ProviderAuthCommandStart
+	(*ProviderAuthCommandResize)(nil),                // 139: llm.v1.ProviderAuthCommandResize
+	(*StartProviderAuthSessionRequest)(nil),          // 140: llm.v1.StartProviderAuthSessionRequest
+	(*StartProviderAuthSessionResponse)(nil),         // 141: llm.v1.StartProviderAuthSessionResponse
+	(*StreamProviderAuthOutputRequest)(nil),          // 142: llm.v1.StreamProviderAuthOutputRequest
+	(*SendProviderAuthInputRequest)(nil),             // 143: llm.v1.SendProviderAuthInputRequest
+	(*SendProviderAuthInputResponse)(nil),            // 144: llm.v1.SendProviderAuthInputResponse
+	(*EndProviderAuthSessionRequest)(nil),            // 145: llm.v1.EndProviderAuthSessionRequest
+	(*EndProviderAuthSessionResponse)(nil),           // 146: llm.v1.EndProviderAuthSessionResponse
+	(*ProviderAuthCommandInput)(nil),                 // 147: llm.v1.ProviderAuthCommandInput
+	(*ProviderAuthCommandOutput)(nil),                // 148: llm.v1.ProviderAuthCommandOutput
+	(*UserOllamaEmbeddingConfig)(nil),                // 149: llm.v1.UserOllamaEmbeddingConfig
+	(*UserOpenAiCompatEmbeddingConfig)(nil),          // 150: llm.v1.UserOpenAiCompatEmbeddingConfig
+	(*UserBedrockEmbeddingConfig)(nil),               // 151: llm.v1.UserBedrockEmbeddingConfig
+	(*RegisterUserEmbeddingProviderRequest)(nil),     // 152: llm.v1.RegisterUserEmbeddingProviderRequest
+	(*RegisterUserEmbeddingProviderResponse)(nil),    // 153: llm.v1.RegisterUserEmbeddingProviderResponse
+	(*UnregisterUserEmbeddingProviderRequest)(nil),   // 154: llm.v1.UnregisterUserEmbeddingProviderRequest
+	(*UnregisterUserEmbeddingProviderResponse)(nil),  // 155: llm.v1.UnregisterUserEmbeddingProviderResponse
+	(*ListEmbeddingProvidersRequest)(nil),            // 156: llm.v1.ListEmbeddingProvidersRequest
+	(*ListEmbeddingProvidersResponse)(nil),           // 157: llm.v1.ListEmbeddingProvidersResponse
+	(*TokenUsage)(nil),                               // 158: llm.v1.TokenUsage
+	(*QueryUsageRequest)(nil),                        // 159: llm.v1.QueryUsageRequest
+	(*UsageRow)(nil),                                 // 160: llm.v1.UsageRow
+	(*UsageTotal)(nil),                               // 161: llm.v1.UsageTotal
+	(*QueryUsageResponse)(nil),                       // 162: llm.v1.QueryUsageResponse
+	(*QueryToolUsageRequest)(nil),                    // 163: llm.v1.QueryToolUsageRequest
+	(*ToolUsageStat)(nil),                            // 164: llm.v1.ToolUsageStat
+	(*QueryToolUsageResponse)(nil),                   // 165: llm.v1.QueryToolUsageResponse
+	(*EvUserTurnCommitted)(nil),                      // 166: llm.v1.EvUserTurnCommitted
+	(*EvAssistantTurnStarted)(nil),                   // 167: llm.v1.EvAssistantTurnStarted
+	(*EvAssistantThinkingDelta)(nil),                 // 168: llm.v1.EvAssistantThinkingDelta
+	(*EvAssistantActivitySnapshot)(nil),              // 169: llm.v1.EvAssistantActivitySnapshot
+	(*EvAssistantTextDelta)(nil),                     // 170: llm.v1.EvAssistantTextDelta
+	(*EvToolCallStreamStarted)(nil),                  // 171: llm.v1.EvToolCallStreamStarted
+	(*EvToolCallArgsDelta)(nil),                      // 172: llm.v1.EvToolCallArgsDelta
+	(*EvToolCallStreamFinished)(nil),                 // 173: llm.v1.EvToolCallStreamFinished
+	(*EvToolExecutionStarted)(nil),                   // 174: llm.v1.EvToolExecutionStarted
+	(*EvToolExecutionFinished)(nil),                  // 175: llm.v1.EvToolExecutionFinished
+	(*EvAssistantTurnFinished)(nil),                  // 176: llm.v1.EvAssistantTurnFinished
+	(*EvAssistantTurnFailed)(nil),                    // 177: llm.v1.EvAssistantTurnFailed
+	(*EvConversationAborted)(nil),                    // 178: llm.v1.EvConversationAborted
+	(*EvSessionStatus)(nil),                          // 179: llm.v1.EvSessionStatus
+	(*EvSessionTitleChanged)(nil),                    // 180: llm.v1.EvSessionTitleChanged
+	(*EvTodosUpdated)(nil),                           // 181: llm.v1.EvTodosUpdated
+	(*QueuedMessage)(nil),                            // 182: llm.v1.QueuedMessage
+	(*TurnOptions)(nil),                              // 183: llm.v1.TurnOptions
+	(*EvTurnQueued)(nil),                             // 184: llm.v1.EvTurnQueued
+	(*EvQueueChanged)(nil),                           // 185: llm.v1.EvQueueChanged
+	(*EvAttachmentUpserted)(nil),                     // 186: llm.v1.EvAttachmentUpserted
+	(*EvAttachmentDeleted)(nil),                      // 187: llm.v1.EvAttachmentDeleted
+	(*ConversationStreamFrame)(nil),                  // 188: llm.v1.ConversationStreamFrame
+	(*UpsertSessionDraftRequest)(nil),                // 189: llm.v1.UpsertSessionDraftRequest
+	(*UpsertSessionDraftResponse)(nil),               // 190: llm.v1.UpsertSessionDraftResponse
+	(*GetSessionDraftRequest)(nil),                   // 191: llm.v1.GetSessionDraftRequest
+	(*GetSessionDraftResponse)(nil),                  // 192: llm.v1.GetSessionDraftResponse
+	(*ClearSessionDraftRequest)(nil),                 // 193: llm.v1.ClearSessionDraftRequest
+	(*ClearSessionDraftResponse)(nil),                // 194: llm.v1.ClearSessionDraftResponse
+	(*EnqueueMessageRequest)(nil),                    // 195: llm.v1.EnqueueMessageRequest
+	(*EnqueueMessageResponse)(nil),                   // 196: llm.v1.EnqueueMessageResponse
+	(*AnswerAskCardRequest)(nil),                     // 197: llm.v1.AnswerAskCardRequest
+	(*AnswerAskCardResponse)(nil),                    // 198: llm.v1.AnswerAskCardResponse
+	(*OpenAskCard)(nil),                              // 199: llm.v1.OpenAskCard
+	(*ListOpenAskCardsRequest)(nil),                  // 200: llm.v1.ListOpenAskCardsRequest
+	(*ListOpenAskCardsResponse)(nil),                 // 201: llm.v1.ListOpenAskCardsResponse
+	(*SubscribeAskCardsRequest)(nil),                 // 202: llm.v1.SubscribeAskCardsRequest
+	(*AskCardChange)(nil),                            // 203: llm.v1.AskCardChange
+	(*ListQueueRequest)(nil),                         // 204: llm.v1.ListQueueRequest
+	(*ListQueueResponse)(nil),                        // 205: llm.v1.ListQueueResponse
+	(*RemoveQueuedMessageRequest)(nil),               // 206: llm.v1.RemoveQueuedMessageRequest
+	(*RemoveQueuedMessageResponse)(nil),              // 207: llm.v1.RemoveQueuedMessageResponse
+	(*ReorderQueueRequest)(nil),                      // 208: llm.v1.ReorderQueueRequest
+	(*ReorderQueueResponse)(nil),                     // 209: llm.v1.ReorderQueueResponse
+	(*SetQueuePausedRequest)(nil),                    // 210: llm.v1.SetQueuePausedRequest
+	(*SetQueuePausedResponse)(nil),                   // 211: llm.v1.SetQueuePausedResponse
+	(*ClaimNextQueuedMessageRequest)(nil),            // 212: llm.v1.ClaimNextQueuedMessageRequest
+	(*ClaimNextQueuedMessageResponse)(nil),           // 213: llm.v1.ClaimNextQueuedMessageResponse
+	(*HeartbeatQueuedMessageRequest)(nil),            // 214: llm.v1.HeartbeatQueuedMessageRequest
+	(*HeartbeatQueuedMessageResponse)(nil),           // 215: llm.v1.HeartbeatQueuedMessageResponse
+	(*MarkQueuedMessageStartedRequest)(nil),          // 216: llm.v1.MarkQueuedMessageStartedRequest
+	(*MarkQueuedMessageStartedResponse)(nil),         // 217: llm.v1.MarkQueuedMessageStartedResponse
+	(*RetireQueuedMessageRequest)(nil),               // 218: llm.v1.RetireQueuedMessageRequest
+	(*RetireQueuedMessageResponse)(nil),              // 219: llm.v1.RetireQueuedMessageResponse
+	(*ReleaseQueuedMessageRequest)(nil),              // 220: llm.v1.ReleaseQueuedMessageRequest
+	(*ReleaseQueuedMessageResponse)(nil),             // 221: llm.v1.ReleaseQueuedMessageResponse
+	(*ChatStreamRequest)(nil),                        // 222: llm.v1.ChatStreamRequest
+	(*ResultSpec)(nil),                               // 223: llm.v1.ResultSpec
+	(*HookRequest)(nil),                              // 224: llm.v1.HookRequest
+	(*HookVerdict)(nil),                              // 225: llm.v1.HookVerdict
+	(*ResultValidationErrors)(nil),                   // 226: llm.v1.ResultValidationErrors
+	(*TurnResult)(nil),                               // 227: llm.v1.TurnResult
+	(*SystemPromptSection)(nil),                      // 228: llm.v1.SystemPromptSection
+	(*SubmitToolResultsRequest)(nil),                 // 229: llm.v1.SubmitToolResultsRequest
+	(*SubmitToolResultsResponse)(nil),                // 230: llm.v1.SubmitToolResultsResponse
+	(*GetSessionTokenUsageRequest)(nil),              // 231: llm.v1.GetSessionTokenUsageRequest
+	(*GetSessionTokenUsageResponse)(nil),             // 232: llm.v1.GetSessionTokenUsageResponse
+	(*TurnDecoration)(nil),                           // 233: llm.v1.TurnDecoration
+	(*ListTurnDecorationsRequest)(nil),               // 234: llm.v1.ListTurnDecorationsRequest
+	(*ListTurnDecorationsResponse)(nil),              // 235: llm.v1.ListTurnDecorationsResponse
+	(*TurnUsageEntry)(nil),                           // 236: llm.v1.TurnUsageEntry
+	(*GetSessionTurnBreakdownRequest)(nil),           // 237: llm.v1.GetSessionTurnBreakdownRequest
+	(*GetSessionTurnBreakdownResponse)(nil),          // 238: llm.v1.GetSessionTurnBreakdownResponse
+	(*GetScopeTokenMetricsRequest)(nil),              // 239: llm.v1.GetScopeTokenMetricsRequest
+	(*GetScopeTokenMetricsResponse)(nil),             // 240: llm.v1.GetScopeTokenMetricsResponse
+	(*TokenUsageBucket)(nil),                         // 241: llm.v1.TokenUsageBucket
+	(*GetTokenUsageTimelineRequest)(nil),             // 242: llm.v1.GetTokenUsageTimelineRequest
+	(*GetTokenUsageTimelineResponse)(nil),            // 243: llm.v1.GetTokenUsageTimelineResponse
+	(*TokenSavingsBucket)(nil),                       // 244: llm.v1.TokenSavingsBucket
+	(*GetTokenSavingsTimelineRequest)(nil),           // 245: llm.v1.GetTokenSavingsTimelineRequest
+	(*GetTokenSavingsTimelineResponse)(nil),          // 246: llm.v1.GetTokenSavingsTimelineResponse
+	(*GetToolResultOriginalRequest)(nil),             // 247: llm.v1.GetToolResultOriginalRequest
+	(*GetToolResultOriginalResponse)(nil),            // 248: llm.v1.GetToolResultOriginalResponse
+	(*UpdateSessionCompressionSettingsRequest)(nil),  // 249: llm.v1.UpdateSessionCompressionSettingsRequest
+	(*UpdateSessionCompressionSettingsResponse)(nil), // 250: llm.v1.UpdateSessionCompressionSettingsResponse
+	(*TodoItem)(nil),                                 // 251: llm.v1.TodoItem
+	(*SessionMeta)(nil),                              // 252: llm.v1.SessionMeta
+	(*SessionSummary)(nil),                           // 253: llm.v1.SessionSummary
+	(*GetSessionRequest)(nil),                        // 254: llm.v1.GetSessionRequest
+	(*GetSessionResponse)(nil),                       // 255: llm.v1.GetSessionResponse
+	(*SetSessionMetaRequest)(nil),                    // 256: llm.v1.SetSessionMetaRequest
+	(*SetSessionMetaResponse)(nil),                   // 257: llm.v1.SetSessionMetaResponse
+	(*ListSessionsRequest)(nil),                      // 258: llm.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),                     // 259: llm.v1.ListSessionsResponse
+	(*UpdateSessionTagsRequest)(nil),                 // 260: llm.v1.UpdateSessionTagsRequest
+	(*UpdateSessionTagsResponse)(nil),                // 261: llm.v1.UpdateSessionTagsResponse
+	(*GetStorageStatsRequest)(nil),                   // 262: llm.v1.GetStorageStatsRequest
+	(*StorageTableStat)(nil),                         // 263: llm.v1.StorageTableStat
+	(*StorageSessionStat)(nil),                       // 264: llm.v1.StorageSessionStat
+	(*GetStorageStatsResponse)(nil),                  // 265: llm.v1.GetStorageStatsResponse
+	(*DeleteSessionsRequest)(nil),                    // 266: llm.v1.DeleteSessionsRequest
+	(*DeleteSessionsResponse)(nil),                   // 267: llm.v1.DeleteSessionsResponse
+	(*CompactRequest)(nil),                           // 268: llm.v1.CompactRequest
+	(*CompactResponse)(nil),                          // 269: llm.v1.CompactResponse
+	(*DeleteSessionRequest)(nil),                     // 270: llm.v1.DeleteSessionRequest
+	(*DeleteSessionResponse)(nil),                    // 271: llm.v1.DeleteSessionResponse
+	(*ForkSessionRequest)(nil),                       // 272: llm.v1.ForkSessionRequest
+	(*ForkSessionResponse)(nil),                      // 273: llm.v1.ForkSessionResponse
+	(*SetSessionCursorRequest)(nil),                  // 274: llm.v1.SetSessionCursorRequest
+	(*SetSessionCursorResponse)(nil),                 // 275: llm.v1.SetSessionCursorResponse
+	(*AdvanceSessionCursorRequest)(nil),              // 276: llm.v1.AdvanceSessionCursorRequest
+	(*AdvanceSessionCursorResponse)(nil),             // 277: llm.v1.AdvanceSessionCursorResponse
+	(*ToolProviderHello)(nil),                        // 278: llm.v1.ToolProviderHello
+	(*ToolExecutionInvoke)(nil),                      // 279: llm.v1.ToolExecutionInvoke
+	(*ToolResultAttachment)(nil),                     // 280: llm.v1.ToolResultAttachment
+	(*ToolExecutionResult)(nil),                      // 281: llm.v1.ToolExecutionResult
+	(*ExecutorHello)(nil),                            // 282: llm.v1.ExecutorHello
+	(*RejectedTool)(nil),                             // 283: llm.v1.RejectedTool
+	(*ExecutorHelloAck)(nil),                         // 284: llm.v1.ExecutorHelloAck
+	(*ExecutorToolCall)(nil),                         // 285: llm.v1.ExecutorToolCall
+	(*ToolCallCancel)(nil),                           // 286: llm.v1.ToolCallCancel
+	(*ToolCallOutput)(nil),                           // 287: llm.v1.ToolCallOutput
+	(*ToolCallFailure)(nil),                          // 288: llm.v1.ToolCallFailure
+	(*ToolCallResult)(nil),                           // 289: llm.v1.ToolCallResult
+	(*ToolProviderToServer)(nil),                     // 290: llm.v1.ToolProviderToServer
+	(*ToolServerToProvider)(nil),                     // 291: llm.v1.ToolServerToProvider
+	(*InvokeToolRequest)(nil),                        // 292: llm.v1.InvokeToolRequest
+	(*InvokeToolResponse)(nil),                       // 293: llm.v1.InvokeToolResponse
+	(*SessionCacheGetRequest)(nil),                   // 294: llm.v1.SessionCacheGetRequest
+	(*SessionCacheGetResponse)(nil),                  // 295: llm.v1.SessionCacheGetResponse
+	(*SessionCacheSetRequest)(nil),                   // 296: llm.v1.SessionCacheSetRequest
+	(*SessionCacheSetResponse)(nil),                  // 297: llm.v1.SessionCacheSetResponse
+	(*SessionCacheDeleteRequest)(nil),                // 298: llm.v1.SessionCacheDeleteRequest
+	(*SessionCacheDeleteResponse)(nil),               // 299: llm.v1.SessionCacheDeleteResponse
+	(*LlmError)(nil),                                 // 300: llm.v1.LlmError
+	nil,                                              // 301: llm.v1.EnsureSessionRequest.ToolContextEntry
+	nil,                                              // 302: llm.v1.CreateSessionFromAgentProfileRequest.ToolContextEntry
+	nil,                                              // 303: llm.v1.ChatStreamRequest.ToolContextEntry
+	nil,                                              // 304: llm.v1.SessionMeta.TagsEntry
+	nil,                                              // 305: llm.v1.SessionSummary.TagsEntry
+	nil,                                              // 306: llm.v1.ListSessionsRequest.TagFiltersEntry
+	nil,                                              // 307: llm.v1.UpdateSessionTagsRequest.TagsEntry
+	nil,                                              // 308: llm.v1.UpdateSessionTagsResponse.TagsEntry
+	nil,                                              // 309: llm.v1.ExecutorToolCall.ToolContextEntry
+	(*durationpb.Duration)(nil),                      // 310: google.protobuf.Duration
 }
 var file_llmv1_llm_proto_depIdxs = []int32{
-	24,  // 0: llm.v1.AskChoiceCard.options:type_name -> llm.v1.AskChoiceOption
+	26,  // 0: llm.v1.AskChoiceCard.options:type_name -> llm.v1.AskChoiceOption
 	0,   // 1: llm.v1.AskCard.type:type_name -> llm.v1.AskCardType
-	23,  // 2: llm.v1.AskCard.choice:type_name -> llm.v1.AskChoiceCard
-	25,  // 3: llm.v1.AskCard.file:type_name -> llm.v1.AskFileCard
+	25,  // 2: llm.v1.AskCard.choice:type_name -> llm.v1.AskChoiceCard
+	27,  // 3: llm.v1.AskCard.file:type_name -> llm.v1.AskFileCard
 	0,   // 4: llm.v1.AskCardResponse.type:type_name -> llm.v1.AskCardType
-	27,  // 5: llm.v1.AskCardResponse.choice:type_name -> llm.v1.AskChoiceResponse
-	28,  // 6: llm.v1.AskCardResponse.file:type_name -> llm.v1.AskFileResponse
-	21,  // 7: llm.v1.Message.tool_calls:type_name -> llm.v1.ToolCall
-	22,  // 8: llm.v1.Message.attachments:type_name -> llm.v1.MessageAttachment
-	153, // 9: llm.v1.Message.usage:type_name -> llm.v1.TokenUsage
-	17,  // 10: llm.v1.CacheOptions.prompt_cache_mode:type_name -> llm.v1.CacheOptions.PromptCacheMode
-	18,  // 11: llm.v1.OpenRouterCallOptions.sort:type_name -> llm.v1.OpenRouterCallOptions.Sort
-	19,  // 12: llm.v1.ResponseFormat.kind:type_name -> llm.v1.ResponseFormat.Kind
-	32,  // 13: llm.v1.CallOptions.cache_options:type_name -> llm.v1.CacheOptions
-	33,  // 14: llm.v1.CallOptions.claude_code:type_name -> llm.v1.ClaudeCodeCallOptions
-	35,  // 15: llm.v1.CallOptions.response_format:type_name -> llm.v1.ResponseFormat
-	38,  // 16: llm.v1.CallOptions.tool_choice:type_name -> llm.v1.ToolChoice
-	34,  // 17: llm.v1.CallOptions.openrouter:type_name -> llm.v1.OpenRouterCallOptions
-	37,  // 18: llm.v1.CallOptions.final_round:type_name -> llm.v1.FinalRoundOptions
-	1,   // 19: llm.v1.CallOptions.text_tool_call_mode:type_name -> llm.v1.TextToolCallMode
-	20,  // 20: llm.v1.ToolChoice.mode:type_name -> llm.v1.ToolChoice.Mode
-	36,  // 21: llm.v1.GenerateOnceRequest.options:type_name -> llm.v1.CallOptions
-	40,  // 22: llm.v1.GenerateOnceRequest.prompt_parts:type_name -> llm.v1.PromptPart
-	31,  // 23: llm.v1.CompleteRequest.messages:type_name -> llm.v1.Message
-	36,  // 24: llm.v1.CompleteRequest.options:type_name -> llm.v1.CallOptions
-	48,  // 25: llm.v1.CompleteRequest.tools:type_name -> llm.v1.ToolDefinition
-	44,  // 26: llm.v1.CompleteResponse.reply:type_name -> llm.v1.AssistantReply
-	21,  // 27: llm.v1.CompleteStreamResponse.tool_call:type_name -> llm.v1.ToolCall
-	44,  // 28: llm.v1.CompleteStreamResponse.final_reply:type_name -> llm.v1.AssistantReply
-	21,  // 29: llm.v1.AssistantReply.tool_calls:type_name -> llm.v1.ToolCall
-	153, // 30: llm.v1.AssistantReply.usage:type_name -> llm.v1.TokenUsage
-	45,  // 31: llm.v1.ToolDefinition.inline_builtin:type_name -> llm.v1.ToolExecutionInlineBuiltin
-	46,  // 32: llm.v1.ToolDefinition.http_webhook:type_name -> llm.v1.ToolExecutionHttpWebhook
-	47,  // 33: llm.v1.ToolDefinition.delegate_to_client:type_name -> llm.v1.ToolExecutionDelegateToClient
-	49,  // 34: llm.v1.ToolDefinition.executor:type_name -> llm.v1.ToolExecutionExecutor
-	2,   // 35: llm.v1.ToolDefinition.classification:type_name -> llm.v1.ToolClassification
-	48,  // 36: llm.v1.EnsureSessionRequest.initial_tools:type_name -> llm.v1.ToolDefinition
-	223, // 37: llm.v1.EnsureSessionRequest.system_prompt_sections:type_name -> llm.v1.SystemPromptSection
-	3,   // 38: llm.v1.EnsureSessionRequest.tool_policy:type_name -> llm.v1.ToolPolicy
-	296, // 39: llm.v1.EnsureSessionRequest.tool_context:type_name -> llm.v1.EnsureSessionRequest.ToolContextEntry
-	223, // 40: llm.v1.AgentProfile.system_prompt_sections:type_name -> llm.v1.SystemPromptSection
-	52,  // 41: llm.v1.AgentProfile.tool_mapping:type_name -> llm.v1.ToolMapping
-	3,   // 42: llm.v1.AgentProfile.tool_policy:type_name -> llm.v1.ToolPolicy
-	4,   // 43: llm.v1.AgentProfile.customized:type_name -> llm.v1.AgentProfileOverlayField
-	52,  // 44: llm.v1.AgentProfileOverlay.tool_overrides:type_name -> llm.v1.ToolMapping
-	223, // 45: llm.v1.AgentProfileOverlay.section_replacements:type_name -> llm.v1.SystemPromptSection
-	223, // 46: llm.v1.AgentProfileOverlay.extra_sections:type_name -> llm.v1.SystemPromptSection
-	54,  // 47: llm.v1.GetAgentProfileOverlayResponse.overlay:type_name -> llm.v1.AgentProfileOverlay
-	53,  // 48: llm.v1.GetAgentProfileOverlayResponse.base:type_name -> llm.v1.AgentProfile
-	54,  // 49: llm.v1.SetAgentProfileOverlayRequest.overlay:type_name -> llm.v1.AgentProfileOverlay
-	54,  // 50: llm.v1.SetAgentProfileOverlayResponse.overlay:type_name -> llm.v1.AgentProfileOverlay
-	53,  // 51: llm.v1.SetAgentProfileOverlayResponse.profile:type_name -> llm.v1.AgentProfile
-	53,  // 52: llm.v1.ResetAgentProfileOverlayResponse.profile:type_name -> llm.v1.AgentProfile
-	223, // 53: llm.v1.CreateAgentProfileRequest.system_prompt_sections:type_name -> llm.v1.SystemPromptSection
-	52,  // 54: llm.v1.CreateAgentProfileRequest.tool_mapping:type_name -> llm.v1.ToolMapping
-	3,   // 55: llm.v1.CreateAgentProfileRequest.tool_policy:type_name -> llm.v1.ToolPolicy
-	53,  // 56: llm.v1.CreateAgentProfileResponse.profile:type_name -> llm.v1.AgentProfile
-	223, // 57: llm.v1.UpdateAgentProfileRequest.system_prompt_sections:type_name -> llm.v1.SystemPromptSection
-	52,  // 58: llm.v1.UpdateAgentProfileRequest.tool_mapping:type_name -> llm.v1.ToolMapping
-	3,   // 59: llm.v1.UpdateAgentProfileRequest.tool_policy:type_name -> llm.v1.ToolPolicy
-	53,  // 60: llm.v1.UpdateAgentProfileResponse.profile:type_name -> llm.v1.AgentProfile
-	53,  // 61: llm.v1.GetAgentProfileResponse.profile:type_name -> llm.v1.AgentProfile
-	53,  // 62: llm.v1.ListAgentProfilesResponse.profiles:type_name -> llm.v1.AgentProfile
-	48,  // 63: llm.v1.CreateSessionFromAgentProfileRequest.additional_tools:type_name -> llm.v1.ToolDefinition
-	297, // 64: llm.v1.CreateSessionFromAgentProfileRequest.tool_context:type_name -> llm.v1.CreateSessionFromAgentProfileRequest.ToolContextEntry
-	48,  // 65: llm.v1.RegisterSessionToolRequest.tool:type_name -> llm.v1.ToolDefinition
-	48,  // 66: llm.v1.ListSessionToolsResponse.tools:type_name -> llm.v1.ToolDefinition
-	48,  // 67: llm.v1.ListToolsResponse.tools:type_name -> llm.v1.ToolDefinition
-	31,  // 68: llm.v1.GetSessionHistoryResponse.messages:type_name -> llm.v1.Message
-	86,  // 69: llm.v1.GetSessionHistoryResponse.attachment_rows:type_name -> llm.v1.SessionAttachmentRow
-	87,  // 70: llm.v1.GetSessionHistoryResponse.tracked_documents:type_name -> llm.v1.TrackedDocumentRef
-	31,  // 71: llm.v1.ReplaceSessionHistoryRequest.messages:type_name -> llm.v1.Message
-	22,  // 72: llm.v1.UpsertSessionAttachmentRequest.attachment:type_name -> llm.v1.MessageAttachment
-	5,   // 73: llm.v1.LlmProviderInfo.type:type_name -> llm.v1.LlmProviderType
-	100, // 74: llm.v1.ListLlmProvidersResponse.providers:type_name -> llm.v1.LlmProviderInfo
-	5,   // 75: llm.v1.SupportedLlmProviderType.type:type_name -> llm.v1.LlmProviderType
-	104, // 76: llm.v1.ListSupportedLlmProviderTypesResponse.types:type_name -> llm.v1.SupportedLlmProviderType
-	101, // 77: llm.v1.ListLlmCatalogModelsResponse.models:type_name -> llm.v1.CatalogLlmModel
-	6,   // 78: llm.v1.CursorCliLlmConfig.cli_mode:type_name -> llm.v1.CursorCliMode
-	34,  // 79: llm.v1.OpenRouterLlmConfig.default_call_options:type_name -> llm.v1.OpenRouterCallOptions
-	5,   // 80: llm.v1.RegisterLlmProviderRequest.type:type_name -> llm.v1.LlmProviderType
-	111, // 81: llm.v1.RegisterLlmProviderRequest.anthropic:type_name -> llm.v1.AnthropicLlmConfig
-	112, // 82: llm.v1.RegisterLlmProviderRequest.openai:type_name -> llm.v1.OpenAiLlmConfig
-	113, // 83: llm.v1.RegisterLlmProviderRequest.ollama:type_name -> llm.v1.OllamaLlmConfig
-	114, // 84: llm.v1.RegisterLlmProviderRequest.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
-	115, // 85: llm.v1.RegisterLlmProviderRequest.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
-	118, // 86: llm.v1.RegisterLlmProviderRequest.bedrock:type_name -> llm.v1.BedrockLlmConfig
-	116, // 87: llm.v1.RegisterLlmProviderRequest.gemini:type_name -> llm.v1.GeminiLlmConfig
-	117, // 88: llm.v1.RegisterLlmProviderRequest.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
-	5,   // 89: llm.v1.GetLlmProviderConfigResponse.type:type_name -> llm.v1.LlmProviderType
-	111, // 90: llm.v1.GetLlmProviderConfigResponse.anthropic:type_name -> llm.v1.AnthropicLlmConfig
-	112, // 91: llm.v1.GetLlmProviderConfigResponse.openai:type_name -> llm.v1.OpenAiLlmConfig
-	113, // 92: llm.v1.GetLlmProviderConfigResponse.ollama:type_name -> llm.v1.OllamaLlmConfig
-	114, // 93: llm.v1.GetLlmProviderConfigResponse.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
-	115, // 94: llm.v1.GetLlmProviderConfigResponse.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
-	118, // 95: llm.v1.GetLlmProviderConfigResponse.bedrock:type_name -> llm.v1.BedrockLlmConfig
-	116, // 96: llm.v1.GetLlmProviderConfigResponse.gemini:type_name -> llm.v1.GeminiLlmConfig
-	117, // 97: llm.v1.GetLlmProviderConfigResponse.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
-	5,   // 98: llm.v1.UpdateLlmProviderConfigRequest.type:type_name -> llm.v1.LlmProviderType
-	111, // 99: llm.v1.UpdateLlmProviderConfigRequest.anthropic:type_name -> llm.v1.AnthropicLlmConfig
-	112, // 100: llm.v1.UpdateLlmProviderConfigRequest.openai:type_name -> llm.v1.OpenAiLlmConfig
-	113, // 101: llm.v1.UpdateLlmProviderConfigRequest.ollama:type_name -> llm.v1.OllamaLlmConfig
-	114, // 102: llm.v1.UpdateLlmProviderConfigRequest.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
-	115, // 103: llm.v1.UpdateLlmProviderConfigRequest.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
-	118, // 104: llm.v1.UpdateLlmProviderConfigRequest.bedrock:type_name -> llm.v1.BedrockLlmConfig
-	116, // 105: llm.v1.UpdateLlmProviderConfigRequest.gemini:type_name -> llm.v1.GeminiLlmConfig
-	117, // 106: llm.v1.UpdateLlmProviderConfigRequest.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
-	5,   // 107: llm.v1.DiscoverProviderBinariesRequest.provider_type:type_name -> llm.v1.LlmProviderType
-	128, // 108: llm.v1.DiscoverProviderBinariesResponse.binaries:type_name -> llm.v1.DiscoveredProviderBinary
-	5,   // 109: llm.v1.CheckProviderConnectionRequest.provider_type:type_name -> llm.v1.LlmProviderType
-	111, // 110: llm.v1.CheckProviderConnectionRequest.anthropic:type_name -> llm.v1.AnthropicLlmConfig
-	112, // 111: llm.v1.CheckProviderConnectionRequest.openai:type_name -> llm.v1.OpenAiLlmConfig
-	113, // 112: llm.v1.CheckProviderConnectionRequest.ollama:type_name -> llm.v1.OllamaLlmConfig
-	114, // 113: llm.v1.CheckProviderConnectionRequest.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
-	115, // 114: llm.v1.CheckProviderConnectionRequest.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
-	118, // 115: llm.v1.CheckProviderConnectionRequest.bedrock:type_name -> llm.v1.BedrockLlmConfig
-	116, // 116: llm.v1.CheckProviderConnectionRequest.gemini:type_name -> llm.v1.GeminiLlmConfig
-	117, // 117: llm.v1.CheckProviderConnectionRequest.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
-	7,   // 118: llm.v1.CheckProviderConnectionResponse.status:type_name -> llm.v1.ProviderConnectionStatus
-	295, // 119: llm.v1.CheckProviderConnectionResponse.error:type_name -> llm.v1.LlmError
-	8,   // 120: llm.v1.CheckProviderConnectionResponse.credential_source:type_name -> llm.v1.CredentialSource
-	131, // 121: llm.v1.CheckProviderConnectionResponse.caller_identity:type_name -> llm.v1.CallerIdentity
-	5,   // 122: llm.v1.ProviderAuthCommandStart.provider_type:type_name -> llm.v1.LlmProviderType
-	5,   // 123: llm.v1.StartProviderAuthSessionRequest.provider_type:type_name -> llm.v1.LlmProviderType
-	134, // 124: llm.v1.SendProviderAuthInputRequest.resize:type_name -> llm.v1.ProviderAuthCommandResize
-	133, // 125: llm.v1.ProviderAuthCommandInput.start:type_name -> llm.v1.ProviderAuthCommandStart
-	134, // 126: llm.v1.ProviderAuthCommandInput.resize:type_name -> llm.v1.ProviderAuthCommandResize
-	144, // 127: llm.v1.RegisterUserEmbeddingProviderRequest.ollama:type_name -> llm.v1.UserOllamaEmbeddingConfig
-	145, // 128: llm.v1.RegisterUserEmbeddingProviderRequest.openai_compat:type_name -> llm.v1.UserOpenAiCompatEmbeddingConfig
-	146, // 129: llm.v1.RegisterUserEmbeddingProviderRequest.bedrock:type_name -> llm.v1.UserBedrockEmbeddingConfig
-	9,   // 130: llm.v1.QueryUsageRequest.group_by:type_name -> llm.v1.UsageGroupBy
-	155, // 131: llm.v1.QueryUsageResponse.rows:type_name -> llm.v1.UsageRow
-	156, // 132: llm.v1.QueryUsageResponse.totals:type_name -> llm.v1.UsageTotal
-	159, // 133: llm.v1.QueryToolUsageResponse.stats:type_name -> llm.v1.ToolUsageStat
-	153, // 134: llm.v1.EvAssistantTurnFinished.usage:type_name -> llm.v1.TokenUsage
-	22,  // 135: llm.v1.QueuedMessage.attachments:type_name -> llm.v1.MessageAttachment
-	178, // 136: llm.v1.QueuedMessage.turn_options:type_name -> llm.v1.TurnOptions
-	177, // 137: llm.v1.EvTurnQueued.entry:type_name -> llm.v1.QueuedMessage
-	177, // 138: llm.v1.EvQueueChanged.queue:type_name -> llm.v1.QueuedMessage
-	161, // 139: llm.v1.ConversationStreamFrame.user_turn_committed:type_name -> llm.v1.EvUserTurnCommitted
-	162, // 140: llm.v1.ConversationStreamFrame.assistant_turn_started:type_name -> llm.v1.EvAssistantTurnStarted
-	163, // 141: llm.v1.ConversationStreamFrame.assistant_thinking_delta:type_name -> llm.v1.EvAssistantThinkingDelta
-	165, // 142: llm.v1.ConversationStreamFrame.assistant_text_delta:type_name -> llm.v1.EvAssistantTextDelta
-	166, // 143: llm.v1.ConversationStreamFrame.tool_call_stream_started:type_name -> llm.v1.EvToolCallStreamStarted
-	167, // 144: llm.v1.ConversationStreamFrame.tool_call_args_delta:type_name -> llm.v1.EvToolCallArgsDelta
-	168, // 145: llm.v1.ConversationStreamFrame.tool_call_stream_finished:type_name -> llm.v1.EvToolCallStreamFinished
-	169, // 146: llm.v1.ConversationStreamFrame.tool_execution_started:type_name -> llm.v1.EvToolExecutionStarted
-	170, // 147: llm.v1.ConversationStreamFrame.tool_execution_finished:type_name -> llm.v1.EvToolExecutionFinished
-	171, // 148: llm.v1.ConversationStreamFrame.assistant_turn_finished:type_name -> llm.v1.EvAssistantTurnFinished
-	172, // 149: llm.v1.ConversationStreamFrame.assistant_turn_failed:type_name -> llm.v1.EvAssistantTurnFailed
-	173, // 150: llm.v1.ConversationStreamFrame.conversation_aborted:type_name -> llm.v1.EvConversationAborted
-	44,  // 151: llm.v1.ConversationStreamFrame.stream_complete:type_name -> llm.v1.AssistantReply
-	164, // 152: llm.v1.ConversationStreamFrame.assistant_activity_snapshot:type_name -> llm.v1.EvAssistantActivitySnapshot
-	174, // 153: llm.v1.ConversationStreamFrame.session_status:type_name -> llm.v1.EvSessionStatus
-	175, // 154: llm.v1.ConversationStreamFrame.session_title_changed:type_name -> llm.v1.EvSessionTitleChanged
-	176, // 155: llm.v1.ConversationStreamFrame.todos_updated:type_name -> llm.v1.EvTodosUpdated
-	180, // 156: llm.v1.ConversationStreamFrame.queue_changed:type_name -> llm.v1.EvQueueChanged
-	181, // 157: llm.v1.ConversationStreamFrame.attachment_upserted:type_name -> llm.v1.EvAttachmentUpserted
-	182, // 158: llm.v1.ConversationStreamFrame.attachment_deleted:type_name -> llm.v1.EvAttachmentDeleted
-	179, // 159: llm.v1.ConversationStreamFrame.turn_queued:type_name -> llm.v1.EvTurnQueued
-	222, // 160: llm.v1.ConversationStreamFrame.turn_result:type_name -> llm.v1.TurnResult
-	22,  // 161: llm.v1.EnqueueMessageRequest.attachments:type_name -> llm.v1.MessageAttachment
-	178, // 162: llm.v1.EnqueueMessageRequest.turn_options:type_name -> llm.v1.TurnOptions
-	177, // 163: llm.v1.EnqueueMessageResponse.entry:type_name -> llm.v1.QueuedMessage
-	177, // 164: llm.v1.AnswerAskCardResponse.entry:type_name -> llm.v1.QueuedMessage
-	194, // 165: llm.v1.ListOpenAskCardsResponse.cards:type_name -> llm.v1.OpenAskCard
-	194, // 166: llm.v1.AskCardChange.card:type_name -> llm.v1.OpenAskCard
-	177, // 167: llm.v1.ListQueueResponse.queue:type_name -> llm.v1.QueuedMessage
-	177, // 168: llm.v1.ReorderQueueResponse.queue:type_name -> llm.v1.QueuedMessage
-	177, // 169: llm.v1.ClaimNextQueuedMessageResponse.entry:type_name -> llm.v1.QueuedMessage
-	31,  // 170: llm.v1.ChatStreamRequest.messages:type_name -> llm.v1.Message
-	36,  // 171: llm.v1.ChatStreamRequest.options:type_name -> llm.v1.CallOptions
-	223, // 172: llm.v1.ChatStreamRequest.system_prompt_sections:type_name -> llm.v1.SystemPromptSection
-	30,  // 173: llm.v1.ChatStreamRequest.tracked_documents:type_name -> llm.v1.TrackedDocument
-	178, // 174: llm.v1.ChatStreamRequest.turn_options:type_name -> llm.v1.TurnOptions
-	298, // 175: llm.v1.ChatStreamRequest.tool_context:type_name -> llm.v1.ChatStreamRequest.ToolContextEntry
-	218, // 176: llm.v1.ChatStreamRequest.result_spec:type_name -> llm.v1.ResultSpec
-	10,  // 177: llm.v1.HookRequest.kind:type_name -> llm.v1.HookKind
-	11,  // 178: llm.v1.HookVerdict.verdict:type_name -> llm.v1.HookVerdictKind
-	12,  // 179: llm.v1.TurnResult.failure:type_name -> llm.v1.TurnResultFailure
-	221, // 180: llm.v1.TurnResult.last_errors:type_name -> llm.v1.ResultValidationErrors
-	228, // 181: llm.v1.ListTurnDecorationsResponse.decorations:type_name -> llm.v1.TurnDecoration
-	231, // 182: llm.v1.GetSessionTurnBreakdownResponse.turns:type_name -> llm.v1.TurnUsageEntry
-	236, // 183: llm.v1.GetTokenUsageTimelineResponse.buckets:type_name -> llm.v1.TokenUsageBucket
-	239, // 184: llm.v1.GetTokenSavingsTimelineResponse.buckets:type_name -> llm.v1.TokenSavingsBucket
-	299, // 185: llm.v1.SessionMeta.tags:type_name -> llm.v1.SessionMeta.TagsEntry
-	300, // 186: llm.v1.SessionSummary.tags:type_name -> llm.v1.SessionSummary.TagsEntry
-	247, // 187: llm.v1.GetSessionResponse.meta:type_name -> llm.v1.SessionMeta
-	247, // 188: llm.v1.SetSessionMetaRequest.meta:type_name -> llm.v1.SessionMeta
-	13,  // 189: llm.v1.ListSessionsRequest.sort_by:type_name -> llm.v1.SessionSortField
-	14,  // 190: llm.v1.ListSessionsRequest.order:type_name -> llm.v1.SessionSortOrder
-	301, // 191: llm.v1.ListSessionsRequest.tag_filters:type_name -> llm.v1.ListSessionsRequest.TagFiltersEntry
-	248, // 192: llm.v1.ListSessionsResponse.sessions:type_name -> llm.v1.SessionSummary
-	302, // 193: llm.v1.UpdateSessionTagsRequest.tags:type_name -> llm.v1.UpdateSessionTagsRequest.TagsEntry
-	303, // 194: llm.v1.UpdateSessionTagsResponse.tags:type_name -> llm.v1.UpdateSessionTagsResponse.TagsEntry
-	258, // 195: llm.v1.GetStorageStatsResponse.tables:type_name -> llm.v1.StorageTableStat
-	259, // 196: llm.v1.GetStorageStatsResponse.largest_sessions:type_name -> llm.v1.StorageSessionStat
-	275, // 197: llm.v1.ToolExecutionResult.attachments:type_name -> llm.v1.ToolResultAttachment
-	48,  // 198: llm.v1.ExecutorHello.tools:type_name -> llm.v1.ToolDefinition
-	278, // 199: llm.v1.ExecutorHelloAck.rejected_tools:type_name -> llm.v1.RejectedTool
-	15,  // 200: llm.v1.ExecutorToolCall.origin:type_name -> llm.v1.ToolCallOrigin
-	304, // 201: llm.v1.ExecutorToolCall.tool_context:type_name -> llm.v1.ExecutorToolCall.ToolContextEntry
-	275, // 202: llm.v1.ToolCallOutput.attachments:type_name -> llm.v1.ToolResultAttachment
-	22,  // 203: llm.v1.ToolCallOutput.cards:type_name -> llm.v1.MessageAttachment
-	282, // 204: llm.v1.ToolCallResult.output:type_name -> llm.v1.ToolCallOutput
-	283, // 205: llm.v1.ToolCallResult.failure:type_name -> llm.v1.ToolCallFailure
-	273, // 206: llm.v1.ToolProviderToServer.hello:type_name -> llm.v1.ToolProviderHello
-	276, // 207: llm.v1.ToolProviderToServer.result:type_name -> llm.v1.ToolExecutionResult
-	277, // 208: llm.v1.ToolProviderToServer.executor_hello:type_name -> llm.v1.ExecutorHello
-	284, // 209: llm.v1.ToolProviderToServer.tool_call_result:type_name -> llm.v1.ToolCallResult
-	274, // 210: llm.v1.ToolServerToProvider.invoke:type_name -> llm.v1.ToolExecutionInvoke
-	279, // 211: llm.v1.ToolServerToProvider.executor_hello_ack:type_name -> llm.v1.ExecutorHelloAck
-	280, // 212: llm.v1.ToolServerToProvider.tool_call:type_name -> llm.v1.ExecutorToolCall
-	281, // 213: llm.v1.ToolServerToProvider.tool_call_cancel:type_name -> llm.v1.ToolCallCancel
-	16,  // 214: llm.v1.LlmError.kind:type_name -> llm.v1.LlmErrorKind
-	5,   // 215: llm.v1.LlmError.provider_type:type_name -> llm.v1.LlmProviderType
-	305, // 216: llm.v1.LlmError.retry_after:type_name -> google.protobuf.Duration
-	285, // 217: llm.v1.ToolProviderService.Connect:input_type -> llm.v1.ToolProviderToServer
-	39,  // 218: llm.v1.LlmService.GenerateOnce:input_type -> llm.v1.GenerateOnceRequest
-	41,  // 219: llm.v1.LlmService.Complete:input_type -> llm.v1.CompleteRequest
-	41,  // 220: llm.v1.LlmService.CompleteStream:input_type -> llm.v1.CompleteRequest
-	217, // 221: llm.v1.LlmService.ChatStream:input_type -> llm.v1.ChatStreamRequest
-	90,  // 222: llm.v1.LlmService.CancelTurn:input_type -> llm.v1.CancelTurnRequest
-	287, // 223: llm.v1.LlmService.InvokeTool:input_type -> llm.v1.InvokeToolRequest
-	89,  // 224: llm.v1.LlmService.SubscribeSessionEvents:input_type -> llm.v1.SubscribeSessionEventsRequest
-	224, // 225: llm.v1.LlmService.SubmitToolResults:input_type -> llm.v1.SubmitToolResultsRequest
-	85,  // 226: llm.v1.LlmService.GetSessionHistory:input_type -> llm.v1.GetSessionHistoryRequest
-	92,  // 227: llm.v1.LlmService.ReplaceSessionHistory:input_type -> llm.v1.ReplaceSessionHistoryRequest
-	94,  // 228: llm.v1.LlmService.UpsertSessionAttachment:input_type -> llm.v1.UpsertSessionAttachmentRequest
-	96,  // 229: llm.v1.LlmService.DeleteSessionAttachment:input_type -> llm.v1.DeleteSessionAttachmentRequest
-	98,  // 230: llm.v1.LlmService.PatchAssistantMessageContent:input_type -> llm.v1.PatchAssistantMessageContentRequest
-	192, // 231: llm.v1.LlmService.AnswerAskCard:input_type -> llm.v1.AnswerAskCardRequest
-	195, // 232: llm.v1.LlmService.ListOpenAskCards:input_type -> llm.v1.ListOpenAskCardsRequest
-	197, // 233: llm.v1.LlmService.SubscribeAskCards:input_type -> llm.v1.SubscribeAskCardsRequest
-	50,  // 234: llm.v1.LlmService.EnsureSession:input_type -> llm.v1.EnsureSessionRequest
-	73,  // 235: llm.v1.LlmService.UpdateSessionLlm:input_type -> llm.v1.UpdateSessionLlmRequest
-	75,  // 236: llm.v1.LlmService.DestroySession:input_type -> llm.v1.DestroySessionRequest
-	77,  // 237: llm.v1.LlmService.RegisterSessionTool:input_type -> llm.v1.RegisterSessionToolRequest
-	79,  // 238: llm.v1.LlmService.UnregisterSessionTool:input_type -> llm.v1.UnregisterSessionToolRequest
-	81,  // 239: llm.v1.LlmService.ListSessionTools:input_type -> llm.v1.ListSessionToolsRequest
-	83,  // 240: llm.v1.LlmService.ListTools:input_type -> llm.v1.ListToolsRequest
-	61,  // 241: llm.v1.LlmService.CreateAgentProfile:input_type -> llm.v1.CreateAgentProfileRequest
-	63,  // 242: llm.v1.LlmService.UpdateAgentProfile:input_type -> llm.v1.UpdateAgentProfileRequest
-	65,  // 243: llm.v1.LlmService.DeleteAgentProfile:input_type -> llm.v1.DeleteAgentProfileRequest
-	67,  // 244: llm.v1.LlmService.GetAgentProfile:input_type -> llm.v1.GetAgentProfileRequest
-	69,  // 245: llm.v1.LlmService.ListAgentProfiles:input_type -> llm.v1.ListAgentProfilesRequest
-	55,  // 246: llm.v1.LlmService.GetAgentProfileOverlay:input_type -> llm.v1.GetAgentProfileOverlayRequest
-	57,  // 247: llm.v1.LlmService.SetAgentProfileOverlay:input_type -> llm.v1.SetAgentProfileOverlayRequest
-	59,  // 248: llm.v1.LlmService.ResetAgentProfileOverlay:input_type -> llm.v1.ResetAgentProfileOverlayRequest
-	71,  // 249: llm.v1.LlmService.CreateSessionFromAgentProfile:input_type -> llm.v1.CreateSessionFromAgentProfileRequest
-	102, // 250: llm.v1.LlmService.ListLlmProviders:input_type -> llm.v1.ListLlmProvidersRequest
-	105, // 251: llm.v1.LlmService.ListSupportedLlmProviderTypes:input_type -> llm.v1.ListSupportedLlmProviderTypesRequest
-	107, // 252: llm.v1.LlmService.RefreshLlmProviderModels:input_type -> llm.v1.RefreshLlmProviderModelsRequest
-	109, // 253: llm.v1.LlmService.ListLlmCatalogModels:input_type -> llm.v1.ListLlmCatalogModelsRequest
-	119, // 254: llm.v1.LlmService.RegisterLlmProvider:input_type -> llm.v1.RegisterLlmProviderRequest
-	121, // 255: llm.v1.LlmService.UnregisterLlmProvider:input_type -> llm.v1.UnregisterLlmProviderRequest
-	123, // 256: llm.v1.LlmService.GetLlmProviderConfig:input_type -> llm.v1.GetLlmProviderConfigRequest
-	125, // 257: llm.v1.LlmService.UpdateLlmProviderConfig:input_type -> llm.v1.UpdateLlmProviderConfigRequest
-	142, // 258: llm.v1.LlmService.RunProviderAuthCommand:input_type -> llm.v1.ProviderAuthCommandInput
-	127, // 259: llm.v1.LlmService.DiscoverProviderBinaries:input_type -> llm.v1.DiscoverProviderBinariesRequest
-	130, // 260: llm.v1.LlmService.CheckProviderConnection:input_type -> llm.v1.CheckProviderConnectionRequest
-	135, // 261: llm.v1.LlmService.StartProviderAuthSession:input_type -> llm.v1.StartProviderAuthSessionRequest
-	137, // 262: llm.v1.LlmService.StreamProviderAuthOutput:input_type -> llm.v1.StreamProviderAuthOutputRequest
-	138, // 263: llm.v1.LlmService.SendProviderAuthInput:input_type -> llm.v1.SendProviderAuthInputRequest
-	140, // 264: llm.v1.LlmService.EndProviderAuthSession:input_type -> llm.v1.EndProviderAuthSessionRequest
-	147, // 265: llm.v1.LlmService.RegisterUserEmbeddingProvider:input_type -> llm.v1.RegisterUserEmbeddingProviderRequest
-	149, // 266: llm.v1.LlmService.UnregisterUserEmbeddingProvider:input_type -> llm.v1.UnregisterUserEmbeddingProviderRequest
-	151, // 267: llm.v1.LlmService.ListEmbeddingProviders:input_type -> llm.v1.ListEmbeddingProvidersRequest
-	226, // 268: llm.v1.LlmService.GetSessionTokenUsage:input_type -> llm.v1.GetSessionTokenUsageRequest
-	229, // 269: llm.v1.LlmService.ListTurnDecorations:input_type -> llm.v1.ListTurnDecorationsRequest
-	232, // 270: llm.v1.LlmService.GetSessionTurnBreakdown:input_type -> llm.v1.GetSessionTurnBreakdownRequest
-	234, // 271: llm.v1.LlmService.GetScopeTokenMetrics:input_type -> llm.v1.GetScopeTokenMetricsRequest
-	240, // 272: llm.v1.LlmService.GetTokenSavingsTimeline:input_type -> llm.v1.GetTokenSavingsTimelineRequest
-	237, // 273: llm.v1.LlmService.GetTokenUsageTimeline:input_type -> llm.v1.GetTokenUsageTimelineRequest
-	154, // 274: llm.v1.LlmService.QueryUsage:input_type -> llm.v1.QueryUsageRequest
-	158, // 275: llm.v1.LlmService.QueryToolUsage:input_type -> llm.v1.QueryToolUsageRequest
-	242, // 276: llm.v1.LlmService.GetToolResultOriginal:input_type -> llm.v1.GetToolResultOriginalRequest
-	244, // 277: llm.v1.LlmService.UpdateSessionCompressionSettings:input_type -> llm.v1.UpdateSessionCompressionSettingsRequest
-	184, // 278: llm.v1.LlmService.UpsertSessionDraft:input_type -> llm.v1.UpsertSessionDraftRequest
-	186, // 279: llm.v1.LlmService.GetSessionDraft:input_type -> llm.v1.GetSessionDraftRequest
-	188, // 280: llm.v1.LlmService.ClearSessionDraft:input_type -> llm.v1.ClearSessionDraftRequest
-	190, // 281: llm.v1.LlmService.EnqueueMessage:input_type -> llm.v1.EnqueueMessageRequest
-	199, // 282: llm.v1.LlmService.ListQueue:input_type -> llm.v1.ListQueueRequest
-	201, // 283: llm.v1.LlmService.RemoveQueuedMessage:input_type -> llm.v1.RemoveQueuedMessageRequest
-	203, // 284: llm.v1.LlmService.ReorderQueue:input_type -> llm.v1.ReorderQueueRequest
-	205, // 285: llm.v1.LlmService.SetQueuePaused:input_type -> llm.v1.SetQueuePausedRequest
-	207, // 286: llm.v1.LlmService.ClaimNextQueuedMessage:input_type -> llm.v1.ClaimNextQueuedMessageRequest
-	209, // 287: llm.v1.LlmService.HeartbeatQueuedMessage:input_type -> llm.v1.HeartbeatQueuedMessageRequest
-	211, // 288: llm.v1.LlmService.MarkQueuedMessageStarted:input_type -> llm.v1.MarkQueuedMessageStartedRequest
-	213, // 289: llm.v1.LlmService.RetireQueuedMessage:input_type -> llm.v1.RetireQueuedMessageRequest
-	215, // 290: llm.v1.LlmService.ReleaseQueuedMessage:input_type -> llm.v1.ReleaseQueuedMessageRequest
-	249, // 291: llm.v1.LlmService.GetSession:input_type -> llm.v1.GetSessionRequest
-	251, // 292: llm.v1.LlmService.SetSessionMeta:input_type -> llm.v1.SetSessionMetaRequest
-	253, // 293: llm.v1.LlmService.ListSessions:input_type -> llm.v1.ListSessionsRequest
-	255, // 294: llm.v1.LlmService.UpdateSessionTags:input_type -> llm.v1.UpdateSessionTagsRequest
-	269, // 295: llm.v1.LlmService.SetSessionCursor:input_type -> llm.v1.SetSessionCursorRequest
-	271, // 296: llm.v1.LlmService.AdvanceSessionCursor:input_type -> llm.v1.AdvanceSessionCursorRequest
-	265, // 297: llm.v1.LlmService.DeleteSession:input_type -> llm.v1.DeleteSessionRequest
-	257, // 298: llm.v1.LlmService.GetStorageStats:input_type -> llm.v1.GetStorageStatsRequest
-	261, // 299: llm.v1.LlmService.DeleteSessions:input_type -> llm.v1.DeleteSessionsRequest
-	263, // 300: llm.v1.LlmService.Compact:input_type -> llm.v1.CompactRequest
-	267, // 301: llm.v1.LlmService.ForkSession:input_type -> llm.v1.ForkSessionRequest
-	289, // 302: llm.v1.SessionCacheService.Get:input_type -> llm.v1.SessionCacheGetRequest
-	291, // 303: llm.v1.SessionCacheService.Set:input_type -> llm.v1.SessionCacheSetRequest
-	293, // 304: llm.v1.SessionCacheService.Delete:input_type -> llm.v1.SessionCacheDeleteRequest
-	286, // 305: llm.v1.ToolProviderService.Connect:output_type -> llm.v1.ToolServerToProvider
-	44,  // 306: llm.v1.LlmService.GenerateOnce:output_type -> llm.v1.AssistantReply
-	42,  // 307: llm.v1.LlmService.Complete:output_type -> llm.v1.CompleteResponse
-	43,  // 308: llm.v1.LlmService.CompleteStream:output_type -> llm.v1.CompleteStreamResponse
-	183, // 309: llm.v1.LlmService.ChatStream:output_type -> llm.v1.ConversationStreamFrame
-	91,  // 310: llm.v1.LlmService.CancelTurn:output_type -> llm.v1.CancelTurnResponse
-	288, // 311: llm.v1.LlmService.InvokeTool:output_type -> llm.v1.InvokeToolResponse
-	183, // 312: llm.v1.LlmService.SubscribeSessionEvents:output_type -> llm.v1.ConversationStreamFrame
-	225, // 313: llm.v1.LlmService.SubmitToolResults:output_type -> llm.v1.SubmitToolResultsResponse
-	88,  // 314: llm.v1.LlmService.GetSessionHistory:output_type -> llm.v1.GetSessionHistoryResponse
-	93,  // 315: llm.v1.LlmService.ReplaceSessionHistory:output_type -> llm.v1.ReplaceSessionHistoryResponse
-	95,  // 316: llm.v1.LlmService.UpsertSessionAttachment:output_type -> llm.v1.UpsertSessionAttachmentResponse
-	97,  // 317: llm.v1.LlmService.DeleteSessionAttachment:output_type -> llm.v1.DeleteSessionAttachmentResponse
-	99,  // 318: llm.v1.LlmService.PatchAssistantMessageContent:output_type -> llm.v1.PatchAssistantMessageContentResponse
-	193, // 319: llm.v1.LlmService.AnswerAskCard:output_type -> llm.v1.AnswerAskCardResponse
-	196, // 320: llm.v1.LlmService.ListOpenAskCards:output_type -> llm.v1.ListOpenAskCardsResponse
-	198, // 321: llm.v1.LlmService.SubscribeAskCards:output_type -> llm.v1.AskCardChange
-	51,  // 322: llm.v1.LlmService.EnsureSession:output_type -> llm.v1.EnsureSessionResponse
-	74,  // 323: llm.v1.LlmService.UpdateSessionLlm:output_type -> llm.v1.UpdateSessionLlmResponse
-	76,  // 324: llm.v1.LlmService.DestroySession:output_type -> llm.v1.DestroySessionResponse
-	78,  // 325: llm.v1.LlmService.RegisterSessionTool:output_type -> llm.v1.RegisterSessionToolResponse
-	80,  // 326: llm.v1.LlmService.UnregisterSessionTool:output_type -> llm.v1.UnregisterSessionToolResponse
-	82,  // 327: llm.v1.LlmService.ListSessionTools:output_type -> llm.v1.ListSessionToolsResponse
-	84,  // 328: llm.v1.LlmService.ListTools:output_type -> llm.v1.ListToolsResponse
-	62,  // 329: llm.v1.LlmService.CreateAgentProfile:output_type -> llm.v1.CreateAgentProfileResponse
-	64,  // 330: llm.v1.LlmService.UpdateAgentProfile:output_type -> llm.v1.UpdateAgentProfileResponse
-	66,  // 331: llm.v1.LlmService.DeleteAgentProfile:output_type -> llm.v1.DeleteAgentProfileResponse
-	68,  // 332: llm.v1.LlmService.GetAgentProfile:output_type -> llm.v1.GetAgentProfileResponse
-	70,  // 333: llm.v1.LlmService.ListAgentProfiles:output_type -> llm.v1.ListAgentProfilesResponse
-	56,  // 334: llm.v1.LlmService.GetAgentProfileOverlay:output_type -> llm.v1.GetAgentProfileOverlayResponse
-	58,  // 335: llm.v1.LlmService.SetAgentProfileOverlay:output_type -> llm.v1.SetAgentProfileOverlayResponse
-	60,  // 336: llm.v1.LlmService.ResetAgentProfileOverlay:output_type -> llm.v1.ResetAgentProfileOverlayResponse
-	72,  // 337: llm.v1.LlmService.CreateSessionFromAgentProfile:output_type -> llm.v1.CreateSessionFromAgentProfileResponse
-	103, // 338: llm.v1.LlmService.ListLlmProviders:output_type -> llm.v1.ListLlmProvidersResponse
-	106, // 339: llm.v1.LlmService.ListSupportedLlmProviderTypes:output_type -> llm.v1.ListSupportedLlmProviderTypesResponse
-	108, // 340: llm.v1.LlmService.RefreshLlmProviderModels:output_type -> llm.v1.RefreshLlmProviderModelsResponse
-	110, // 341: llm.v1.LlmService.ListLlmCatalogModels:output_type -> llm.v1.ListLlmCatalogModelsResponse
-	120, // 342: llm.v1.LlmService.RegisterLlmProvider:output_type -> llm.v1.RegisterLlmProviderResponse
-	122, // 343: llm.v1.LlmService.UnregisterLlmProvider:output_type -> llm.v1.UnregisterLlmProviderResponse
-	124, // 344: llm.v1.LlmService.GetLlmProviderConfig:output_type -> llm.v1.GetLlmProviderConfigResponse
-	126, // 345: llm.v1.LlmService.UpdateLlmProviderConfig:output_type -> llm.v1.UpdateLlmProviderConfigResponse
-	143, // 346: llm.v1.LlmService.RunProviderAuthCommand:output_type -> llm.v1.ProviderAuthCommandOutput
-	129, // 347: llm.v1.LlmService.DiscoverProviderBinaries:output_type -> llm.v1.DiscoverProviderBinariesResponse
-	132, // 348: llm.v1.LlmService.CheckProviderConnection:output_type -> llm.v1.CheckProviderConnectionResponse
-	136, // 349: llm.v1.LlmService.StartProviderAuthSession:output_type -> llm.v1.StartProviderAuthSessionResponse
-	143, // 350: llm.v1.LlmService.StreamProviderAuthOutput:output_type -> llm.v1.ProviderAuthCommandOutput
-	139, // 351: llm.v1.LlmService.SendProviderAuthInput:output_type -> llm.v1.SendProviderAuthInputResponse
-	141, // 352: llm.v1.LlmService.EndProviderAuthSession:output_type -> llm.v1.EndProviderAuthSessionResponse
-	148, // 353: llm.v1.LlmService.RegisterUserEmbeddingProvider:output_type -> llm.v1.RegisterUserEmbeddingProviderResponse
-	150, // 354: llm.v1.LlmService.UnregisterUserEmbeddingProvider:output_type -> llm.v1.UnregisterUserEmbeddingProviderResponse
-	152, // 355: llm.v1.LlmService.ListEmbeddingProviders:output_type -> llm.v1.ListEmbeddingProvidersResponse
-	227, // 356: llm.v1.LlmService.GetSessionTokenUsage:output_type -> llm.v1.GetSessionTokenUsageResponse
-	230, // 357: llm.v1.LlmService.ListTurnDecorations:output_type -> llm.v1.ListTurnDecorationsResponse
-	233, // 358: llm.v1.LlmService.GetSessionTurnBreakdown:output_type -> llm.v1.GetSessionTurnBreakdownResponse
-	235, // 359: llm.v1.LlmService.GetScopeTokenMetrics:output_type -> llm.v1.GetScopeTokenMetricsResponse
-	241, // 360: llm.v1.LlmService.GetTokenSavingsTimeline:output_type -> llm.v1.GetTokenSavingsTimelineResponse
-	238, // 361: llm.v1.LlmService.GetTokenUsageTimeline:output_type -> llm.v1.GetTokenUsageTimelineResponse
-	157, // 362: llm.v1.LlmService.QueryUsage:output_type -> llm.v1.QueryUsageResponse
-	160, // 363: llm.v1.LlmService.QueryToolUsage:output_type -> llm.v1.QueryToolUsageResponse
-	243, // 364: llm.v1.LlmService.GetToolResultOriginal:output_type -> llm.v1.GetToolResultOriginalResponse
-	245, // 365: llm.v1.LlmService.UpdateSessionCompressionSettings:output_type -> llm.v1.UpdateSessionCompressionSettingsResponse
-	185, // 366: llm.v1.LlmService.UpsertSessionDraft:output_type -> llm.v1.UpsertSessionDraftResponse
-	187, // 367: llm.v1.LlmService.GetSessionDraft:output_type -> llm.v1.GetSessionDraftResponse
-	189, // 368: llm.v1.LlmService.ClearSessionDraft:output_type -> llm.v1.ClearSessionDraftResponse
-	191, // 369: llm.v1.LlmService.EnqueueMessage:output_type -> llm.v1.EnqueueMessageResponse
-	200, // 370: llm.v1.LlmService.ListQueue:output_type -> llm.v1.ListQueueResponse
-	202, // 371: llm.v1.LlmService.RemoveQueuedMessage:output_type -> llm.v1.RemoveQueuedMessageResponse
-	204, // 372: llm.v1.LlmService.ReorderQueue:output_type -> llm.v1.ReorderQueueResponse
-	206, // 373: llm.v1.LlmService.SetQueuePaused:output_type -> llm.v1.SetQueuePausedResponse
-	208, // 374: llm.v1.LlmService.ClaimNextQueuedMessage:output_type -> llm.v1.ClaimNextQueuedMessageResponse
-	210, // 375: llm.v1.LlmService.HeartbeatQueuedMessage:output_type -> llm.v1.HeartbeatQueuedMessageResponse
-	212, // 376: llm.v1.LlmService.MarkQueuedMessageStarted:output_type -> llm.v1.MarkQueuedMessageStartedResponse
-	214, // 377: llm.v1.LlmService.RetireQueuedMessage:output_type -> llm.v1.RetireQueuedMessageResponse
-	216, // 378: llm.v1.LlmService.ReleaseQueuedMessage:output_type -> llm.v1.ReleaseQueuedMessageResponse
-	250, // 379: llm.v1.LlmService.GetSession:output_type -> llm.v1.GetSessionResponse
-	252, // 380: llm.v1.LlmService.SetSessionMeta:output_type -> llm.v1.SetSessionMetaResponse
-	254, // 381: llm.v1.LlmService.ListSessions:output_type -> llm.v1.ListSessionsResponse
-	256, // 382: llm.v1.LlmService.UpdateSessionTags:output_type -> llm.v1.UpdateSessionTagsResponse
-	270, // 383: llm.v1.LlmService.SetSessionCursor:output_type -> llm.v1.SetSessionCursorResponse
-	272, // 384: llm.v1.LlmService.AdvanceSessionCursor:output_type -> llm.v1.AdvanceSessionCursorResponse
-	266, // 385: llm.v1.LlmService.DeleteSession:output_type -> llm.v1.DeleteSessionResponse
-	260, // 386: llm.v1.LlmService.GetStorageStats:output_type -> llm.v1.GetStorageStatsResponse
-	262, // 387: llm.v1.LlmService.DeleteSessions:output_type -> llm.v1.DeleteSessionsResponse
-	264, // 388: llm.v1.LlmService.Compact:output_type -> llm.v1.CompactResponse
-	268, // 389: llm.v1.LlmService.ForkSession:output_type -> llm.v1.ForkSessionResponse
-	290, // 390: llm.v1.SessionCacheService.Get:output_type -> llm.v1.SessionCacheGetResponse
-	292, // 391: llm.v1.SessionCacheService.Set:output_type -> llm.v1.SessionCacheSetResponse
-	294, // 392: llm.v1.SessionCacheService.Delete:output_type -> llm.v1.SessionCacheDeleteResponse
-	305, // [305:393] is the sub-list for method output_type
-	217, // [217:305] is the sub-list for method input_type
-	217, // [217:217] is the sub-list for extension type_name
-	217, // [217:217] is the sub-list for extension extendee
-	0,   // [0:217] is the sub-list for field type_name
+	29,  // 5: llm.v1.AskCardResponse.choice:type_name -> llm.v1.AskChoiceResponse
+	30,  // 6: llm.v1.AskCardResponse.file:type_name -> llm.v1.AskFileResponse
+	23,  // 7: llm.v1.Message.tool_calls:type_name -> llm.v1.ToolCall
+	24,  // 8: llm.v1.Message.attachments:type_name -> llm.v1.MessageAttachment
+	158, // 9: llm.v1.Message.usage:type_name -> llm.v1.TokenUsage
+	34,  // 10: llm.v1.Message.images:type_name -> llm.v1.ImagePart
+	19,  // 11: llm.v1.CacheOptions.prompt_cache_mode:type_name -> llm.v1.CacheOptions.PromptCacheMode
+	20,  // 12: llm.v1.OpenRouterCallOptions.sort:type_name -> llm.v1.OpenRouterCallOptions.Sort
+	21,  // 13: llm.v1.ResponseFormat.kind:type_name -> llm.v1.ResponseFormat.Kind
+	35,  // 14: llm.v1.CallOptions.cache_options:type_name -> llm.v1.CacheOptions
+	36,  // 15: llm.v1.CallOptions.claude_code:type_name -> llm.v1.ClaudeCodeCallOptions
+	38,  // 16: llm.v1.CallOptions.response_format:type_name -> llm.v1.ResponseFormat
+	41,  // 17: llm.v1.CallOptions.tool_choice:type_name -> llm.v1.ToolChoice
+	37,  // 18: llm.v1.CallOptions.openrouter:type_name -> llm.v1.OpenRouterCallOptions
+	40,  // 19: llm.v1.CallOptions.final_round:type_name -> llm.v1.FinalRoundOptions
+	1,   // 20: llm.v1.CallOptions.text_tool_call_mode:type_name -> llm.v1.TextToolCallMode
+	22,  // 21: llm.v1.ToolChoice.mode:type_name -> llm.v1.ToolChoice.Mode
+	39,  // 22: llm.v1.GenerateOnceRequest.options:type_name -> llm.v1.CallOptions
+	43,  // 23: llm.v1.GenerateOnceRequest.prompt_parts:type_name -> llm.v1.PromptPart
+	33,  // 24: llm.v1.CompleteRequest.messages:type_name -> llm.v1.Message
+	39,  // 25: llm.v1.CompleteRequest.options:type_name -> llm.v1.CallOptions
+	51,  // 26: llm.v1.CompleteRequest.tools:type_name -> llm.v1.ToolDefinition
+	47,  // 27: llm.v1.CompleteResponse.reply:type_name -> llm.v1.AssistantReply
+	23,  // 28: llm.v1.CompleteStreamResponse.tool_call:type_name -> llm.v1.ToolCall
+	47,  // 29: llm.v1.CompleteStreamResponse.final_reply:type_name -> llm.v1.AssistantReply
+	23,  // 30: llm.v1.AssistantReply.tool_calls:type_name -> llm.v1.ToolCall
+	158, // 31: llm.v1.AssistantReply.usage:type_name -> llm.v1.TokenUsage
+	48,  // 32: llm.v1.ToolDefinition.inline_builtin:type_name -> llm.v1.ToolExecutionInlineBuiltin
+	49,  // 33: llm.v1.ToolDefinition.http_webhook:type_name -> llm.v1.ToolExecutionHttpWebhook
+	50,  // 34: llm.v1.ToolDefinition.delegate_to_client:type_name -> llm.v1.ToolExecutionDelegateToClient
+	52,  // 35: llm.v1.ToolDefinition.executor:type_name -> llm.v1.ToolExecutionExecutor
+	2,   // 36: llm.v1.ToolDefinition.classification:type_name -> llm.v1.ToolClassification
+	51,  // 37: llm.v1.EnsureSessionRequest.initial_tools:type_name -> llm.v1.ToolDefinition
+	228, // 38: llm.v1.EnsureSessionRequest.system_prompt_sections:type_name -> llm.v1.SystemPromptSection
+	3,   // 39: llm.v1.EnsureSessionRequest.tool_policy:type_name -> llm.v1.ToolPolicy
+	301, // 40: llm.v1.EnsureSessionRequest.tool_context:type_name -> llm.v1.EnsureSessionRequest.ToolContextEntry
+	228, // 41: llm.v1.AgentProfile.system_prompt_sections:type_name -> llm.v1.SystemPromptSection
+	55,  // 42: llm.v1.AgentProfile.tool_mapping:type_name -> llm.v1.ToolMapping
+	3,   // 43: llm.v1.AgentProfile.tool_policy:type_name -> llm.v1.ToolPolicy
+	4,   // 44: llm.v1.AgentProfile.customized:type_name -> llm.v1.AgentProfileOverlayField
+	55,  // 45: llm.v1.AgentProfileOverlay.tool_overrides:type_name -> llm.v1.ToolMapping
+	228, // 46: llm.v1.AgentProfileOverlay.section_replacements:type_name -> llm.v1.SystemPromptSection
+	228, // 47: llm.v1.AgentProfileOverlay.extra_sections:type_name -> llm.v1.SystemPromptSection
+	57,  // 48: llm.v1.GetAgentProfileOverlayResponse.overlay:type_name -> llm.v1.AgentProfileOverlay
+	56,  // 49: llm.v1.GetAgentProfileOverlayResponse.base:type_name -> llm.v1.AgentProfile
+	57,  // 50: llm.v1.SetAgentProfileOverlayRequest.overlay:type_name -> llm.v1.AgentProfileOverlay
+	57,  // 51: llm.v1.SetAgentProfileOverlayResponse.overlay:type_name -> llm.v1.AgentProfileOverlay
+	56,  // 52: llm.v1.SetAgentProfileOverlayResponse.profile:type_name -> llm.v1.AgentProfile
+	56,  // 53: llm.v1.ResetAgentProfileOverlayResponse.profile:type_name -> llm.v1.AgentProfile
+	228, // 54: llm.v1.CreateAgentProfileRequest.system_prompt_sections:type_name -> llm.v1.SystemPromptSection
+	55,  // 55: llm.v1.CreateAgentProfileRequest.tool_mapping:type_name -> llm.v1.ToolMapping
+	3,   // 56: llm.v1.CreateAgentProfileRequest.tool_policy:type_name -> llm.v1.ToolPolicy
+	56,  // 57: llm.v1.CreateAgentProfileResponse.profile:type_name -> llm.v1.AgentProfile
+	228, // 58: llm.v1.UpdateAgentProfileRequest.system_prompt_sections:type_name -> llm.v1.SystemPromptSection
+	55,  // 59: llm.v1.UpdateAgentProfileRequest.tool_mapping:type_name -> llm.v1.ToolMapping
+	3,   // 60: llm.v1.UpdateAgentProfileRequest.tool_policy:type_name -> llm.v1.ToolPolicy
+	56,  // 61: llm.v1.UpdateAgentProfileResponse.profile:type_name -> llm.v1.AgentProfile
+	56,  // 62: llm.v1.GetAgentProfileResponse.profile:type_name -> llm.v1.AgentProfile
+	56,  // 63: llm.v1.ListAgentProfilesResponse.profiles:type_name -> llm.v1.AgentProfile
+	51,  // 64: llm.v1.CreateSessionFromAgentProfileRequest.additional_tools:type_name -> llm.v1.ToolDefinition
+	302, // 65: llm.v1.CreateSessionFromAgentProfileRequest.tool_context:type_name -> llm.v1.CreateSessionFromAgentProfileRequest.ToolContextEntry
+	51,  // 66: llm.v1.RegisterSessionToolRequest.tool:type_name -> llm.v1.ToolDefinition
+	51,  // 67: llm.v1.ListSessionToolsResponse.tools:type_name -> llm.v1.ToolDefinition
+	51,  // 68: llm.v1.ListToolsResponse.tools:type_name -> llm.v1.ToolDefinition
+	33,  // 69: llm.v1.GetSessionHistoryResponse.messages:type_name -> llm.v1.Message
+	89,  // 70: llm.v1.GetSessionHistoryResponse.attachment_rows:type_name -> llm.v1.SessionAttachmentRow
+	90,  // 71: llm.v1.GetSessionHistoryResponse.tracked_documents:type_name -> llm.v1.TrackedDocumentRef
+	33,  // 72: llm.v1.ReplaceSessionHistoryRequest.messages:type_name -> llm.v1.Message
+	24,  // 73: llm.v1.UpsertSessionAttachmentRequest.attachment:type_name -> llm.v1.MessageAttachment
+	5,   // 74: llm.v1.LlmProviderInfo.type:type_name -> llm.v1.LlmProviderType
+	7,   // 75: llm.v1.CatalogLlmModel.image_input:type_name -> llm.v1.ModelImageInput
+	8,   // 76: llm.v1.CatalogLlmModel.image_input_source:type_name -> llm.v1.ModelCapabilitySource
+	7,   // 77: llm.v1.SetLlmModelCapabilitiesRequest.image_input:type_name -> llm.v1.ModelImageInput
+	104, // 78: llm.v1.SetLlmModelCapabilitiesResponse.model:type_name -> llm.v1.CatalogLlmModel
+	103, // 79: llm.v1.ListLlmProvidersResponse.providers:type_name -> llm.v1.LlmProviderInfo
+	5,   // 80: llm.v1.SupportedLlmProviderType.type:type_name -> llm.v1.LlmProviderType
+	109, // 81: llm.v1.ListSupportedLlmProviderTypesResponse.types:type_name -> llm.v1.SupportedLlmProviderType
+	104, // 82: llm.v1.ListLlmCatalogModelsResponse.models:type_name -> llm.v1.CatalogLlmModel
+	6,   // 83: llm.v1.CursorCliLlmConfig.cli_mode:type_name -> llm.v1.CursorCliMode
+	37,  // 84: llm.v1.OpenRouterLlmConfig.default_call_options:type_name -> llm.v1.OpenRouterCallOptions
+	5,   // 85: llm.v1.RegisterLlmProviderRequest.type:type_name -> llm.v1.LlmProviderType
+	116, // 86: llm.v1.RegisterLlmProviderRequest.anthropic:type_name -> llm.v1.AnthropicLlmConfig
+	117, // 87: llm.v1.RegisterLlmProviderRequest.openai:type_name -> llm.v1.OpenAiLlmConfig
+	118, // 88: llm.v1.RegisterLlmProviderRequest.ollama:type_name -> llm.v1.OllamaLlmConfig
+	119, // 89: llm.v1.RegisterLlmProviderRequest.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
+	120, // 90: llm.v1.RegisterLlmProviderRequest.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
+	123, // 91: llm.v1.RegisterLlmProviderRequest.bedrock:type_name -> llm.v1.BedrockLlmConfig
+	121, // 92: llm.v1.RegisterLlmProviderRequest.gemini:type_name -> llm.v1.GeminiLlmConfig
+	122, // 93: llm.v1.RegisterLlmProviderRequest.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
+	5,   // 94: llm.v1.GetLlmProviderConfigResponse.type:type_name -> llm.v1.LlmProviderType
+	116, // 95: llm.v1.GetLlmProviderConfigResponse.anthropic:type_name -> llm.v1.AnthropicLlmConfig
+	117, // 96: llm.v1.GetLlmProviderConfigResponse.openai:type_name -> llm.v1.OpenAiLlmConfig
+	118, // 97: llm.v1.GetLlmProviderConfigResponse.ollama:type_name -> llm.v1.OllamaLlmConfig
+	119, // 98: llm.v1.GetLlmProviderConfigResponse.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
+	120, // 99: llm.v1.GetLlmProviderConfigResponse.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
+	123, // 100: llm.v1.GetLlmProviderConfigResponse.bedrock:type_name -> llm.v1.BedrockLlmConfig
+	121, // 101: llm.v1.GetLlmProviderConfigResponse.gemini:type_name -> llm.v1.GeminiLlmConfig
+	122, // 102: llm.v1.GetLlmProviderConfigResponse.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
+	5,   // 103: llm.v1.UpdateLlmProviderConfigRequest.type:type_name -> llm.v1.LlmProviderType
+	116, // 104: llm.v1.UpdateLlmProviderConfigRequest.anthropic:type_name -> llm.v1.AnthropicLlmConfig
+	117, // 105: llm.v1.UpdateLlmProviderConfigRequest.openai:type_name -> llm.v1.OpenAiLlmConfig
+	118, // 106: llm.v1.UpdateLlmProviderConfigRequest.ollama:type_name -> llm.v1.OllamaLlmConfig
+	119, // 107: llm.v1.UpdateLlmProviderConfigRequest.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
+	120, // 108: llm.v1.UpdateLlmProviderConfigRequest.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
+	123, // 109: llm.v1.UpdateLlmProviderConfigRequest.bedrock:type_name -> llm.v1.BedrockLlmConfig
+	121, // 110: llm.v1.UpdateLlmProviderConfigRequest.gemini:type_name -> llm.v1.GeminiLlmConfig
+	122, // 111: llm.v1.UpdateLlmProviderConfigRequest.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
+	5,   // 112: llm.v1.DiscoverProviderBinariesRequest.provider_type:type_name -> llm.v1.LlmProviderType
+	133, // 113: llm.v1.DiscoverProviderBinariesResponse.binaries:type_name -> llm.v1.DiscoveredProviderBinary
+	5,   // 114: llm.v1.CheckProviderConnectionRequest.provider_type:type_name -> llm.v1.LlmProviderType
+	116, // 115: llm.v1.CheckProviderConnectionRequest.anthropic:type_name -> llm.v1.AnthropicLlmConfig
+	117, // 116: llm.v1.CheckProviderConnectionRequest.openai:type_name -> llm.v1.OpenAiLlmConfig
+	118, // 117: llm.v1.CheckProviderConnectionRequest.ollama:type_name -> llm.v1.OllamaLlmConfig
+	119, // 118: llm.v1.CheckProviderConnectionRequest.cursor_cli:type_name -> llm.v1.CursorCliLlmConfig
+	120, // 119: llm.v1.CheckProviderConnectionRequest.claude_code:type_name -> llm.v1.ClaudeCodeLlmConfig
+	123, // 120: llm.v1.CheckProviderConnectionRequest.bedrock:type_name -> llm.v1.BedrockLlmConfig
+	121, // 121: llm.v1.CheckProviderConnectionRequest.gemini:type_name -> llm.v1.GeminiLlmConfig
+	122, // 122: llm.v1.CheckProviderConnectionRequest.openrouter:type_name -> llm.v1.OpenRouterLlmConfig
+	9,   // 123: llm.v1.CheckProviderConnectionResponse.status:type_name -> llm.v1.ProviderConnectionStatus
+	300, // 124: llm.v1.CheckProviderConnectionResponse.error:type_name -> llm.v1.LlmError
+	10,  // 125: llm.v1.CheckProviderConnectionResponse.credential_source:type_name -> llm.v1.CredentialSource
+	136, // 126: llm.v1.CheckProviderConnectionResponse.caller_identity:type_name -> llm.v1.CallerIdentity
+	5,   // 127: llm.v1.ProviderAuthCommandStart.provider_type:type_name -> llm.v1.LlmProviderType
+	5,   // 128: llm.v1.StartProviderAuthSessionRequest.provider_type:type_name -> llm.v1.LlmProviderType
+	139, // 129: llm.v1.SendProviderAuthInputRequest.resize:type_name -> llm.v1.ProviderAuthCommandResize
+	138, // 130: llm.v1.ProviderAuthCommandInput.start:type_name -> llm.v1.ProviderAuthCommandStart
+	139, // 131: llm.v1.ProviderAuthCommandInput.resize:type_name -> llm.v1.ProviderAuthCommandResize
+	149, // 132: llm.v1.RegisterUserEmbeddingProviderRequest.ollama:type_name -> llm.v1.UserOllamaEmbeddingConfig
+	150, // 133: llm.v1.RegisterUserEmbeddingProviderRequest.openai_compat:type_name -> llm.v1.UserOpenAiCompatEmbeddingConfig
+	151, // 134: llm.v1.RegisterUserEmbeddingProviderRequest.bedrock:type_name -> llm.v1.UserBedrockEmbeddingConfig
+	11,  // 135: llm.v1.QueryUsageRequest.group_by:type_name -> llm.v1.UsageGroupBy
+	160, // 136: llm.v1.QueryUsageResponse.rows:type_name -> llm.v1.UsageRow
+	161, // 137: llm.v1.QueryUsageResponse.totals:type_name -> llm.v1.UsageTotal
+	164, // 138: llm.v1.QueryToolUsageResponse.stats:type_name -> llm.v1.ToolUsageStat
+	158, // 139: llm.v1.EvAssistantTurnFinished.usage:type_name -> llm.v1.TokenUsage
+	24,  // 140: llm.v1.QueuedMessage.attachments:type_name -> llm.v1.MessageAttachment
+	183, // 141: llm.v1.QueuedMessage.turn_options:type_name -> llm.v1.TurnOptions
+	182, // 142: llm.v1.EvTurnQueued.entry:type_name -> llm.v1.QueuedMessage
+	182, // 143: llm.v1.EvQueueChanged.queue:type_name -> llm.v1.QueuedMessage
+	166, // 144: llm.v1.ConversationStreamFrame.user_turn_committed:type_name -> llm.v1.EvUserTurnCommitted
+	167, // 145: llm.v1.ConversationStreamFrame.assistant_turn_started:type_name -> llm.v1.EvAssistantTurnStarted
+	168, // 146: llm.v1.ConversationStreamFrame.assistant_thinking_delta:type_name -> llm.v1.EvAssistantThinkingDelta
+	170, // 147: llm.v1.ConversationStreamFrame.assistant_text_delta:type_name -> llm.v1.EvAssistantTextDelta
+	171, // 148: llm.v1.ConversationStreamFrame.tool_call_stream_started:type_name -> llm.v1.EvToolCallStreamStarted
+	172, // 149: llm.v1.ConversationStreamFrame.tool_call_args_delta:type_name -> llm.v1.EvToolCallArgsDelta
+	173, // 150: llm.v1.ConversationStreamFrame.tool_call_stream_finished:type_name -> llm.v1.EvToolCallStreamFinished
+	174, // 151: llm.v1.ConversationStreamFrame.tool_execution_started:type_name -> llm.v1.EvToolExecutionStarted
+	175, // 152: llm.v1.ConversationStreamFrame.tool_execution_finished:type_name -> llm.v1.EvToolExecutionFinished
+	176, // 153: llm.v1.ConversationStreamFrame.assistant_turn_finished:type_name -> llm.v1.EvAssistantTurnFinished
+	177, // 154: llm.v1.ConversationStreamFrame.assistant_turn_failed:type_name -> llm.v1.EvAssistantTurnFailed
+	178, // 155: llm.v1.ConversationStreamFrame.conversation_aborted:type_name -> llm.v1.EvConversationAborted
+	47,  // 156: llm.v1.ConversationStreamFrame.stream_complete:type_name -> llm.v1.AssistantReply
+	169, // 157: llm.v1.ConversationStreamFrame.assistant_activity_snapshot:type_name -> llm.v1.EvAssistantActivitySnapshot
+	179, // 158: llm.v1.ConversationStreamFrame.session_status:type_name -> llm.v1.EvSessionStatus
+	180, // 159: llm.v1.ConversationStreamFrame.session_title_changed:type_name -> llm.v1.EvSessionTitleChanged
+	181, // 160: llm.v1.ConversationStreamFrame.todos_updated:type_name -> llm.v1.EvTodosUpdated
+	185, // 161: llm.v1.ConversationStreamFrame.queue_changed:type_name -> llm.v1.EvQueueChanged
+	186, // 162: llm.v1.ConversationStreamFrame.attachment_upserted:type_name -> llm.v1.EvAttachmentUpserted
+	187, // 163: llm.v1.ConversationStreamFrame.attachment_deleted:type_name -> llm.v1.EvAttachmentDeleted
+	184, // 164: llm.v1.ConversationStreamFrame.turn_queued:type_name -> llm.v1.EvTurnQueued
+	227, // 165: llm.v1.ConversationStreamFrame.turn_result:type_name -> llm.v1.TurnResult
+	24,  // 166: llm.v1.EnqueueMessageRequest.attachments:type_name -> llm.v1.MessageAttachment
+	183, // 167: llm.v1.EnqueueMessageRequest.turn_options:type_name -> llm.v1.TurnOptions
+	182, // 168: llm.v1.EnqueueMessageResponse.entry:type_name -> llm.v1.QueuedMessage
+	182, // 169: llm.v1.AnswerAskCardResponse.entry:type_name -> llm.v1.QueuedMessage
+	199, // 170: llm.v1.ListOpenAskCardsResponse.cards:type_name -> llm.v1.OpenAskCard
+	199, // 171: llm.v1.AskCardChange.card:type_name -> llm.v1.OpenAskCard
+	182, // 172: llm.v1.ListQueueResponse.queue:type_name -> llm.v1.QueuedMessage
+	182, // 173: llm.v1.ReorderQueueResponse.queue:type_name -> llm.v1.QueuedMessage
+	182, // 174: llm.v1.ClaimNextQueuedMessageResponse.entry:type_name -> llm.v1.QueuedMessage
+	33,  // 175: llm.v1.ChatStreamRequest.messages:type_name -> llm.v1.Message
+	39,  // 176: llm.v1.ChatStreamRequest.options:type_name -> llm.v1.CallOptions
+	228, // 177: llm.v1.ChatStreamRequest.system_prompt_sections:type_name -> llm.v1.SystemPromptSection
+	32,  // 178: llm.v1.ChatStreamRequest.tracked_documents:type_name -> llm.v1.TrackedDocument
+	183, // 179: llm.v1.ChatStreamRequest.turn_options:type_name -> llm.v1.TurnOptions
+	303, // 180: llm.v1.ChatStreamRequest.tool_context:type_name -> llm.v1.ChatStreamRequest.ToolContextEntry
+	223, // 181: llm.v1.ChatStreamRequest.result_spec:type_name -> llm.v1.ResultSpec
+	12,  // 182: llm.v1.HookRequest.kind:type_name -> llm.v1.HookKind
+	13,  // 183: llm.v1.HookVerdict.verdict:type_name -> llm.v1.HookVerdictKind
+	14,  // 184: llm.v1.TurnResult.failure:type_name -> llm.v1.TurnResultFailure
+	226, // 185: llm.v1.TurnResult.last_errors:type_name -> llm.v1.ResultValidationErrors
+	233, // 186: llm.v1.ListTurnDecorationsResponse.decorations:type_name -> llm.v1.TurnDecoration
+	236, // 187: llm.v1.GetSessionTurnBreakdownResponse.turns:type_name -> llm.v1.TurnUsageEntry
+	241, // 188: llm.v1.GetTokenUsageTimelineResponse.buckets:type_name -> llm.v1.TokenUsageBucket
+	244, // 189: llm.v1.GetTokenSavingsTimelineResponse.buckets:type_name -> llm.v1.TokenSavingsBucket
+	304, // 190: llm.v1.SessionMeta.tags:type_name -> llm.v1.SessionMeta.TagsEntry
+	305, // 191: llm.v1.SessionSummary.tags:type_name -> llm.v1.SessionSummary.TagsEntry
+	252, // 192: llm.v1.GetSessionResponse.meta:type_name -> llm.v1.SessionMeta
+	252, // 193: llm.v1.SetSessionMetaRequest.meta:type_name -> llm.v1.SessionMeta
+	15,  // 194: llm.v1.ListSessionsRequest.sort_by:type_name -> llm.v1.SessionSortField
+	16,  // 195: llm.v1.ListSessionsRequest.order:type_name -> llm.v1.SessionSortOrder
+	306, // 196: llm.v1.ListSessionsRequest.tag_filters:type_name -> llm.v1.ListSessionsRequest.TagFiltersEntry
+	253, // 197: llm.v1.ListSessionsResponse.sessions:type_name -> llm.v1.SessionSummary
+	307, // 198: llm.v1.UpdateSessionTagsRequest.tags:type_name -> llm.v1.UpdateSessionTagsRequest.TagsEntry
+	308, // 199: llm.v1.UpdateSessionTagsResponse.tags:type_name -> llm.v1.UpdateSessionTagsResponse.TagsEntry
+	263, // 200: llm.v1.GetStorageStatsResponse.tables:type_name -> llm.v1.StorageTableStat
+	264, // 201: llm.v1.GetStorageStatsResponse.largest_sessions:type_name -> llm.v1.StorageSessionStat
+	280, // 202: llm.v1.ToolExecutionResult.attachments:type_name -> llm.v1.ToolResultAttachment
+	51,  // 203: llm.v1.ExecutorHello.tools:type_name -> llm.v1.ToolDefinition
+	283, // 204: llm.v1.ExecutorHelloAck.rejected_tools:type_name -> llm.v1.RejectedTool
+	17,  // 205: llm.v1.ExecutorToolCall.origin:type_name -> llm.v1.ToolCallOrigin
+	309, // 206: llm.v1.ExecutorToolCall.tool_context:type_name -> llm.v1.ExecutorToolCall.ToolContextEntry
+	280, // 207: llm.v1.ToolCallOutput.attachments:type_name -> llm.v1.ToolResultAttachment
+	24,  // 208: llm.v1.ToolCallOutput.cards:type_name -> llm.v1.MessageAttachment
+	287, // 209: llm.v1.ToolCallResult.output:type_name -> llm.v1.ToolCallOutput
+	288, // 210: llm.v1.ToolCallResult.failure:type_name -> llm.v1.ToolCallFailure
+	278, // 211: llm.v1.ToolProviderToServer.hello:type_name -> llm.v1.ToolProviderHello
+	281, // 212: llm.v1.ToolProviderToServer.result:type_name -> llm.v1.ToolExecutionResult
+	282, // 213: llm.v1.ToolProviderToServer.executor_hello:type_name -> llm.v1.ExecutorHello
+	289, // 214: llm.v1.ToolProviderToServer.tool_call_result:type_name -> llm.v1.ToolCallResult
+	279, // 215: llm.v1.ToolServerToProvider.invoke:type_name -> llm.v1.ToolExecutionInvoke
+	284, // 216: llm.v1.ToolServerToProvider.executor_hello_ack:type_name -> llm.v1.ExecutorHelloAck
+	285, // 217: llm.v1.ToolServerToProvider.tool_call:type_name -> llm.v1.ExecutorToolCall
+	286, // 218: llm.v1.ToolServerToProvider.tool_call_cancel:type_name -> llm.v1.ToolCallCancel
+	18,  // 219: llm.v1.LlmError.kind:type_name -> llm.v1.LlmErrorKind
+	5,   // 220: llm.v1.LlmError.provider_type:type_name -> llm.v1.LlmProviderType
+	310, // 221: llm.v1.LlmError.retry_after:type_name -> google.protobuf.Duration
+	290, // 222: llm.v1.ToolProviderService.Connect:input_type -> llm.v1.ToolProviderToServer
+	42,  // 223: llm.v1.LlmService.GenerateOnce:input_type -> llm.v1.GenerateOnceRequest
+	44,  // 224: llm.v1.LlmService.Complete:input_type -> llm.v1.CompleteRequest
+	44,  // 225: llm.v1.LlmService.CompleteStream:input_type -> llm.v1.CompleteRequest
+	222, // 226: llm.v1.LlmService.ChatStream:input_type -> llm.v1.ChatStreamRequest
+	93,  // 227: llm.v1.LlmService.CancelTurn:input_type -> llm.v1.CancelTurnRequest
+	292, // 228: llm.v1.LlmService.InvokeTool:input_type -> llm.v1.InvokeToolRequest
+	92,  // 229: llm.v1.LlmService.SubscribeSessionEvents:input_type -> llm.v1.SubscribeSessionEventsRequest
+	229, // 230: llm.v1.LlmService.SubmitToolResults:input_type -> llm.v1.SubmitToolResultsRequest
+	88,  // 231: llm.v1.LlmService.GetSessionHistory:input_type -> llm.v1.GetSessionHistoryRequest
+	95,  // 232: llm.v1.LlmService.ReplaceSessionHistory:input_type -> llm.v1.ReplaceSessionHistoryRequest
+	97,  // 233: llm.v1.LlmService.UpsertSessionAttachment:input_type -> llm.v1.UpsertSessionAttachmentRequest
+	99,  // 234: llm.v1.LlmService.DeleteSessionAttachment:input_type -> llm.v1.DeleteSessionAttachmentRequest
+	101, // 235: llm.v1.LlmService.PatchAssistantMessageContent:input_type -> llm.v1.PatchAssistantMessageContentRequest
+	197, // 236: llm.v1.LlmService.AnswerAskCard:input_type -> llm.v1.AnswerAskCardRequest
+	200, // 237: llm.v1.LlmService.ListOpenAskCards:input_type -> llm.v1.ListOpenAskCardsRequest
+	202, // 238: llm.v1.LlmService.SubscribeAskCards:input_type -> llm.v1.SubscribeAskCardsRequest
+	53,  // 239: llm.v1.LlmService.EnsureSession:input_type -> llm.v1.EnsureSessionRequest
+	76,  // 240: llm.v1.LlmService.UpdateSessionLlm:input_type -> llm.v1.UpdateSessionLlmRequest
+	78,  // 241: llm.v1.LlmService.DestroySession:input_type -> llm.v1.DestroySessionRequest
+	80,  // 242: llm.v1.LlmService.RegisterSessionTool:input_type -> llm.v1.RegisterSessionToolRequest
+	82,  // 243: llm.v1.LlmService.UnregisterSessionTool:input_type -> llm.v1.UnregisterSessionToolRequest
+	84,  // 244: llm.v1.LlmService.ListSessionTools:input_type -> llm.v1.ListSessionToolsRequest
+	86,  // 245: llm.v1.LlmService.ListTools:input_type -> llm.v1.ListToolsRequest
+	64,  // 246: llm.v1.LlmService.CreateAgentProfile:input_type -> llm.v1.CreateAgentProfileRequest
+	66,  // 247: llm.v1.LlmService.UpdateAgentProfile:input_type -> llm.v1.UpdateAgentProfileRequest
+	68,  // 248: llm.v1.LlmService.DeleteAgentProfile:input_type -> llm.v1.DeleteAgentProfileRequest
+	70,  // 249: llm.v1.LlmService.GetAgentProfile:input_type -> llm.v1.GetAgentProfileRequest
+	72,  // 250: llm.v1.LlmService.ListAgentProfiles:input_type -> llm.v1.ListAgentProfilesRequest
+	58,  // 251: llm.v1.LlmService.GetAgentProfileOverlay:input_type -> llm.v1.GetAgentProfileOverlayRequest
+	60,  // 252: llm.v1.LlmService.SetAgentProfileOverlay:input_type -> llm.v1.SetAgentProfileOverlayRequest
+	62,  // 253: llm.v1.LlmService.ResetAgentProfileOverlay:input_type -> llm.v1.ResetAgentProfileOverlayRequest
+	74,  // 254: llm.v1.LlmService.CreateSessionFromAgentProfile:input_type -> llm.v1.CreateSessionFromAgentProfileRequest
+	107, // 255: llm.v1.LlmService.ListLlmProviders:input_type -> llm.v1.ListLlmProvidersRequest
+	110, // 256: llm.v1.LlmService.ListSupportedLlmProviderTypes:input_type -> llm.v1.ListSupportedLlmProviderTypesRequest
+	112, // 257: llm.v1.LlmService.RefreshLlmProviderModels:input_type -> llm.v1.RefreshLlmProviderModelsRequest
+	114, // 258: llm.v1.LlmService.ListLlmCatalogModels:input_type -> llm.v1.ListLlmCatalogModelsRequest
+	105, // 259: llm.v1.LlmService.SetLlmModelCapabilities:input_type -> llm.v1.SetLlmModelCapabilitiesRequest
+	124, // 260: llm.v1.LlmService.RegisterLlmProvider:input_type -> llm.v1.RegisterLlmProviderRequest
+	126, // 261: llm.v1.LlmService.UnregisterLlmProvider:input_type -> llm.v1.UnregisterLlmProviderRequest
+	128, // 262: llm.v1.LlmService.GetLlmProviderConfig:input_type -> llm.v1.GetLlmProviderConfigRequest
+	130, // 263: llm.v1.LlmService.UpdateLlmProviderConfig:input_type -> llm.v1.UpdateLlmProviderConfigRequest
+	147, // 264: llm.v1.LlmService.RunProviderAuthCommand:input_type -> llm.v1.ProviderAuthCommandInput
+	132, // 265: llm.v1.LlmService.DiscoverProviderBinaries:input_type -> llm.v1.DiscoverProviderBinariesRequest
+	135, // 266: llm.v1.LlmService.CheckProviderConnection:input_type -> llm.v1.CheckProviderConnectionRequest
+	140, // 267: llm.v1.LlmService.StartProviderAuthSession:input_type -> llm.v1.StartProviderAuthSessionRequest
+	142, // 268: llm.v1.LlmService.StreamProviderAuthOutput:input_type -> llm.v1.StreamProviderAuthOutputRequest
+	143, // 269: llm.v1.LlmService.SendProviderAuthInput:input_type -> llm.v1.SendProviderAuthInputRequest
+	145, // 270: llm.v1.LlmService.EndProviderAuthSession:input_type -> llm.v1.EndProviderAuthSessionRequest
+	152, // 271: llm.v1.LlmService.RegisterUserEmbeddingProvider:input_type -> llm.v1.RegisterUserEmbeddingProviderRequest
+	154, // 272: llm.v1.LlmService.UnregisterUserEmbeddingProvider:input_type -> llm.v1.UnregisterUserEmbeddingProviderRequest
+	156, // 273: llm.v1.LlmService.ListEmbeddingProviders:input_type -> llm.v1.ListEmbeddingProvidersRequest
+	231, // 274: llm.v1.LlmService.GetSessionTokenUsage:input_type -> llm.v1.GetSessionTokenUsageRequest
+	234, // 275: llm.v1.LlmService.ListTurnDecorations:input_type -> llm.v1.ListTurnDecorationsRequest
+	237, // 276: llm.v1.LlmService.GetSessionTurnBreakdown:input_type -> llm.v1.GetSessionTurnBreakdownRequest
+	239, // 277: llm.v1.LlmService.GetScopeTokenMetrics:input_type -> llm.v1.GetScopeTokenMetricsRequest
+	245, // 278: llm.v1.LlmService.GetTokenSavingsTimeline:input_type -> llm.v1.GetTokenSavingsTimelineRequest
+	242, // 279: llm.v1.LlmService.GetTokenUsageTimeline:input_type -> llm.v1.GetTokenUsageTimelineRequest
+	159, // 280: llm.v1.LlmService.QueryUsage:input_type -> llm.v1.QueryUsageRequest
+	163, // 281: llm.v1.LlmService.QueryToolUsage:input_type -> llm.v1.QueryToolUsageRequest
+	247, // 282: llm.v1.LlmService.GetToolResultOriginal:input_type -> llm.v1.GetToolResultOriginalRequest
+	249, // 283: llm.v1.LlmService.UpdateSessionCompressionSettings:input_type -> llm.v1.UpdateSessionCompressionSettingsRequest
+	189, // 284: llm.v1.LlmService.UpsertSessionDraft:input_type -> llm.v1.UpsertSessionDraftRequest
+	191, // 285: llm.v1.LlmService.GetSessionDraft:input_type -> llm.v1.GetSessionDraftRequest
+	193, // 286: llm.v1.LlmService.ClearSessionDraft:input_type -> llm.v1.ClearSessionDraftRequest
+	195, // 287: llm.v1.LlmService.EnqueueMessage:input_type -> llm.v1.EnqueueMessageRequest
+	204, // 288: llm.v1.LlmService.ListQueue:input_type -> llm.v1.ListQueueRequest
+	206, // 289: llm.v1.LlmService.RemoveQueuedMessage:input_type -> llm.v1.RemoveQueuedMessageRequest
+	208, // 290: llm.v1.LlmService.ReorderQueue:input_type -> llm.v1.ReorderQueueRequest
+	210, // 291: llm.v1.LlmService.SetQueuePaused:input_type -> llm.v1.SetQueuePausedRequest
+	212, // 292: llm.v1.LlmService.ClaimNextQueuedMessage:input_type -> llm.v1.ClaimNextQueuedMessageRequest
+	214, // 293: llm.v1.LlmService.HeartbeatQueuedMessage:input_type -> llm.v1.HeartbeatQueuedMessageRequest
+	216, // 294: llm.v1.LlmService.MarkQueuedMessageStarted:input_type -> llm.v1.MarkQueuedMessageStartedRequest
+	218, // 295: llm.v1.LlmService.RetireQueuedMessage:input_type -> llm.v1.RetireQueuedMessageRequest
+	220, // 296: llm.v1.LlmService.ReleaseQueuedMessage:input_type -> llm.v1.ReleaseQueuedMessageRequest
+	254, // 297: llm.v1.LlmService.GetSession:input_type -> llm.v1.GetSessionRequest
+	256, // 298: llm.v1.LlmService.SetSessionMeta:input_type -> llm.v1.SetSessionMetaRequest
+	258, // 299: llm.v1.LlmService.ListSessions:input_type -> llm.v1.ListSessionsRequest
+	260, // 300: llm.v1.LlmService.UpdateSessionTags:input_type -> llm.v1.UpdateSessionTagsRequest
+	274, // 301: llm.v1.LlmService.SetSessionCursor:input_type -> llm.v1.SetSessionCursorRequest
+	276, // 302: llm.v1.LlmService.AdvanceSessionCursor:input_type -> llm.v1.AdvanceSessionCursorRequest
+	270, // 303: llm.v1.LlmService.DeleteSession:input_type -> llm.v1.DeleteSessionRequest
+	262, // 304: llm.v1.LlmService.GetStorageStats:input_type -> llm.v1.GetStorageStatsRequest
+	266, // 305: llm.v1.LlmService.DeleteSessions:input_type -> llm.v1.DeleteSessionsRequest
+	268, // 306: llm.v1.LlmService.Compact:input_type -> llm.v1.CompactRequest
+	272, // 307: llm.v1.LlmService.ForkSession:input_type -> llm.v1.ForkSessionRequest
+	294, // 308: llm.v1.SessionCacheService.Get:input_type -> llm.v1.SessionCacheGetRequest
+	296, // 309: llm.v1.SessionCacheService.Set:input_type -> llm.v1.SessionCacheSetRequest
+	298, // 310: llm.v1.SessionCacheService.Delete:input_type -> llm.v1.SessionCacheDeleteRequest
+	291, // 311: llm.v1.ToolProviderService.Connect:output_type -> llm.v1.ToolServerToProvider
+	47,  // 312: llm.v1.LlmService.GenerateOnce:output_type -> llm.v1.AssistantReply
+	45,  // 313: llm.v1.LlmService.Complete:output_type -> llm.v1.CompleteResponse
+	46,  // 314: llm.v1.LlmService.CompleteStream:output_type -> llm.v1.CompleteStreamResponse
+	188, // 315: llm.v1.LlmService.ChatStream:output_type -> llm.v1.ConversationStreamFrame
+	94,  // 316: llm.v1.LlmService.CancelTurn:output_type -> llm.v1.CancelTurnResponse
+	293, // 317: llm.v1.LlmService.InvokeTool:output_type -> llm.v1.InvokeToolResponse
+	188, // 318: llm.v1.LlmService.SubscribeSessionEvents:output_type -> llm.v1.ConversationStreamFrame
+	230, // 319: llm.v1.LlmService.SubmitToolResults:output_type -> llm.v1.SubmitToolResultsResponse
+	91,  // 320: llm.v1.LlmService.GetSessionHistory:output_type -> llm.v1.GetSessionHistoryResponse
+	96,  // 321: llm.v1.LlmService.ReplaceSessionHistory:output_type -> llm.v1.ReplaceSessionHistoryResponse
+	98,  // 322: llm.v1.LlmService.UpsertSessionAttachment:output_type -> llm.v1.UpsertSessionAttachmentResponse
+	100, // 323: llm.v1.LlmService.DeleteSessionAttachment:output_type -> llm.v1.DeleteSessionAttachmentResponse
+	102, // 324: llm.v1.LlmService.PatchAssistantMessageContent:output_type -> llm.v1.PatchAssistantMessageContentResponse
+	198, // 325: llm.v1.LlmService.AnswerAskCard:output_type -> llm.v1.AnswerAskCardResponse
+	201, // 326: llm.v1.LlmService.ListOpenAskCards:output_type -> llm.v1.ListOpenAskCardsResponse
+	203, // 327: llm.v1.LlmService.SubscribeAskCards:output_type -> llm.v1.AskCardChange
+	54,  // 328: llm.v1.LlmService.EnsureSession:output_type -> llm.v1.EnsureSessionResponse
+	77,  // 329: llm.v1.LlmService.UpdateSessionLlm:output_type -> llm.v1.UpdateSessionLlmResponse
+	79,  // 330: llm.v1.LlmService.DestroySession:output_type -> llm.v1.DestroySessionResponse
+	81,  // 331: llm.v1.LlmService.RegisterSessionTool:output_type -> llm.v1.RegisterSessionToolResponse
+	83,  // 332: llm.v1.LlmService.UnregisterSessionTool:output_type -> llm.v1.UnregisterSessionToolResponse
+	85,  // 333: llm.v1.LlmService.ListSessionTools:output_type -> llm.v1.ListSessionToolsResponse
+	87,  // 334: llm.v1.LlmService.ListTools:output_type -> llm.v1.ListToolsResponse
+	65,  // 335: llm.v1.LlmService.CreateAgentProfile:output_type -> llm.v1.CreateAgentProfileResponse
+	67,  // 336: llm.v1.LlmService.UpdateAgentProfile:output_type -> llm.v1.UpdateAgentProfileResponse
+	69,  // 337: llm.v1.LlmService.DeleteAgentProfile:output_type -> llm.v1.DeleteAgentProfileResponse
+	71,  // 338: llm.v1.LlmService.GetAgentProfile:output_type -> llm.v1.GetAgentProfileResponse
+	73,  // 339: llm.v1.LlmService.ListAgentProfiles:output_type -> llm.v1.ListAgentProfilesResponse
+	59,  // 340: llm.v1.LlmService.GetAgentProfileOverlay:output_type -> llm.v1.GetAgentProfileOverlayResponse
+	61,  // 341: llm.v1.LlmService.SetAgentProfileOverlay:output_type -> llm.v1.SetAgentProfileOverlayResponse
+	63,  // 342: llm.v1.LlmService.ResetAgentProfileOverlay:output_type -> llm.v1.ResetAgentProfileOverlayResponse
+	75,  // 343: llm.v1.LlmService.CreateSessionFromAgentProfile:output_type -> llm.v1.CreateSessionFromAgentProfileResponse
+	108, // 344: llm.v1.LlmService.ListLlmProviders:output_type -> llm.v1.ListLlmProvidersResponse
+	111, // 345: llm.v1.LlmService.ListSupportedLlmProviderTypes:output_type -> llm.v1.ListSupportedLlmProviderTypesResponse
+	113, // 346: llm.v1.LlmService.RefreshLlmProviderModels:output_type -> llm.v1.RefreshLlmProviderModelsResponse
+	115, // 347: llm.v1.LlmService.ListLlmCatalogModels:output_type -> llm.v1.ListLlmCatalogModelsResponse
+	106, // 348: llm.v1.LlmService.SetLlmModelCapabilities:output_type -> llm.v1.SetLlmModelCapabilitiesResponse
+	125, // 349: llm.v1.LlmService.RegisterLlmProvider:output_type -> llm.v1.RegisterLlmProviderResponse
+	127, // 350: llm.v1.LlmService.UnregisterLlmProvider:output_type -> llm.v1.UnregisterLlmProviderResponse
+	129, // 351: llm.v1.LlmService.GetLlmProviderConfig:output_type -> llm.v1.GetLlmProviderConfigResponse
+	131, // 352: llm.v1.LlmService.UpdateLlmProviderConfig:output_type -> llm.v1.UpdateLlmProviderConfigResponse
+	148, // 353: llm.v1.LlmService.RunProviderAuthCommand:output_type -> llm.v1.ProviderAuthCommandOutput
+	134, // 354: llm.v1.LlmService.DiscoverProviderBinaries:output_type -> llm.v1.DiscoverProviderBinariesResponse
+	137, // 355: llm.v1.LlmService.CheckProviderConnection:output_type -> llm.v1.CheckProviderConnectionResponse
+	141, // 356: llm.v1.LlmService.StartProviderAuthSession:output_type -> llm.v1.StartProviderAuthSessionResponse
+	148, // 357: llm.v1.LlmService.StreamProviderAuthOutput:output_type -> llm.v1.ProviderAuthCommandOutput
+	144, // 358: llm.v1.LlmService.SendProviderAuthInput:output_type -> llm.v1.SendProviderAuthInputResponse
+	146, // 359: llm.v1.LlmService.EndProviderAuthSession:output_type -> llm.v1.EndProviderAuthSessionResponse
+	153, // 360: llm.v1.LlmService.RegisterUserEmbeddingProvider:output_type -> llm.v1.RegisterUserEmbeddingProviderResponse
+	155, // 361: llm.v1.LlmService.UnregisterUserEmbeddingProvider:output_type -> llm.v1.UnregisterUserEmbeddingProviderResponse
+	157, // 362: llm.v1.LlmService.ListEmbeddingProviders:output_type -> llm.v1.ListEmbeddingProvidersResponse
+	232, // 363: llm.v1.LlmService.GetSessionTokenUsage:output_type -> llm.v1.GetSessionTokenUsageResponse
+	235, // 364: llm.v1.LlmService.ListTurnDecorations:output_type -> llm.v1.ListTurnDecorationsResponse
+	238, // 365: llm.v1.LlmService.GetSessionTurnBreakdown:output_type -> llm.v1.GetSessionTurnBreakdownResponse
+	240, // 366: llm.v1.LlmService.GetScopeTokenMetrics:output_type -> llm.v1.GetScopeTokenMetricsResponse
+	246, // 367: llm.v1.LlmService.GetTokenSavingsTimeline:output_type -> llm.v1.GetTokenSavingsTimelineResponse
+	243, // 368: llm.v1.LlmService.GetTokenUsageTimeline:output_type -> llm.v1.GetTokenUsageTimelineResponse
+	162, // 369: llm.v1.LlmService.QueryUsage:output_type -> llm.v1.QueryUsageResponse
+	165, // 370: llm.v1.LlmService.QueryToolUsage:output_type -> llm.v1.QueryToolUsageResponse
+	248, // 371: llm.v1.LlmService.GetToolResultOriginal:output_type -> llm.v1.GetToolResultOriginalResponse
+	250, // 372: llm.v1.LlmService.UpdateSessionCompressionSettings:output_type -> llm.v1.UpdateSessionCompressionSettingsResponse
+	190, // 373: llm.v1.LlmService.UpsertSessionDraft:output_type -> llm.v1.UpsertSessionDraftResponse
+	192, // 374: llm.v1.LlmService.GetSessionDraft:output_type -> llm.v1.GetSessionDraftResponse
+	194, // 375: llm.v1.LlmService.ClearSessionDraft:output_type -> llm.v1.ClearSessionDraftResponse
+	196, // 376: llm.v1.LlmService.EnqueueMessage:output_type -> llm.v1.EnqueueMessageResponse
+	205, // 377: llm.v1.LlmService.ListQueue:output_type -> llm.v1.ListQueueResponse
+	207, // 378: llm.v1.LlmService.RemoveQueuedMessage:output_type -> llm.v1.RemoveQueuedMessageResponse
+	209, // 379: llm.v1.LlmService.ReorderQueue:output_type -> llm.v1.ReorderQueueResponse
+	211, // 380: llm.v1.LlmService.SetQueuePaused:output_type -> llm.v1.SetQueuePausedResponse
+	213, // 381: llm.v1.LlmService.ClaimNextQueuedMessage:output_type -> llm.v1.ClaimNextQueuedMessageResponse
+	215, // 382: llm.v1.LlmService.HeartbeatQueuedMessage:output_type -> llm.v1.HeartbeatQueuedMessageResponse
+	217, // 383: llm.v1.LlmService.MarkQueuedMessageStarted:output_type -> llm.v1.MarkQueuedMessageStartedResponse
+	219, // 384: llm.v1.LlmService.RetireQueuedMessage:output_type -> llm.v1.RetireQueuedMessageResponse
+	221, // 385: llm.v1.LlmService.ReleaseQueuedMessage:output_type -> llm.v1.ReleaseQueuedMessageResponse
+	255, // 386: llm.v1.LlmService.GetSession:output_type -> llm.v1.GetSessionResponse
+	257, // 387: llm.v1.LlmService.SetSessionMeta:output_type -> llm.v1.SetSessionMetaResponse
+	259, // 388: llm.v1.LlmService.ListSessions:output_type -> llm.v1.ListSessionsResponse
+	261, // 389: llm.v1.LlmService.UpdateSessionTags:output_type -> llm.v1.UpdateSessionTagsResponse
+	275, // 390: llm.v1.LlmService.SetSessionCursor:output_type -> llm.v1.SetSessionCursorResponse
+	277, // 391: llm.v1.LlmService.AdvanceSessionCursor:output_type -> llm.v1.AdvanceSessionCursorResponse
+	271, // 392: llm.v1.LlmService.DeleteSession:output_type -> llm.v1.DeleteSessionResponse
+	265, // 393: llm.v1.LlmService.GetStorageStats:output_type -> llm.v1.GetStorageStatsResponse
+	267, // 394: llm.v1.LlmService.DeleteSessions:output_type -> llm.v1.DeleteSessionsResponse
+	269, // 395: llm.v1.LlmService.Compact:output_type -> llm.v1.CompactResponse
+	273, // 396: llm.v1.LlmService.ForkSession:output_type -> llm.v1.ForkSessionResponse
+	295, // 397: llm.v1.SessionCacheService.Get:output_type -> llm.v1.SessionCacheGetResponse
+	297, // 398: llm.v1.SessionCacheService.Set:output_type -> llm.v1.SessionCacheSetResponse
+	299, // 399: llm.v1.SessionCacheService.Delete:output_type -> llm.v1.SessionCacheDeleteResponse
+	311, // [311:400] is the sub-list for method output_type
+	222, // [222:311] is the sub-list for method input_type
+	222, // [222:222] is the sub-list for extension type_name
+	222, // [222:222] is the sub-list for extension extendee
+	0,   // [0:222] is the sub-list for field type_name
 }
 
 func init() { file_llmv1_llm_proto_init() }
@@ -22942,44 +23284,44 @@ func file_llmv1_llm_proto_init() {
 		(*AskCardResponse_File)(nil),
 	}
 	file_llmv1_llm_proto_msgTypes[10].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[12].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[13].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[15].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[18].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[20].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[22].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[14].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[16].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[19].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[21].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[23].OneofWrappers = []any{
 		(*CompleteStreamResponse_ContentDelta)(nil),
 		(*CompleteStreamResponse_ThinkingDelta)(nil),
 		(*CompleteStreamResponse_ToolCall)(nil),
 		(*CompleteStreamResponse_FinalReply)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[23].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[25].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[27].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[24].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[26].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[28].OneofWrappers = []any{
 		(*ToolDefinition_InlineBuiltin)(nil),
 		(*ToolDefinition_HttpWebhook)(nil),
 		(*ToolDefinition_DelegateToClient)(nil),
 		(*ToolDefinition_Executor)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[29].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[32].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[30].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[33].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[40].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[42].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[50].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[52].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[77].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[80].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[88].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[90].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[34].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[41].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[43].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[51].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[53].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[78].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[81].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[91].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[92].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[93].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[94].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[95].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[96].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[97].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[98].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[98].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[99].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[100].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[101].OneofWrappers = []any{
 		(*RegisterLlmProviderRequest_Anthropic)(nil),
 		(*RegisterLlmProviderRequest_Openai)(nil),
 		(*RegisterLlmProviderRequest_Ollama)(nil),
@@ -22989,7 +23331,7 @@ func file_llmv1_llm_proto_init() {
 		(*RegisterLlmProviderRequest_Gemini)(nil),
 		(*RegisterLlmProviderRequest_Openrouter)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[103].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[106].OneofWrappers = []any{
 		(*GetLlmProviderConfigResponse_Anthropic)(nil),
 		(*GetLlmProviderConfigResponse_Openai)(nil),
 		(*GetLlmProviderConfigResponse_Ollama)(nil),
@@ -22999,7 +23341,7 @@ func file_llmv1_llm_proto_init() {
 		(*GetLlmProviderConfigResponse_Gemini)(nil),
 		(*GetLlmProviderConfigResponse_Openrouter)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[104].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[107].OneofWrappers = []any{
 		(*UpdateLlmProviderConfigRequest_Anthropic)(nil),
 		(*UpdateLlmProviderConfigRequest_Openai)(nil),
 		(*UpdateLlmProviderConfigRequest_Ollama)(nil),
@@ -23009,8 +23351,8 @@ func file_llmv1_llm_proto_init() {
 		(*UpdateLlmProviderConfigRequest_Gemini)(nil),
 		(*UpdateLlmProviderConfigRequest_Openrouter)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[106].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[109].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[109].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[112].OneofWrappers = []any{
 		(*CheckProviderConnectionRequest_Anthropic)(nil),
 		(*CheckProviderConnectionRequest_Openai)(nil),
 		(*CheckProviderConnectionRequest_Ollama)(nil),
@@ -23020,41 +23362,41 @@ func file_llmv1_llm_proto_init() {
 		(*CheckProviderConnectionRequest_Gemini)(nil),
 		(*CheckProviderConnectionRequest_Openrouter)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[112].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[114].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[117].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[115].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[117].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[120].OneofWrappers = []any{
 		(*SendProviderAuthInputRequest_Stdin)(nil),
 		(*SendProviderAuthInputRequest_Resize)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[121].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[124].OneofWrappers = []any{
 		(*ProviderAuthCommandInput_Start)(nil),
 		(*ProviderAuthCommandInput_Stdin)(nil),
 		(*ProviderAuthCommandInput_Resize)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[122].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[125].OneofWrappers = []any{
 		(*ProviderAuthCommandOutput_Output)(nil),
 		(*ProviderAuthCommandOutput_ExitCode)(nil),
 		(*ProviderAuthCommandOutput_Started)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[124].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[125].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[126].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[127].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[128].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[129].OneofWrappers = []any{
 		(*RegisterUserEmbeddingProviderRequest_Ollama)(nil),
 		(*RegisterUserEmbeddingProviderRequest_OpenaiCompat)(nil),
 		(*RegisterUserEmbeddingProviderRequest_Bedrock)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[132].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[133].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[137].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[135].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[136].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[140].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[141].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[145].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[143].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[144].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[148].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[149].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[150].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[151].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[152].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[156].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[162].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[153].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[155].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[159].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[165].OneofWrappers = []any{
 		(*ConversationStreamFrame_UserTurnCommitted)(nil),
 		(*ConversationStreamFrame_AssistantTurnStarted)(nil),
 		(*ConversationStreamFrame_AssistantThinkingDelta)(nil),
@@ -23078,47 +23420,47 @@ func file_llmv1_llm_proto_init() {
 		(*ConversationStreamFrame_TurnQueued)(nil),
 		(*ConversationStreamFrame_TurnResult)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[172].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[196].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[175].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[199].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[201].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[202].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[204].OneofWrappers = []any{
 		(*TurnResult_Json)(nil),
 		(*TurnResult_Failure)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[203].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[221].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[223].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[206].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[224].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[225].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[252].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[253].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[226].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[227].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[228].OneofWrappers = []any{}
 	file_llmv1_llm_proto_msgTypes[255].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[261].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[263].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[256].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[258].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[264].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[266].OneofWrappers = []any{
 		(*ToolCallResult_Output)(nil),
 		(*ToolCallResult_Failure)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[264].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[267].OneofWrappers = []any{
 		(*ToolProviderToServer_Hello)(nil),
 		(*ToolProviderToServer_Result)(nil),
 		(*ToolProviderToServer_ExecutorHello)(nil),
 		(*ToolProviderToServer_ToolCallResult)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[265].OneofWrappers = []any{
+	file_llmv1_llm_proto_msgTypes[268].OneofWrappers = []any{
 		(*ToolServerToProvider_Invoke)(nil),
 		(*ToolServerToProvider_ExecutorHelloAck)(nil),
 		(*ToolServerToProvider_ToolCall)(nil),
 		(*ToolServerToProvider_ToolCallCancel)(nil),
 	}
-	file_llmv1_llm_proto_msgTypes[266].OneofWrappers = []any{}
-	file_llmv1_llm_proto_msgTypes[267].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[269].OneofWrappers = []any{}
+	file_llmv1_llm_proto_msgTypes[270].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_llmv1_llm_proto_rawDesc), len(file_llmv1_llm_proto_rawDesc)),
-			NumEnums:      21,
-			NumMessages:   284,
+			NumEnums:      23,
+			NumMessages:   287,
 			NumExtensions: 0,
 			NumServices:   3,
 		},

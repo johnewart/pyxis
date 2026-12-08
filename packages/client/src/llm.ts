@@ -39,6 +39,9 @@ import {
   LlmProviderType,
   LlmProviderTypeSchema,
   LlmService,
+  ModelCapabilitySource,
+  ModelImageInput,
+  type CatalogLlmModel,
   OpenRouterCallOptions_Sort,
   type OpenRouterCallOptions,
   ResponseFormat_Kind,
@@ -1177,11 +1180,38 @@ export class LlmdClient {
       undefined,
       { label: "listLlmCatalogModels" }
     );
-    return (res.models ?? []).map((m) => ({
-      providerId: m.providerId,
-      modelId: m.modelId,
-      displayName: m.displayName,
-    }));
+    return (res.models ?? []).map(catalogLlmModelToSummary);
+  }
+
+  /**
+   * Overrides whether a model takes image input. `null` removes the override
+   * (user-set or learned) and goes back to the provider's default. Providers
+   * that cannot send images at all reject `"yes"`.
+   */
+  async setModelImageInput(
+    providerId: string,
+    modelId: string,
+    imageInput: "yes" | "no" | null
+  ): Promise<CatalogModelSummary> {
+    const value =
+      imageInput === "yes"
+        ? ModelImageInput.YES
+        : imageInput === "no"
+          ? ModelImageInput.NO
+          : ModelImageInput.UNSPECIFIED;
+    const res = await callUnary(
+      (o) =>
+        this.client.setLlmModelCapabilities(
+          { providerId, modelId, imageInput: value },
+          o
+        ),
+      this.headers,
+      undefined,
+      { label: "setLlmModelCapabilities" }
+    );
+    return catalogLlmModelToSummary(
+      res.model ?? ({ providerId, modelId } as CatalogLlmModel)
+    );
   }
 
   /**
@@ -1802,7 +1832,31 @@ export type CatalogModelSummary = {
   providerId: string;
   modelId: string;
   displayName?: string;
+  /** Whether the model takes image input; "unknown" means it is tried and a refusal is learned. */
+  imageInput: "yes" | "no" | "unknown";
+  /** Where imageInput came from: the provider's default, learned from a refusal, or set by a person. */
+  imageInputSource: "provider" | "learned" | "user";
 };
+
+function catalogLlmModelToSummary(m: CatalogLlmModel): CatalogModelSummary {
+  return {
+    providerId: m.providerId,
+    modelId: m.modelId,
+    displayName: m.displayName,
+    imageInput:
+      m.imageInput === ModelImageInput.YES
+        ? "yes"
+        : m.imageInput === ModelImageInput.NO
+          ? "no"
+          : "unknown",
+    imageInputSource:
+      m.imageInputSource === ModelCapabilitySource.LEARNED
+        ? "learned"
+        : m.imageInputSource === ModelCapabilitySource.USER
+          ? "user"
+          : "provider",
+  };
+}
 
 function llmProviderInfoToSummary(p: LlmProviderInfo): LlmProviderSummary {
   return {

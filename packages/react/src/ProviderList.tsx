@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { Alert, Badge, Button, Collapse, Group, Paper, Stack, Text } from '@mantine/core';
 import type { CatalogModelSummaryLike, LlmProviderSummaryLike } from './modelCatalogSource.js';
 import { ProviderConnectForm, type ProviderConnectConfig } from './ProviderConnectForm.js';
+import { ModelCapabilities, type ImageInputSetting } from './ModelCapabilities.js';
 
 export type ProviderListProps = {
   providers: LlmProviderSummaryLike[];
@@ -25,6 +26,11 @@ export type ProviderListProps = {
   onRemove: (providerId: string) => Promise<void> | void;
   /** Load a provider's config for editing (e.g. `getProviderConfig`). */
   loadConfig: (providerId: string) => Promise<ProviderConnectConfig>;
+  /**
+   * Set or clear a model's image input override (e.g. `setModelImageInput`).
+   * When given, each expanded model shows its capability controls.
+   */
+  onSetImageInput?: (providerId: string, modelId: string, value: ImageInputSetting) => Promise<void> | void;
 };
 
 type Editing = { mode: 'create' } | { mode: 'edit'; id: string; config: ProviderConnectConfig };
@@ -37,6 +43,7 @@ export function ProviderList({
   onUpdate,
   onRemove,
   loadConfig,
+  onSetImageInput,
 }: ProviderListProps) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -137,7 +144,9 @@ export function ProviderList({
             </Group>
             <Collapse in={open}>
               <Stack gap={2} mt="xs">
-                {pModels.length === 0 ? (
+                {onSetImageInput ? (
+                  <ModelCapabilities models={pModels} onSetImageInput={onSetImageInput} />
+                ) : pModels.length === 0 ? (
                   <Text size="sm" c="dimmed">
                     No models in catalog.
                   </Text>

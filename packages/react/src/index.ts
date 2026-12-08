@@ -63,6 +63,14 @@ export {
 
 export type { ComposerProps } from './Composer.js';
 export { Composer } from './Composer.js';
+export type { ComposerImage } from './composerImages.js';
+export {
+  COMPOSER_IMAGE_MAX_BYTES,
+  COMPOSER_IMAGE_MAX_COUNT,
+  COMPOSER_IMAGE_MIME_TYPES,
+  composerImageProblem,
+} from './composerImages.js';
+export type { OutgoingImage } from './useLlmdChatDriver.js';
 
 export type {
   ChatPanelProps,
@@ -204,6 +212,8 @@ export { ProviderConnectForm } from './ProviderConnectForm.js';
 
 export type { ProviderListProps } from './ProviderList.js';
 export { ProviderList } from './ProviderList.js';
+export type { ModelCapabilitiesProps, ImageInputSetting, ImageInputControlProps } from './ModelCapabilities.js';
+export { ModelCapabilities, ModelCapabilityRow, ImageInputControl } from './ModelCapabilities.js';
 
 export type {
   AgentProfileEditorProps,

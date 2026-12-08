@@ -43,9 +43,17 @@ export interface UserMessageAttachment {
   content?: string;
 }
 
+/** An image sent ON a user message (mirrors llm.v1 ImagePart). */
+export interface UserMessageImage {
+  mimeType: string;
+  data: Uint8Array;
+}
+
 export class UserMessage implements Message {
   readonly role = "user" as const;
   content: string;
+  /** Images carried by this message (sent to the model; persisted by llmd). */
+  images?: UserMessageImage[];
   /** Attachments carried by this message (sent with it; persisted by llmd). */
   attachments?: UserMessageAttachment[];
   constructor(

@@ -69,6 +69,28 @@ import {
 import { AskCardAnswerChip } from './AskCardAnswerChip.js';
 import { PluginAttachment } from './DisplayCards.js';
 
+/** Thumbnails of the images sent on a user message (`metadata.images`: `{ mimeType, src }[]`). */
+function MessageImages({ metadata }: { metadata: Record<string, unknown> | undefined }) {
+  const raw = metadata?.images;
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const srcs = raw
+    .map((i) => (i as { src?: unknown } | null)?.src)
+    .filter((s): s is string => typeof s === 'string' && s.startsWith('data:image/'));
+  if (srcs.length === 0) return null;
+  return (
+    <div className="chat-message__images" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+      {srcs.map((src, i) => (
+        <img
+          key={i}
+          src={src}
+          alt="Attached image"
+          style={{ maxHeight: 160, maxWidth: '100%', borderRadius: 4, objectFit: 'contain' }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /** Library (SerializedMessage) or legacy shape — the minimal fields this component reads. */
 /** One text segment of an assistant turn, split at tool calls (opt-in `segmentedTurns`). */
 export type ChatMessageSegment = {
@@ -812,6 +834,7 @@ export const ChatMessage = React.memo(function ChatMessage({
           renderProseSegments()
         )}
       </div>
+      {isUser && <MessageImages metadata={message.metadata} />}
       {isUser && (
         <AnsweredCardChips
           message={message}

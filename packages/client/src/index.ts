@@ -29,6 +29,7 @@ export {
   type AssistantToolCall,
   type UserTextPart,
   type UserMessageAttachment,
+  type UserMessageImage,
 } from "./messages.js";
 
 export {

@@ -20,6 +20,20 @@ const (
 	roleTool      = "tool"
 )
 
+func bedrockImageFormat(mime string) (types.ImageFormat, error) {
+	switch strings.ToLower(strings.TrimSpace(mime)) {
+	case "image/png":
+		return types.ImageFormatPng, nil
+	case "image/jpeg", "image/jpg":
+		return types.ImageFormatJpeg, nil
+	case "image/gif":
+		return types.ImageFormatGif, nil
+	case "image/webp":
+		return types.ImageFormatWebp, nil
+	}
+	return "", fmt.Errorf("bedrock: unsupported image type %q", mime)
+}
+
 func bedrockSystemFromProto(messages []*llmv1.Message) []types.SystemContentBlock {
 	var out []types.SystemContentBlock
 	for _, m := range messages {
@@ -139,9 +153,9 @@ func ProtoToBedrockMessages(messages []*llmv1.Message, opt *llmv1.CallOptions) (
 					continue
 				}
 				found := map[string]bool{}
-				var tblocks []types.ContentBlock
+				var tblocks, toolImages []types.ContentBlock
 				i++
-				for i < len(valid) && valid[i].GetRole() == roleUser && strings.TrimSpace(valid[i].GetContent()) == "" {
+				for i < len(valid) && valid[i].GetRole() == roleUser && strings.TrimSpace(valid[i].GetContent()) == "" && len(valid[i].GetImages()) == 0 {
 					i++
 				}
 				for i < len(valid) && valid[i].GetRole() == roleTool {
@@ -156,6 +170,19 @@ func ProtoToBedrockMessages(messages []*llmv1.Message, opt *llmv1.CallOptions) (
 						return nil, nil, err
 					}
 					tblocks = append(tblocks, blk)
+					for _, im := range tm.GetImages() {
+						if im == nil || len(im.GetData()) == 0 {
+							continue
+						}
+						format, err := bedrockImageFormat(im.GetMimeType())
+						if err != nil {
+							return nil, nil, err
+						}
+						toolImages = append(toolImages, &types.ContentBlockMemberImage{Value: types.ImageBlock{
+							Format: format,
+							Source: &types.ImageSourceMemberBytes{Value: im.GetData()},
+						}})
+					}
 					i++
 				}
 				i--
@@ -174,6 +201,7 @@ func ProtoToBedrockMessages(messages []*llmv1.Message, opt *llmv1.CallOptions) (
 						tblocks = append(tblocks, blk)
 					}
 				}
+				tblocks = append(tblocks, toolImages...)
 				if len(tblocks) > 0 {
 					out = append(out, types.Message{Role: types.ConversationRoleUser, Content: tblocks})
 				}
@@ -196,9 +224,26 @@ func ProtoToBedrockMessages(messages []*llmv1.Message, opt *llmv1.CallOptions) (
 			continue
 
 		case roleUser:
+			var ublocks []types.ContentBlock
+			for _, im := range m.GetImages() {
+				if im == nil || len(im.GetData()) == 0 {
+					continue
+				}
+				format, err := bedrockImageFormat(im.GetMimeType())
+				if err != nil {
+					return nil, nil, err
+				}
+				ublocks = append(ublocks, &types.ContentBlockMemberImage{Value: types.ImageBlock{
+					Format: format,
+					Source: &types.ImageSourceMemberBytes{Value: im.GetData()},
+				}})
+			}
+			if strings.TrimSpace(m.GetContent()) != "" || len(ublocks) == 0 {
+				ublocks = append(ublocks, &types.ContentBlockMemberText{Value: m.GetContent()})
+			}
 			out = append(out, types.Message{
 				Role:    types.ConversationRoleUser,
-				Content: []types.ContentBlock{&types.ContentBlockMemberText{Value: m.GetContent()}},
+				Content: ublocks,
 			})
 
 		default:

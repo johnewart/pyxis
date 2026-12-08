@@ -21,6 +21,10 @@ type TurnOptions struct {
 	// FinalRound makes every round of this turn a tool-less wrap-up round.
 	// A single wrap-up round of a longer turn is marked with RoundInfo.Final.
 	FinalRound bool
+	// NoImageTools drops tools that return images (ToolDefinition.returns_images),
+	// for a model with no image input. It is a func so a model learned mid-turn
+	// to have no image input loses them on the next round.
+	NoImageTools func() bool
 	// FilterTools is the policy hook applied to each provider round's tools
 	// (after read-only, before the turn-scoped tools are added). It must
 	// return a subset; names not in the input are ignored.
@@ -101,6 +105,9 @@ func (t *Turn) render(ctx context.Context, applyPolicy, readOnly bool, rounds ..
 	defs := t.s.effective(ctx, t.session)
 	if readOnly || t.opts.ReadOnly {
 		defs = merge.FilterForReadOnly(defs)
+	}
+	if t.opts.NoImageTools != nil && t.opts.NoImageTools() {
+		defs = withoutImageTools(defs)
 	}
 	if applyPolicy && t.opts.FilterTools != nil {
 		var info RoundInfo
@@ -186,6 +193,18 @@ func (t *Turn) Result(canceled bool) (*llmv1.TurnResult, string) {
 		return nil, ""
 	}
 	return t.rs.turnResult(canceled)
+}
+
+// withoutImageTools returns defs without the tools that return images.
+func withoutImageTools(defs []*llmv1.ToolDefinition) []*llmv1.ToolDefinition {
+	out := make([]*llmv1.ToolDefinition, 0, len(defs))
+	for _, d := range defs {
+		if d.GetReturnsImages() {
+			continue
+		}
+		out = append(out, d)
+	}
+	return out
 }
 
 // keepNamed returns the entries of defs whose names appear in allowed.
