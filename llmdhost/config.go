@@ -33,6 +33,7 @@ import (
 	"time"
 
 	"github.com/johnewart/pyxis/cursorws"
+	"github.com/johnewart/pyxis/embed"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/pipeline"
 	"github.com/johnewart/pyxis/internal/tracing"
@@ -94,6 +95,20 @@ type Config struct {
 	// Zero values select lexstore's defaults; the reranker defaults to
 	// lexstore.TermOverlapReranker.
 	KnowledgeOptions lexstore.Options
+
+	// Embedder is an optional in-process embedder the host supplies (see
+	// package embed). nil means no in-process embedder: llmdhost never
+	// constructs one and never reads the environment to find one.
+	//
+	// It is also the embedder EmbeddingService.Embed uses when a request
+	// names no provider. nil makes such a request fail with
+	// FailedPrecondition rather than returning empty vectors, which would
+	// compare badly against an index built with a real model.
+	//
+	// The ONNX implementation lives in the separate module
+	// github.com/johnewart/pyxis/embed/onnx, so hosts that do not want it do
+	// not inherit onnxruntime.
+	Embedder embed.Embedder
 
 	// Tools are the host's in-process tool registrars — the only way to install
 	// tools at construction time (executors add more at runtime; see below).

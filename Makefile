@@ -21,6 +21,7 @@ PROTOC ?= protoc
 # llmd owns models/chat/tools/knowledge/mcp only, and generates nothing else.
 # Schemas for any other subsystem belong to whichever service owns them.
 LLMD_PROTOS := \
+	embedding/v1/embedding.proto \
 	knowledge/v1/knowledge.proto \
 	llamacpp/v1/llamacpp.proto \
 	llmv1/llm.proto \

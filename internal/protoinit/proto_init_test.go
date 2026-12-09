@@ -11,6 +11,7 @@ package protoinit
 import (
 	"testing"
 
+	embeddingv1 "github.com/johnewart/pyxis/gen/embedding/v1"
 	knowledgev1 "github.com/johnewart/pyxis/gen/knowledge/v1"
 	llamacppv1 "github.com/johnewart/pyxis/gen/llamacpp/v1"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
@@ -29,6 +30,7 @@ func TestGeneratedProtoFilesRegister(t *testing.T) {
 		name string
 		file any
 	}{
+		{"embedding.v1", embeddingv1.File_embedding_v1_embedding_proto},
 		{"knowledge.v1", knowledgev1.File_knowledge_v1_knowledge_proto},
 		{"llm.v1", llmv1.File_llmv1_llm_proto},
 		{"llamacpp.v1", llamacppv1.File_llamacpp_v1_llamacpp_proto},

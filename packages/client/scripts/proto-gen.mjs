@@ -39,6 +39,9 @@ const protoFiles = [
   path.join(protoRoot, 'knowledge', 'v1', 'knowledge.proto'),
   path.join(protoRoot, 'llamacpp', 'v1', 'llamacpp.proto'),
   path.join(protoRoot, 'pipeline', 'v1', 'pipeline.proto'),
+  // embedding: turning text into vectors is part of llmd's own model runtime,
+  // the same surface as knowledge/search, so it ships in @pyxis-llm/client.
+  path.join(protoRoot, 'embedding', 'v1', 'embedding.proto'),
 ];
 
 fs.mkdirSync(genDir, { recursive: true });

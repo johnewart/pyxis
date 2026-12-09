@@ -266,6 +266,9 @@ export * as knowledgev1 from "./gen/knowledge/v1/knowledge_pb.js";
 // provider management — llmd resolves the binary, downloads GGUF models,
 // spawns/reaps the server, and reports lifecycle verbatim).
 export * as llamacppv1 from "./gen/llamacpp/v1/llamacpp_pb.js";
+// EmbeddingService: turning text into vectors with a configured provider —
+// part of llmd's own model runtime, same scope as knowledge/search.
+export * as embeddingv1 from "./gen/embedding/v1/embedding_pb.js";
 
 // PipelineService: sequential agent pipelines with stored runs.
 export * as pipelinev1 from "./gen/pipeline/v1/pipeline_pb.js";

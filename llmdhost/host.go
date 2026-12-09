@@ -14,6 +14,9 @@ import (
 
 	"github.com/johnewart/pyxis/agentpid"
 	"github.com/johnewart/pyxis/cursorws"
+	"github.com/johnewart/pyxis/embed"
+	"github.com/johnewart/pyxis/embedprovider"
+	embeddingv1 "github.com/johnewart/pyxis/gen/embedding/v1"
 	knowledgev1 "github.com/johnewart/pyxis/gen/knowledge/v1"
 	llamacppv1 "github.com/johnewart/pyxis/gen/llamacpp/v1"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
@@ -71,6 +74,10 @@ type Host struct {
 
 	db *gorm.DB
 
+	// embedder is the in-process embedder the host supplied in
+	// Config.Embedder, or nil. llmdhost never constructs one.
+	embedder embed.Embedder
+
 	llm      *server.LlmServer
 	runtimes *sessionmanager.Manager
 	toolHub  *toolprovider.Hub
@@ -81,6 +88,9 @@ type Host struct {
 	sessionStates    *sessionstate.Tracker
 	sessionCacheRepo *store.SessionCacheRepo
 	knowledge        *knowledgestore.Store
+	// embedProviders resolves an embedding provider id to its config for
+	// EmbeddingService; built from llmd's own provider tables.
+	embedProviders embedprovider.Source
 	mcpProxy         *mcpproxy.Registry
 	pids             *agentpid.Registry
 	pipelineRepo     *store.PipelineRunRepo
@@ -272,6 +282,7 @@ func New(cfg Config) (*Host, error) {
 		policyConn: policyConn,
 		cfg:        cfg,
 		db:         db,
+		embedder:   cfg.Embedder,
 		knowledge:  knowledge,
 		pids:       agentpid.NewRegistry(),
 		metrics:    metrics.New(),
@@ -291,6 +302,7 @@ func New(cfg Config) (*Host, error) {
 	attachmentRepo := store.NewChatAttachmentRepo(db)
 	userLlmRepo := store.NewLlmProviderRepo(db)
 	userEmbeddingRepo := store.NewEmbeddingProviderRepo(db)
+	h.embedProviders = userEmbeddingRepo.Source()
 	turnRegister := store.NewTurnRegister(db)
 
 	// The model-catalog cache is derived from userLlmRepo here rather than left
@@ -525,6 +537,14 @@ func (h *Host) Register(reg grpc.ServiceRegistrar) {
 	// Always registered, like KnowledgeService.
 	pipelinev1.RegisterPipelineServiceServer(reg, &server.PipelineServer{Engine: h.pipelines, Repo: h.pipelineRepo})
 
+	// Also always present: with no provider source and no configured Embedder
+	// the service still answers, with a clear FailedPrecondition saying nothing
+	// is configured rather than being absent or returning empty vectors.
+	embeddingv1.RegisterEmbeddingServiceServer(reg, &server.EmbeddingServer{
+		Providers: h.embedProviders,
+		Embedder:  h.cfg.Embedder,
+	})
+
 	// Additive gating: with MCPProxyEnabled false this service does not exist,
 	// so nothing can advertise a proxied tool or mention the feature.
 	if h.mcpProxy != nil {
@@ -756,6 +776,10 @@ func (h *Host) KnowledgeDSN() string { return h.cfg.KnowledgeDir }
 // queries in-process instead of over the KnowledgeService RPCs. Spaces used
 // through the RPCs are tenant "\x1f" scope; a host may use any other space.
 func (h *Host) KnowledgeStore() *lexstore.Store { return h.knowledge.Lex() }
+
+// Embedder returns the in-process embedder the host supplied in
+// Config.Embedder, or nil when none was set.
+func (h *Host) Embedder() embed.Embedder { return h.embedder }
 
 // SQLDatabases exposes the underlying *sql.DB handles for diagnostics (page
 // counts, table sizes). knowledge is always nil: the knowledge index is a

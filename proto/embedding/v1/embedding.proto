@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package embedding.v1;
+
+option go_package = "github.com/johnewart/pyxis/gen/embedding/v1;embeddingv1";
+
+// Text embedding over the wire.
+//
+// Scope: reuse gRPC metadata "llmd-tenant-id" / "llmd-scope-id" (same as LlmService)
+// for every RPC below.
+service EmbeddingService {
+  rpc Embed(EmbedRequest) returns (EmbedResponse);
+}
+
+message EmbedRequest {
+  repeated string texts = 1;
+  optional string provider_id = 2;
+  optional string model = 3;
+}
+
+message Embedding {
+  repeated float values = 1;
+}
+
+message EmbedResponse {
+  repeated Embedding embeddings = 1;
+  string model_id = 2;
+  // Width of every vector in embeddings, as actually produced.
+  int32 dimensions = 3;
+}

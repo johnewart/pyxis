@@ -44,6 +44,10 @@
     "./gen/llamacpp/v1/llamacpp_pb.js": {
       "types": "./dist/gen/llamacpp/v1/llamacpp_pb.d.ts",
       "import": "./dist/gen/llamacpp/v1/llamacpp_pb.js"
+    },
+    "./gen/embedding/v1/embedding_pb.js": {
+      "types": "./dist/gen/embedding/v1/embedding_pb.d.ts",
+      "import": "./dist/gen/embedding/v1/embedding_pb.js"
     }
   },
   "files": [
@@ -55,6 +59,7 @@
     "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
     "build:ts": "node ../../scripts/build-dist.mjs",
     "build": "pnpm run proto:gen && pnpm run build:ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
   "packageManager": "pnpm@10.18.3",
