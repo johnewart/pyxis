@@ -1,5 +1,5 @@
-// go.work makes the three modules in this repo resolve against each other from
-// the local checkout during development, without a replace directive in each
+// go.work makes the modules in this repo resolve against each other from the
+// local checkout during development, without a replace directive in each
 // go.mod deciding it for every consumer.
 //
 // Replace directives are a PUBLISHED property of a module: anyone requiring
@@ -22,9 +22,15 @@
 // belong in either repo.
 go 1.26.0
 
+// embed/onnx is NOT here: it is a package of the root module, not a module of
+// its own. It was nested so that "the root go.mod never requires onnxruntime",
+// but the root module has never built without cgo anyway (internal/store uses
+// mattn/go-sqlite3), so the separation protected a property this repo does not
+// have — while making the embedder unconsumable by anyone outside this
+// checkout, because a nested module has to be published and tagged in its own
+// right and this one never was.
 use (
 	.
 	./cmd/llmd
 	./examples/embed
-	./embed/onnx
 )

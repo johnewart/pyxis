@@ -6,9 +6,11 @@ package onnx
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"os"
+	"runtime"
 	"sync"
 
 	"github.com/johnewart/pyxis/embed"
@@ -132,21 +134,95 @@ func New(ctx context.Context, opts Options) (*Embedder, error) {
 }
 
 // initRuntime initializes onnxruntime's environment once per process.
+/*
+ * ErrRuntimeUnavailable reports that onnxruntime's shared library could not be
+ * loaded: it is not installed, or not where this process looked.
+ *
+ * It is distinguished from every other failure because it means something
+ * different. A model that will not verify, a vocabulary that will not parse or
+ * a tensor the model did not ask for are all WRONG, and a caller should say
+ * so. A missing shared library is ABSENT, which is a property of the machine
+ * rather than of the embedder -- the same kind of absence as the CLI the
+ * claudecode and gemini integration suites skip on. Callers that can carry on
+ * without an embedder (a test, or a host whose embedding rung is optional)
+ * match on this and degrade; everything else is still an error.
+ */
+var ErrRuntimeUnavailable = errors.New("onnx: the onnxruntime shared library could not be loaded")
+
+/*
+ * libraryCandidates are the conventional install locations for onnxruntime on
+ * this platform, in the order they are tried.
+ *
+ * This list exists because onnxruntime_go's own default is the bare name
+ * "onnxruntime.so" on every platform, which is a Linux filename. On macOS,
+ * where Homebrew installs /opt/homebrew/lib/libonnxruntime.dylib, that default
+ * can never match -- so a machine with the library correctly installed still
+ * reported it as missing, and the advice "brew install onnxruntime" did
+ * nothing because it was already done.
+ *
+ * Only paths that EXIST are offered to onnxruntime_go: probing the filesystem
+ * is cheap and keeps the environment initialized exactly once, which matters
+ * because it is process-wide and not meaningfully retryable.
+ */
+func libraryCandidates() []string {
+	switch runtime.GOOS {
+	case "darwin":
+		return []string{
+			"/opt/homebrew/lib/libonnxruntime.dylib", // Homebrew, Apple silicon
+			"/usr/local/lib/libonnxruntime.dylib",    // Homebrew, Intel
+		}
+	case "windows":
+		return []string{"onnxruntime.dll"}
+	default:
+		return []string{
+			"/usr/lib/libonnxruntime.so",
+			"/usr/local/lib/libonnxruntime.so",
+			"/usr/lib/x86_64-linux-gnu/libonnxruntime.so",
+			"/usr/lib/aarch64-linux-gnu/libonnxruntime.so",
+		}
+	}
+}
+
+// findLibrary returns the first candidate that exists, or "".
+func findLibrary() string {
+	for _, path := range libraryCandidates() {
+		if _, err := os.Stat(path); err == nil {
+			return path
+		}
+	}
+	return ""
+}
+
 func initRuntime(libPath string) error {
 	initEnv.Lock()
 	defer initEnv.Unlock()
 	if initEnv.done {
 		return initEnv.err
 	}
+
+	// Explicit beats the environment beats convention. A caller that named a
+	// library gets exactly that one, so a wrong path fails loudly instead of
+	// silently loading a different build.
 	if libPath == "" {
 		libPath = os.Getenv("ONNXRUNTIME_LIB_PATH")
 	}
+	searched := "the platform's conventional locations"
+	if libPath == "" {
+		libPath = findLibrary()
+		searched = fmt.Sprintf("%v", libraryCandidates())
+	}
 	if libPath != "" {
 		ort.SetSharedLibraryPath(libPath)
+		searched = libPath
 	}
-	initEnv.err = ort.InitializeEnvironment()
-	if initEnv.err != nil {
-		initEnv.err = fmt.Errorf("initializing the onnxruntime environment (shared library %q): %w", libPath, initEnv.err)
+
+	if err := ort.InitializeEnvironment(); err != nil {
+		// Named so the message says what to do about it. onnxruntime_go
+		// reports a dlopen failure as a plain error, so there is nothing more
+		// specific to match on than the fact that initialization failed --
+		// which, at this point, is overwhelmingly the library not being found.
+		initEnv.err = fmt.Errorf("%w: searched %s (set ONNXRUNTIME_LIB_PATH or Options.SharedLibraryPath to choose one): %w",
+			ErrRuntimeUnavailable, searched, err)
 	}
 	initEnv.done = true
 	return initEnv.err

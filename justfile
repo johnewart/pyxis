@@ -54,11 +54,10 @@ integration-gemini:
 	go test -tags=integration -count=1 -v ./integration/gemini/... ./internal/llm/gemini/...
 
 # Embedding suites, no CLI needed. `-p 1` runs packages one at a time so the
-# cold model download cannot race itself. embed/onnx is a separate Go module,
-# unreachable from the root `go test`, so it gets its own `go -C` line.
+# cold model download cannot race itself -- embed/onnx fetches all-MiniLM-L6-v2
+# on its first run.
 integration-embeddings:
-	go test -tags=integration -p 1 -count=1 -v ./internal/knowledge/store/...
-	go -C embed/onnx test -tags=integration -p 1 -count=1 -v ./...
+	go test -tags=integration -p 1 -count=1 -v ./internal/knowledge/store/... ./embed/onnx/...
 
 # Every `-tags=integration` package in the module.
 integration-all:

@@ -77,13 +77,17 @@ packages:
       description: sqlite-vec store suites; -p 1 avoids concurrent model downloads
     - name: integration-embed-onnx
       commands:
-      - go -C embed/onnx test -tags=integration -p 1 -count=1 -v ./...
-      description: Real ONNX embedder integration tests in the nested embed/onnx
-        module (-p 1 avoids concurrent model downloads)
+      - go test -tags=integration -p 1 -count=1 -v ./embed/onnx/...
+      description: 'Real ONNX embedder integration tests: downloads the pinned all-MiniLM-L6-v2
+        (~90MB) on a cold run and verifies its digest (-p 1 avoids concurrent downloads).
+        Needs onnxruntime on the host (brew install onnxruntime, or ONNXRUNTIME_LIB_PATH);
+        without it the real-model test skips rather than fails, as the claude and gemini
+        suites do when their CLI is absent'
     - name: test-embed-onnx
       commands:
-      - go -C embed/onnx test -count=1 ./...
-      description: Unit tests of the nested embed/onnx module
+      - go test -count=1 ./embed/onnx/...
+      description: Unit tests of the ONNX embedder (also covered by the root test
+        target; this runs them alone)
     - name: integration-all
       commands:
       - go test -tags=integration -count=1 -v ./...
@@ -177,10 +181,9 @@ packages:
       commands:
       - go build -C cmd/llmd -o /dev/null .
       - go build -C examples/embed -o /dev/null .
-      - go build -C embed/onnx ./...
       description: 'Build the nested Go modules go test ./... never compiles: cmd/llmd
-        (the binary), examples/embed (the public-API boundary check) and embed/onnx,
-        as go-ci.yml does'
+        (the binary) and examples/embed (the public-API boundary check), as go-ci.yml
+        does'
     - name: get
       commands:
       - go -C {{dir}} get {{module}}

@@ -105,9 +105,9 @@ type Config struct {
 	// FailedPrecondition rather than returning empty vectors, which would
 	// compare badly against an index built with a real model.
 	//
-	// The ONNX implementation lives in the separate module
-	// github.com/johnewart/pyxis/embed/onnx, so hosts that do not want it do
-	// not inherit onnxruntime.
+	// The ONNX implementation is github.com/johnewart/pyxis/embed/onnx. A
+	// host that wants no in-process embedder simply does not import it and
+	// leaves this nil.
 	Embedder embed.Embedder
 
 	// Tools are the host's in-process tool registrars — the only way to install

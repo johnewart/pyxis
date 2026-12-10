@@ -5,10 +5,13 @@
 // Package onnx implements embed.Embedder with a local ONNX model run in
 // process by onnxruntime.
 //
-// It is a module of its own, nested under the pyxis import path, so that the
-// root module never requires onnxruntime: Go excludes a nested-module
-// directory from its parent, so a host that only wants embed.Hashing never
-// pulls the runtime in.
+// A host that only wants embed.Hashing simply does not import this package.
+// It used to be a module of its own so that the root module never required
+// onnxruntime, but the root has never built without cgo anyway
+// (internal/store uses mattn/go-sqlite3), so the separation protected a
+// property this repo does not have -- while making the embedder unreachable
+// to anyone outside this checkout, since a nested module has to be published
+// and tagged in its own right.
 package onnx
 
 import (
@@ -26,22 +29,56 @@ import (
 	"github.com/johnewart/pyxis/embed"
 )
 
-// DefaultModel is the model this package uses when a caller does not pick one:
-// all-MiniLM-L6-v2, 384 dimensions.
+/*
+ * modelRevision is the HuggingFace commit the default model and vocabulary are
+ * fetched from.
+ *
+ * PINNED TO A COMMIT, not to main, and this is the whole trick: resolve/main
+ * serves whatever the repository holds today, so a model can change underneath
+ * a deployment with nothing to notice it. It already did -- the size recorded
+ * here was 90387606 while main served 90405214, a different file, and because
+ * no digest was declared nothing ever checked.
+ *
+ * The commit fixes WHICH file; the SHA256 below proves you received it. Either
+ * alone is weaker: a commit without a digest still trusts the transport, and a
+ * digest without a commit means a legitimate upstream update reads as a
+ * corrupt download.
+ */
+const modelRevision = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+
+/*
+ * DefaultModel is the model this package uses when a caller does not pick one:
+ * all-MiniLM-L6-v2, 384 dimensions.
+ *
+ * The digest is declared here rather than left to each host. It used to be
+ * empty, on the principle that a host should say which bytes it trusts -- but
+ * every host would have declared the same value for the same published file,
+ * so the empty field asked a question with one answer and refused to run until
+ * somebody typed it. A host that genuinely wants other weights still overrides
+ * Options.Model.
+ *
+ * The SHA256 is HuggingFace's own LFS object id for this path at
+ * modelRevision, not a hash of bytes that happened to arrive here.
+ */
 var DefaultModel = embed.Model{
 	ID:         "all-MiniLM-L6-v2",
 	Dimensions: 384,
-	URL:        "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/onnx/model.onnx",
-	SHA256:     "", // Not pinned here: a host that wants to fetch it declares the digest it trusts.
-	SizeBytes:  90387606,
+	URL:        "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/" + modelRevision + "/onnx/model.onnx",
+	SHA256:     "6fd5d72fe4589f189f8ebc006442dbb529bb7ce38f8082112682524616046452",
+	SizeBytes:  90405214,
 	Note:       "Sentence-transformers all-MiniLM-L6-v2, 384-dimensional sentence embeddings.",
 }
 
 // DefaultVocab is the WordPiece vocabulary that goes with DefaultModel.
+//
+// vocab.txt is small enough that HuggingFace does not keep it in LFS, so this
+// digest was computed from the fetched file rather than read from an LFS
+// object id. Its size matches what this package has recorded since the
+// vocabulary was first added, which the model's did not.
 var DefaultVocab = embed.Model{
 	ID:        "all-MiniLM-L6-v2-vocab",
-	URL:       "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/vocab.txt",
-	SHA256:    "",
+	URL:       "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/" + modelRevision + "/vocab.txt",
+	SHA256:    "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
 	Note:      "WordPiece vocabulary for all-MiniLM-L6-v2.",
 	SizeBytes: 231508,
 }

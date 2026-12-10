@@ -8,6 +8,7 @@ package onnx_test
 
 import (
 	"context"
+	"errors"
 	"math"
 	"testing"
 
@@ -19,15 +20,25 @@ import (
 func TestONNXEmbedder_RealModel(t *testing.T) {
 	ctx := context.Background()
 
-	// Like the other integration suites, this one self-skips when the asset it
-	// needs is unavailable: DefaultModel ships without a pinned digest, and an
-	// unverifiable model file is refused rather than downloaded. A host that
-	// wants this suite to run declares the digest it trusts.
+	// DefaultModel now pins a revision and a digest, so this suite RUNS: it
+	// downloads ~90MB on a cold cache and verifies it before loading.
+	//
+	// The guard stays for the case it was always really about: a build whose
+	// model declares no digest cannot be verified, and an unverifiable model
+	// file is refused rather than downloaded. That is a skip, not a failure,
+	// because it means the asset is unavailable rather than wrong.
 	if !onnx.DefaultModel.Fetchable() {
-		t.Skipf("no pinned SHA256 for model %q: set one to run the real-model suite", onnx.DefaultModel.ID)
+		t.Skipf("model %q declares no SHA256, so it cannot be verified or fetched", onnx.DefaultModel.ID)
 	}
 
 	e, err := onnx.New(ctx, onnx.Options{Model: onnx.DefaultModel, CacheDir: t.TempDir()})
+	if errors.Is(err, onnx.ErrRuntimeUnavailable) {
+		// The machine has no onnxruntime, exactly as it might have no claude
+		// or gemini CLI. An absent asset is a skip; a broken embedder is a
+		// failure, and conflating them makes this suite red everywhere the
+		// library is not installed -- which is most places, by default.
+		t.Skipf("onnxruntime is not available on this machine: %v", err)
+	}
 	if err != nil {
 		t.Fatalf("constructing the ONNX embedder: %v", err)
 	}
