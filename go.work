@@ -26,5 +26,4 @@ use (
 	.
 	./cmd/llmd
 	./examples/embed
-	./embed/onnx
 )

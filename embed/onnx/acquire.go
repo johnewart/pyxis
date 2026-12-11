@@ -5,10 +5,9 @@
 // Package onnx implements embed.Embedder with a local ONNX model run in
 // process by onnxruntime.
 //
-// It is a module of its own, nested under the pyxis import path, so that the
-// root module never requires onnxruntime: Go excludes a nested-module
-// directory from its parent, so a host that only wants embed.Hashing never
-// pulls the runtime in.
+// It is part of the root pyxis module, which therefore requires
+// onnxruntime_go; a host that only imports embed.Hashing still never links
+// this package or the runtime.
 package onnx
 
 import (

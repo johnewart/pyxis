@@ -21,7 +21,6 @@ go 1.26.0
 
 require (
 	github.com/johnewart/pyxis v0.0.0
-	github.com/johnewart/pyxis/embed/onnx v0.0.0
 	github.com/mattn/go-sqlite3 v1.14.22
 	github.com/prometheus/client_golang v1.15.0
 	google.golang.org/grpc v1.83.2
@@ -131,7 +130,3 @@ require (
 )
 
 replace github.com/johnewart/pyxis => ../..
-
-// The ONNX embedder is a nested module so onnxruntime stays out of the root
-// module; this binary opts into it, so it requires it directly.
-replace github.com/johnewart/pyxis/embed/onnx => ../../embed/onnx
