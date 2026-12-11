@@ -211,6 +211,22 @@ func configFromEnv() (llmdhost.Config, error) {
 			onnxembed.DefaultModel.ID)
 		return cfg, nil
 	}
+	/*
+	 * Report the download, which can be half a gigabyte on a cold cache and
+	 * happens inside the five-minute budget below. Silent, a first start
+	 * looks like a hang; worse, it looks like a hang that then fails on a
+	 * deadline nobody could see counting down.
+	 */
+	onnxembed.Progress = func(id string, done, total int64) {
+		if total > 0 {
+			llmdlog.Stdout(logModuleMain, llmdlog.LevelInfo,
+				"llmd: fetching embedding model %s: %d/%d MB (%.0f%%)",
+				id, done>>20, total>>20, float64(done)/float64(total)*100)
+			return
+		}
+		llmdlog.Stdout(logModuleMain, llmdlog.LevelInfo,
+			"llmd: fetching embedding model %s: %d MB", id, done>>20)
+	}
 	initCtx, cancelInit := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancelInit()
 	embedder, embedErr := onnxembed.New(initCtx, opts)
@@ -238,6 +254,43 @@ func onnxOptionsFromEnv() (opts onnxembed.Options, cacheDir string, ready bool) 
 		Model:             onnxembed.DefaultModel,
 		Vocab:             onnxembed.DefaultVocab,
 		SharedLibraryPath: strings.TrimSpace(os.Getenv("LLMD_ONNXRUNTIME_LIB_PATH")),
+	}
+
+	/*
+	 * LLMD_EMBEDDING_MODEL names one of the models this build can run, and
+	 * is the way to change it. The URL/SHA256/DIMENSIONS trio below still
+	 * works and still wins, for weights this build has never heard of.
+	 *
+	 * A NAME rather than five variables, because the five have to agree:
+	 * point a model at the wrong vocabulary and nothing detects it -- it
+	 * loads, tokenizes wrongly, and returns plausible vectors that are
+	 * quietly worse. onnxembed.Choice pairs them once so a deployment
+	 * cannot get that combination wrong.
+	 *
+	 * An unknown name is refused loudly rather than silently falling back
+	 * to the default: an operator who asked for a specific model and got
+	 * MiniLM's numbers would have no way to tell.
+	 */
+	if name := strings.TrimSpace(os.Getenv("LLMD_EMBEDDING_MODEL")); name != "" {
+		choice, ok := onnxembed.ChoiceByID(name)
+		if !ok {
+			known := make([]string, 0, len(onnxembed.Choices()))
+			for _, c := range onnxembed.Choices() {
+				known = append(known, c.Model.ID)
+			}
+			llmdlog.Stdout(logModuleMain, llmdlog.LevelWarn,
+				"llmd: unknown LLMD_EMBEDDING_MODEL=%q; this build can run %s. "+
+					"Keeping %s. For other weights set LLMD_EMBEDDING_MODEL_URL, "+
+					"LLMD_EMBEDDING_MODEL_SHA256 and LLMD_EMBEDDING_MODEL_DIMENSIONS.",
+				name, strings.Join(known, ", "), opts.Model.ID)
+		} else {
+			opts.Model, opts.Vocab = choice.Model, choice.Vocab
+			opts.Prefix, opts.QueryPrefix = choice.Prefix, choice.QueryPrefix
+			opts.Pooling = choice.Pooling
+			opts.Tokenizer = choice.Tokenizer
+			opts.InputNames = choice.InputNames
+			opts.OutputName = choice.OutputName
+		}
 	}
 
 	modelURL := strings.TrimSpace(os.Getenv("LLMD_EMBEDDING_MODEL_URL"))
