@@ -658,6 +658,13 @@ func (s *LlmServer) toolAllowedForSession(ctx context.Context, sessionID, name s
 
 // defaultFinalRoundInstruction is sent on the wrap-up round when final_round is
 // enabled but carries no instruction.
+// policyDeniedFinishReason marks a turn a policy hook refused with an
+// authored message for the requester. A distinct reason rather than
+// "end_turn": the turn did end normally and the person has prose to read, but
+// nothing was asked of a provider, and a reader counting completed turns
+// needs to be able to tell those apart.
+const policyDeniedFinishReason = "policy_denied"
+
 const defaultFinalRoundInstruction = "You have used all available tool rounds. Do not call any tools; reply to the user now with a final text answer."
 
 func (s *LlmServer) SubmitToolResults(ctx context.Context, req *llmv1.SubmitToolResultsRequest) (*llmv1.SubmitToolResultsResponse, error) {
@@ -2086,26 +2093,73 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		roundMessages = backendSlice
 		policyAllowed = nil
 		roundTools := turn.ForRound(ctx, toolsurface.RoundInfo{Index: i, Final: wrapUp})
-		if reason, deny := s.policyCheckLLM(ctx, policyhook.LLMCallRequest{
+		if reason, userMessage, deny := s.policyCheckLLM(ctx, policyhook.LLMCallRequest{
+			// No TurnID: activeTurnID is assigned from the backend's
+			// AssistantTurnStarted frame, which is a consequence of the call
+			// this hook is deciding whether to make. There is genuinely no
+			// turn id yet, and passing the empty one would read as a bug
+			// rather than as the fact it is. A hook that records turn
+			// decisions keys them on the session and its own id.
 			Scope: policyScopeOf(sc), AgentID: aid, SessionID: sid, Round: uint32(i),
 			ProviderID: providerID, ProviderType: policyProviderType, Model: strings.TrimSpace(opt.GetModel()),
 			Purpose: llmv1.PolicyPurpose_POLICY_PURPOSE_CHAT_STREAM, ReadOnly: readOnly, Messages: backendSlice,
 		}); deny {
 			llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: policy denied LLM call: session=%q provider=%q reason=%q", sid, providerID, reason)
-			if serr := send(&llmv1.ConversationStreamFrame{
-				SchemaVersion: conversationevents.SchemaVersion,
-				Frame: &llmv1.ConversationStreamFrame_AssistantTurnFailed{AssistantTurnFailed: &llmv1.EvAssistantTurnFailed{
-					TurnId: activeTurnID, Error: "policy denied LLM call: " + reason,
-				}},
-			}); serr != nil {
-				llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: send policy denial frame failed: session=%q err=%v", sid, serr)
-			}
 			s.recordUsage(ctx, sc, usageCall{
 				rpc: "ChatStream", providerID: providerID, providerType: kindToProto(providerKind),
 				model: strings.TrimSpace(opt.GetModel()), started: time.Now(),
 				err: status.Error(codes.PermissionDenied, reason),
 			})
-			return status.Error(codes.PermissionDenied, "policy denied LLM call: "+reason)
+			/*
+			 * A REFUSAL THE PERSON CAN READ ENDS THE TURN NORMALLY.
+			 *
+			 * A hook that authored a message refused this turn ON PURPOSE and
+			 * has something to say about why. Failing the turn would send that
+			 * sentence nowhere: AssistantTurnFailed renders as an error, and
+			 * the PermissionDenied status ends the stream, so the person who
+			 * asked sees a transport failure or an empty reply. That is how a
+			 * purpose check that worked perfectly looked like a broken agent.
+			 *
+			 * So the authored copy goes out as assistant text and the turn
+			 * finishes cleanly, with finish_reason naming what happened. The
+			 * refusal is still total -- no provider call is made, this round
+			 * and every later one are abandoned -- it just arrives as prose.
+			 *
+			 * With no authored message there is nothing to show and the old
+			 * behaviour stands: a bare reason is a token for an operator, not
+			 * an explanation for a requester, and dressing it up as the
+			 * assistant's own words would be a lie about who said it.
+			 */
+			if userMessage == "" {
+				if serr := send(&llmv1.ConversationStreamFrame{
+					SchemaVersion: conversationevents.SchemaVersion,
+					Frame: &llmv1.ConversationStreamFrame_AssistantTurnFailed{AssistantTurnFailed: &llmv1.EvAssistantTurnFailed{
+						TurnId: activeTurnID, Error: "policy denied LLM call: " + reason,
+					}},
+				}); serr != nil {
+					llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: send policy denial frame failed: session=%q err=%v", sid, serr)
+				}
+				return status.Error(codes.PermissionDenied, "policy denied LLM call: "+reason)
+			}
+			if serr := send(&llmv1.ConversationStreamFrame{
+				SchemaVersion: conversationevents.SchemaVersion,
+				Frame: &llmv1.ConversationStreamFrame_AssistantTextDelta{AssistantTextDelta: &llmv1.EvAssistantTextDelta{
+					TurnId: activeTurnID, Delta: userMessage,
+				}},
+			}); serr != nil {
+				llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: send policy denial text failed: session=%q err=%v", sid, serr)
+				return serr
+			}
+			if serr := send(&llmv1.ConversationStreamFrame{
+				SchemaVersion: conversationevents.SchemaVersion,
+				Frame: &llmv1.ConversationStreamFrame_AssistantTurnFinished{AssistantTurnFinished: &llmv1.EvAssistantTurnFinished{
+					TurnId: activeTurnID, FinishReason: proto.String(policyDeniedFinishReason),
+				}},
+			}); serr != nil {
+				llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: send policy denial finish failed: session=%q err=%v", sid, serr)
+				return serr
+			}
+			return nil
 		}
 		if ChatDebugEnabled() {
 			defs := roundTools.ProviderDefinitions()
