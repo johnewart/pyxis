@@ -75,6 +75,12 @@ func newTokenizer(vocabPath string) (*tokenizer, error) {
 	return t, nil
 }
 
+// padID is the id used for padding positions, which the attention mask
+// always covers. See textEncoder.
+func (t *tokenizer) padID() int64 { return t.pad }
+
+var _ textEncoder = (*tokenizer)(nil)
+
 // encoded is one tokenized text: the three inputs a BERT encoder takes.
 type encoded struct {
 	inputIDs      []int64

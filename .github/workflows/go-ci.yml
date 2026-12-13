@@ -49,7 +49,11 @@ jobs:
       - name: Public API is sufficient to embed llmd (boundary enforcement)
         run: go build -C examples/embed ./...
 
-      # embed/onnx is part of the root module (it requires onnxruntime_go);
-      # build it explicitly so a cgo/runtime break shows up as its own step.
+      # embed/onnx is a package of the root module, so `go test ./...` above
+      # already covers it. It used to be a nested module, to keep onnxruntime
+      # out of the root go.mod -- but the root has never built without cgo
+      # (internal/store uses mattn/go-sqlite3), so that bought nothing and made
+      # the embedder unconsumable outside this checkout. Build it explicitly
+      # anyway so a cgo/runtime break shows up as its own step.
       - name: Build the ONNX embedder
         run: go build -C embed/onnx ./...
