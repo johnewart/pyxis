@@ -103,7 +103,7 @@ func buildEntry(id string, kind providerkind.Kind, p *store.LlmProviderConfig) (
 		base := strings.TrimSpace(p.Ollama.BaseURL)
 		model := strings.TrimSpace(p.Ollama.DefaultModel)
 		maxTok := p.Ollama.MaxTokens
-		be := ollamallm.New(base, model, maxTok)
+		be := ollamallm.New(base, model, maxTok).WithNumCtx(p.Ollama.NumCtx)
 		return &Entry{
 			ID: id, Kind: kind, Backend: be, DefaultModel: model,
 			ollamaBase: base,

@@ -7573,10 +7573,13 @@ func (x *OpenAiLlmConfig) GetMaxTokens() int32 {
 }
 
 type OllamaLlmConfig struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	BaseUrl       *string                `protobuf:"bytes,1,opt,name=base_url,json=baseUrl,proto3,oneof" json:"base_url,omitempty"`
-	DefaultModel  *string                `protobuf:"bytes,2,opt,name=default_model,json=defaultModel,proto3,oneof" json:"default_model,omitempty"`
-	MaxTokens     *int32                 `protobuf:"varint,3,opt,name=max_tokens,json=maxTokens,proto3,oneof" json:"max_tokens,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	BaseUrl      *string                `protobuf:"bytes,1,opt,name=base_url,json=baseUrl,proto3,oneof" json:"base_url,omitempty"`
+	DefaultModel *string                `protobuf:"bytes,2,opt,name=default_model,json=defaultModel,proto3,oneof" json:"default_model,omitempty"`
+	MaxTokens    *int32                 `protobuf:"varint,3,opt,name=max_tokens,json=maxTokens,proto3,oneof" json:"max_tokens,omitempty"`
+	// Context window, in tokens, Ollama loads the model with (its num_ctx
+	// option). Unset or 0 leaves Ollama's own default.
+	NumCtx        *int32 `protobuf:"varint,4,opt,name=num_ctx,json=numCtx,proto3,oneof" json:"num_ctx,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7628,6 +7631,13 @@ func (x *OllamaLlmConfig) GetDefaultModel() string {
 func (x *OllamaLlmConfig) GetMaxTokens() int32 {
 	if x != nil && x.MaxTokens != nil {
 		return *x.MaxTokens
+	}
+	return 0
+}
+
+func (x *OllamaLlmConfig) GetNumCtx() int32 {
+	if x != nil && x.NumCtx != nil {
+		return *x.NumCtx
 	}
 	return 0
 }
@@ -21258,15 +21268,18 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"max_tokens\x18\x04 \x01(\x05H\x02R\tmaxTokens\x88\x01\x01B\v\n" +
 	"\t_base_urlB\x10\n" +
 	"\x0e_default_modelB\r\n" +
-	"\v_max_tokens\"\xad\x01\n" +
+	"\v_max_tokens\"\xd7\x01\n" +
 	"\x0fOllamaLlmConfig\x12\x1e\n" +
 	"\bbase_url\x18\x01 \x01(\tH\x00R\abaseUrl\x88\x01\x01\x12(\n" +
 	"\rdefault_model\x18\x02 \x01(\tH\x01R\fdefaultModel\x88\x01\x01\x12\"\n" +
 	"\n" +
-	"max_tokens\x18\x03 \x01(\x05H\x02R\tmaxTokens\x88\x01\x01B\v\n" +
+	"max_tokens\x18\x03 \x01(\x05H\x02R\tmaxTokens\x88\x01\x01\x12\x1c\n" +
+	"\anum_ctx\x18\x04 \x01(\x05H\x03R\x06numCtx\x88\x01\x01B\v\n" +
 	"\t_base_urlB\x10\n" +
 	"\x0e_default_modelB\r\n" +
-	"\v_max_tokens\"\xa1\x04\n" +
+	"\v_max_tokensB\n" +
+	"\n" +
+	"\b_num_ctx\"\xa1\x04\n" +
 	"\x12CursorCliLlmConfig\x12\x1b\n" +
 	"\x06binary\x18\x01 \x01(\tH\x00R\x06binary\x88\x01\x01\x12\x15\n" +
 	"\x03cwd\x18\x02 \x01(\tH\x01R\x03cwd\x88\x01\x01\x12!\n" +

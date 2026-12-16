@@ -1992,7 +1992,14 @@ export type RegisterProviderConfig =
       /** Endpoint-health cache TTL in seconds. Unset means 60. */
       endpointHealthTtlSeconds?: number;
     }
-  | { type: "ollama"; baseUrl?: string; defaultModel?: string; maxTokens?: number }
+  | {
+      type: "ollama";
+      baseUrl?: string;
+      defaultModel?: string;
+      maxTokens?: number;
+      /** Context window Ollama loads the model with (num_ctx); unset keeps Ollama's default. */
+      numCtx?: number;
+    }
   | {
       type: "bedrock";
       region: string;
@@ -2167,6 +2174,7 @@ function registerProviderConfigToOneof(config: RegisterProviderConfig) {
           baseUrl: config.baseUrl,
           defaultModel: config.defaultModel,
           maxTokens: config.maxTokens,
+          numCtx: config.numCtx,
         },
       };
     case "bedrock":
@@ -2351,6 +2359,7 @@ function getLlmProviderConfigResponseToConfig(
         baseUrl: c.value.baseUrl,
         defaultModel: c.value.defaultModel,
         maxTokens: c.value.maxTokens,
+        numCtx: c.value.numCtx,
       };
     case "bedrock":
       return {

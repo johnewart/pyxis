@@ -311,6 +311,9 @@ type LlmProviderOllamaRow struct {
 	BaseURL      string `gorm:"column:base_url;size:512;not null"`
 	DefaultModel string `gorm:"column:default_model;size:256"`
 	MaxTokens    int    `gorm:"column:max_tokens"`
+	// NumCtx is Ollama's num_ctx; 0 leaves Ollama's default. Nullable so
+	// AutoMigrate can add it to existing tables.
+	NumCtx int `gorm:"column:num_ctx"`
 }
 
 func (LlmProviderOllamaRow) TableName() string { return "llmd_llm_provider_ollama" }

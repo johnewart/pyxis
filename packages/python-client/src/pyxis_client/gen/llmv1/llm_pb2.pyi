@@ -1258,14 +1258,16 @@ class OpenAiLlmConfig(_message.Message):
     def __init__(self, api_key: _Optional[str] = ..., base_url: _Optional[str] = ..., default_model: _Optional[str] = ..., max_tokens: _Optional[int] = ...) -> None: ...
 
 class OllamaLlmConfig(_message.Message):
-    __slots__ = ("base_url", "default_model", "max_tokens")
+    __slots__ = ("base_url", "default_model", "max_tokens", "num_ctx")
     BASE_URL_FIELD_NUMBER: _ClassVar[int]
     DEFAULT_MODEL_FIELD_NUMBER: _ClassVar[int]
     MAX_TOKENS_FIELD_NUMBER: _ClassVar[int]
+    NUM_CTX_FIELD_NUMBER: _ClassVar[int]
     base_url: str
     default_model: str
     max_tokens: int
-    def __init__(self, base_url: _Optional[str] = ..., default_model: _Optional[str] = ..., max_tokens: _Optional[int] = ...) -> None: ...
+    num_ctx: int
+    def __init__(self, base_url: _Optional[str] = ..., default_model: _Optional[str] = ..., max_tokens: _Optional[int] = ..., num_ctx: _Optional[int] = ...) -> None: ...
 
 class CursorCliLlmConfig(_message.Message):
     __slots__ = ("binary", "cwd", "workspace", "api_key", "default_model", "cli_mode", "trust", "approve_mcps", "force", "session_id", "max_output_tokens")

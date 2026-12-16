@@ -374,6 +374,14 @@ export function ProviderConnectForm({
             value={config.maxTokens}
             onChange={(v) => update<Extract<ProviderConnectConfig, { type: 'ollama' }>>({ maxTokens: typeof v === 'number' ? v : undefined })}
           />
+          <NumberInput
+            label="Context size (optional)"
+            description="Tokens the model is loaded with (Ollama num_ctx). Leave empty for Ollama's default."
+            placeholder="16384"
+            min={0}
+            value={config.numCtx}
+            onChange={(v) => update<Extract<ProviderConnectConfig, { type: 'ollama' }>>({ numCtx: typeof v === 'number' && v > 0 ? v : undefined })}
+          />
         </>
       ) : null}
 

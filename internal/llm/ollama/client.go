@@ -28,6 +28,19 @@ type Client struct {
 	httpClient     *http.Client
 	defaultModel   string
 	defaultMaxToks int
+	// numCtx is the context window Ollama loads the model with; 0 leaves
+	// Ollama's default.
+	numCtx int
+}
+
+// WithNumCtx sets the num_ctx option sent on every call; n <= 0 leaves
+// Ollama's default.
+func (c *Client) WithNumCtx(n int) *Client {
+	if n < 0 {
+		n = 0
+	}
+	c.numCtx = n
+	return c
 }
 
 // New builds a client. baseURL is the Ollama native API root, used verbatim
@@ -92,6 +105,12 @@ func (c *Client) buildOptions(opt *llmv1.CallOptions) map[string]any {
 	}
 	if p, ok := common.PickTopP(opt); ok {
 		o["top_p"] = p
+	}
+	if opt != nil && opt.TopK != nil {
+		o["top_k"] = *opt.TopK
+	}
+	if c.numCtx > 0 {
+		o["num_ctx"] = c.numCtx
 	}
 	if len(o) == 0 {
 		return nil

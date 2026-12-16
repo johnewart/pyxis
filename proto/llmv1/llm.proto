@@ -1094,6 +1094,9 @@ message OllamaLlmConfig {
   optional string base_url = 1;
   optional string default_model = 2;
   optional int32 max_tokens = 3;
+  // Context window, in tokens, Ollama loads the model with (its num_ctx
+  // option). Unset or 0 leaves Ollama's own default.
+  optional int32 num_ctx = 4;
 }
 
 message CursorCliLlmConfig {

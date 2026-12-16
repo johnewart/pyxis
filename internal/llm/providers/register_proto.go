@@ -120,6 +120,7 @@ func BuildProviderConfigFromRequest(req *llmv1.RegisterLlmProviderRequest) (*sto
 			BaseURL:      o.GetBaseUrl(),
 			DefaultModel: o.GetDefaultModel(),
 			MaxTokens:    mt,
+			NumCtx:       int(o.GetNumCtx()),
 		}
 
 	case *llmv1.RegisterLlmProviderRequest_CursorCli:
@@ -471,6 +472,7 @@ func BuildProviderConfigFromUpdateRequest(req *llmv1.UpdateLlmProviderConfigRequ
 			BaseURL:      o.GetBaseUrl(),
 			DefaultModel: o.GetDefaultModel(),
 			MaxTokens:    mt,
+			NumCtx:       int(o.GetNumCtx()),
 		}
 
 	case *llmv1.UpdateLlmProviderConfigRequest_CursorCli:
@@ -658,6 +660,7 @@ func BuildGetLlmProviderConfigResponse(cfg *store.LlmProviderConfig) (*llmv1.Get
 			BaseUrl:      rowOptionalString(o.BaseURL),
 			DefaultModel: rowOptionalString(o.DefaultModel),
 			MaxTokens:    rowOptionalInt32(o.MaxTokens),
+			NumCtx:       rowOptionalInt32(o.NumCtx),
 		}}
 	case cfg.CursorCLI != nil:
 		cc := cfg.CursorCLI
