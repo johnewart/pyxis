@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"io"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -104,6 +106,55 @@ func runFinalRound(t *testing.T, be *alwaysToolsBackend, fr *llmv1.FinalRoundOpt
 	return complete, err, rows
 }
 
+// assertFailedTurnCommitted is the regression check for a turn that ended with
+// max_tool_rounds: its rounds used to be dropped while the user message (stored
+// at turn start) stayed, so history ended in a user message and the next send
+// was rejected by providers that require alternating roles. The rounds must be
+// committed, every stored tool call must have a result, the dropped calls must
+// not be stored, and history must not end in the user message.
+func assertFailedTurnCommitted(t *testing.T, rows []store.ChatMessageRow) {
+	t.Helper()
+	sort.Slice(rows, func(a, b int) bool { return rows[a].ID < rows[b].ID })
+	if len(rows) == 0 {
+		t.Fatal("no rows persisted")
+	}
+	if last := rows[len(rows)-1]; last.Role == "user" {
+		t.Fatalf("history ends in a user message: %+v", last)
+	}
+	results := map[string]bool{}
+	var stoppedReply bool
+	for _, r := range rows {
+		if r.Role == "tool" && r.ToolCallID != "" {
+			results[r.ToolCallID] = true
+		}
+		if r.FinishReason == maxToolRoundsFinishReason {
+			stoppedReply = true
+		}
+	}
+	if len(results) == 0 {
+		t.Fatal("no tool results persisted from the earlier rounds")
+	}
+	if !stoppedReply {
+		t.Fatalf("no stored reply with finish_reason %q", maxToolRoundsFinishReason)
+	}
+	for _, r := range rows {
+		if strings.TrimSpace(r.ToolCallsJSON) == "" {
+			continue
+		}
+		var calls []struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal([]byte(r.ToolCallsJSON), &calls); err != nil {
+			t.Fatalf("decode tool calls %q: %v", r.ToolCallsJSON, err)
+		}
+		for _, c := range calls {
+			if !results[c.ID] {
+				t.Fatalf("stored tool call %q has no result", c.ID)
+			}
+		}
+	}
+}
+
 func TestChatStream_FinalRound(t *testing.T) {
 	t.Run("EnabledWrapsUpWithoutTools", func(t *testing.T) {
 		be := &alwaysToolsBackend{}
@@ -179,7 +230,7 @@ func TestChatStream_FinalRound(t *testing.T) {
 
 	t.Run("DisabledReturnsResourceExhausted", func(t *testing.T) {
 		be := &alwaysToolsBackend{}
-		_, err, _ := runFinalRound(t, be, nil)
+		_, err, rows := runFinalRound(t, be, nil)
 		if status.Code(err) != codes.ResourceExhausted {
 			t.Fatalf("want ResourceExhausted, got %v", err)
 		}
@@ -188,5 +239,6 @@ func TestChatStream_FinalRound(t *testing.T) {
 				t.Fatalf("round %d should offer tools and no instruction: %+v", i, r)
 			}
 		}
+		assertFailedTurnCommitted(t, rows())
 	})
 }

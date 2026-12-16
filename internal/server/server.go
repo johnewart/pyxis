@@ -671,6 +671,10 @@ func (s *LlmServer) toolAllowedForSession(ctx context.Context, sessionID, name s
 // needs to be able to tell those apart.
 const policyDeniedFinishReason = "policy_denied"
 
+// maxToolRoundsFinishReason is stamped on the stored reply of a turn that ran
+// out of tool rounds with calls still pending (the calls are dropped).
+const maxToolRoundsFinishReason = "max_tool_rounds"
+
 const defaultFinalRoundInstruction = "You have used all available tool rounds. Do not call any tools; reply to the user now with a final text answer."
 
 func (s *LlmServer) SubmitToolResults(ctx context.Context, req *llmv1.SubmitToolResultsRequest) (*llmv1.SubmitToolResultsResponse, error) {
@@ -2052,6 +2056,14 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 	// incomingPersisted records that this send's user messages were written to
 	// history at turn start (so session loads mid-turn show them).
 	incomingPersisted := false
+	// loopErr ends a turn that failed after it started (provider error, tool
+	// error, max_tool_rounds). The loop breaks instead of returning so the
+	// end-of-turn commit still stores what the turn produced: the user message
+	// was persisted at turn start, and skipping the commit left history ending in
+	// that message, which providers whose templates require alternating roles
+	// then reject on the next send. It is returned after the commit.
+	var loopErr error
+rounds:
 	for i := 0; i < maxR; i++ {
 		activeTurnID = ""
 		roundComplete = false
@@ -2364,9 +2376,13 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 				cutTurn(err)
 				break
 			}
-			// Genuine backend error (not a user cancel): propagate without committing.
+			// Genuine backend error (not a user cancel): commit the earlier
+			// rounds, then propagate. This round produced no reply; final still
+			// holds the previous round's, which is already in messages.
 			llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: backend stream failed: session=%q provider=%q err=%v", sid, providerID, err)
-			return llmerr.ToStatus(err, kindToProto(providerKind))
+			loopErr = llmerr.ToStatus(err, kindToProto(providerKind))
+			final = nil
+			break rounds
 		}
 		// Store captured provider-internal tool messages (Claude Code / Cursor inner loop
 		// rounds) under dedicated "captured_*" kinds.  They appear in the diagnostic context
@@ -2470,7 +2486,20 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			break
 		}
 		if i == maxR-1 {
-			return status.Errorf(codes.ResourceExhausted, "max_tool_rounds exceeded (%d)", maxR)
+			// Out of rounds with tool calls still pending. Keep this round's
+			// text, drop the calls (they will never get results), commit, and
+			// then fail the turn.
+			llmdlog.Stdout("server", llmdlog.LevelWarn,
+				"ChatStream max_tool_rounds exceeded; dropping pending tool calls: session=%q turn=%q rounds=%d calls=%d", sid, activeTurnID, maxR, len(final.GetToolCalls()))
+			stripped, ok := proto.Clone(final).(*llmv1.AssistantReply)
+			if !ok {
+				return status.Error(codes.Internal, "max_tool_rounds: clone reply failed")
+			}
+			stripped.ToolCalls = nil
+			stripped.FinishReason = maxToolRoundsFinishReason
+			final = stripped
+			loopErr = status.Errorf(codes.ResourceExhausted, "max_tool_rounds exceeded (%d)", maxR)
+			break
 		}
 		turnID := activeTurnID
 		if !executorCancelHooked && s.ToolProviderHub != nil && turnID != "" {
@@ -2663,9 +2692,23 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 				err = cerr
 			}
 			if err != nil {
-				// Keep results collected so far, in original call order.
+				// Give every call of this round a result so the transcript stays
+				// valid (an assistant tool call with no result is rejected by
+				// providers), keep them in the model's call order, commit, and
+				// then fail the turn.
+				llmdlog.Stdout("server", llmdlog.LevelWarn,
+					"ChatStream tool call failed; ending turn: tool=%q session=%q turn=%q err=%v", name, sid, turnID, err)
+				toolMsgs[idx] = &llmv1.Message{Role: "tool", ToolCallId: tc.GetId(), Content: "Tool call failed: " + err.Error()}
+				for k, m := range toolMsgs {
+					if m == nil {
+						toolMsgs[k] = &llmv1.Message{Role: "tool", ToolCallId: validCalls[k].GetId(), Content: "Not executed: the turn ended after an earlier tool call failed."}
+					}
+				}
 				appendToolMsgs()
-				return err
+				// roundAsst (this reply) is already in messages.
+				finalAlreadyInMessages = true
+				loopErr = err
+				break rounds
 			}
 			// Compression chokepoint — runs on all execution paths (inline + delegated).
 			content = s.ingestToolResult(ctx, sid, turnID, tc, content, success)
@@ -2750,6 +2793,11 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		}
 		llmdlog.Stdout("server", llmdlog.LevelInfo,
 			"ChatStream persisted: scope=%s session=%q total_rows_now=%d", sc.String(), sid, len(hist.History(sid, 0)))
+	}
+	if loopErr != nil {
+		// Failed turn: history is committed above. The provider sync watermark is
+		// left where it was (the backend may not hold this turn), as before.
+		return loopErr
 	}
 	if stateful {
 		synced := 0
