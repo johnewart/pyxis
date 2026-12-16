@@ -200,7 +200,7 @@ func TestWatchRunNoPeriodicReloads(t *testing.T) {
 				return pipeline.StepResult{OutputJSON: `{"items":[1,2]}`}, nil
 			})
 			s, e, cr := newWatchServer(t, r, pipeline.Options{})
-			if err := e.StartRun(context.Background(), watchScope, "r1", "p", tc.def, tc.input); err != nil {
+			if err := e.StartRun(context.Background(), watchScope, "r1", "p", tc.def, tc.input, nil); err != nil {
 				t.Fatal(err)
 			}
 			w := startWatch(t, s, "r1", 0, false)
@@ -231,7 +231,7 @@ func TestWatchRunSlowSubscriberSnapshot(t *testing.T) {
 		return pipeline.StepResult{OutputJSON: `{"ok":true}`}, nil
 	})
 	s, e, _ := newWatchServer(t, r, pipeline.Options{EventBuffer: 2})
-	if err := e.StartRun(context.Background(), watchScope, "r1", "p", fanDef(), fanInput(6)); err != nil {
+	if err := e.StartRun(context.Background(), watchScope, "r1", "p", fanDef(), fanInput(6), nil); err != nil {
 		t.Fatal(err)
 	}
 	w := startWatch(t, s, "r1", 0, true)
@@ -286,7 +286,7 @@ func blockOnC(gate chan struct{}) fnRunner {
 func TestWatchRunResumeAfterSeq(t *testing.T) {
 	gate := make(chan struct{})
 	s, e, _ := newWatchServer(t, blockOnC(gate), pipeline.Options{})
-	if err := e.StartRun(context.Background(), watchScope, "r1", "p", threeSteps(), ""); err != nil {
+	if err := e.StartRun(context.Background(), watchScope, "r1", "p", threeSteps(), "", nil); err != nil {
 		t.Fatal(err)
 	}
 	w1 := startWatch(t, s, "r1", 0, false)
@@ -342,7 +342,7 @@ func TestWatchRunResumeAfterSeq(t *testing.T) {
 func TestWatchRunStaleAfterSeqGetsSnapshot(t *testing.T) {
 	gate := make(chan struct{})
 	s, e, _ := newWatchServer(t, blockOnC(gate), pipeline.Options{EventRing: 2})
-	if err := e.StartRun(context.Background(), watchScope, "r1", "p", threeSteps(), ""); err != nil {
+	if err := e.StartRun(context.Background(), watchScope, "r1", "p", threeSteps(), "", nil); err != nil {
 		t.Fatal(err)
 	}
 	w1 := startWatch(t, s, "r1", 0, false)

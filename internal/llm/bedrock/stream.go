@@ -13,7 +13,6 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/common"
 	"github.com/johnewart/pyxis/internal/llm/common/assistanttext"
 	"github.com/johnewart/pyxis/internal/llm/common/memctx"
-	"github.com/johnewart/pyxis/internal/llm/common/suffixwire"
 	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
 	"google.golang.org/protobuf/proto"
@@ -102,10 +101,6 @@ func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt 
 		lastOutToks  int64
 		vis          assistanttext.VisiblePipeline
 		reason       assistanttext.ReasoningPipeline
-		visEmitted   string
-		thinkEmitted string
-		visHalted    bool
-		thinkHalted  bool
 	)
 	onMem := func(t string) {
 		if h := memctx.AssistantMemoryHook(ctx); h != nil {
@@ -113,64 +108,35 @@ func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt 
 		}
 	}
 	var emitErr error
+	// ConverseStream contentBlockDelta events are strictly incremental: forward every delta in
+	// arrival order. Do not deduplicate against already-sent text; repeated phrases and short
+	// chunks are legitimate.
 	emitTextDelta := func(delta string) {
-		if delta == "" || emitErr != nil || visHalted {
-			return
-		}
-		ne, wire, div, reg := suffixwire.Compute(visEmitted, delta)
-		if reg {
-			llmdlog.Stdout("bedrockllm", llmdlog.LevelWarn, "bedrock: visible stream regression (keeping wire transcript); emitted=%s chunk=%s",
-				suffixwire.Fingerprint(visEmitted), suffixwire.Fingerprint(delta))
-		}
-		if div {
-			llmdlog.Stdout("bedrockllm", llmdlog.LevelWarn, "bedrock: visible stream divergence (halting visible deltas for remainder of turn); emitted=%s chunk=%s",
-				suffixwire.Fingerprint(visEmitted), suffixwire.Fingerprint(delta))
-			visHalted = true
-			return
-		}
-		if wire == "" {
-			visEmitted = ne
+		if delta == "" || emitErr != nil {
 			return
 		}
 		emitErr = emit(&llmv1.ConversationStreamFrame{
 			SchemaVersion: conversationevents.SchemaVersion,
 			Frame: &llmv1.ConversationStreamFrame_AssistantTextDelta{
-				AssistantTextDelta: &llmv1.EvAssistantTextDelta{TurnId: turnID, Delta: wire},
+				AssistantTextDelta: &llmv1.EvAssistantTextDelta{TurnId: turnID, Delta: delta},
 			},
 		})
 		if emitErr == nil {
-			fullText.WriteString(wire)
-			visEmitted = ne
+			fullText.WriteString(delta)
 		}
 	}
 	emitThinkDelta := func(delta string) {
-		if delta == "" || emitErr != nil || thinkHalted {
-			return
-		}
-		ne, wire, div, reg := suffixwire.Compute(thinkEmitted, delta)
-		if reg {
-			llmdlog.Stdout("bedrockllm", llmdlog.LevelWarn, "bedrock: thinking stream regression (keeping wire transcript); emitted=%s chunk=%s",
-				suffixwire.Fingerprint(thinkEmitted), suffixwire.Fingerprint(delta))
-		}
-		if div {
-			llmdlog.Stdout("bedrockllm", llmdlog.LevelWarn, "bedrock: thinking stream divergence (halting thinking deltas for remainder of turn); emitted=%s chunk=%s",
-				suffixwire.Fingerprint(thinkEmitted), suffixwire.Fingerprint(delta))
-			thinkHalted = true
-			return
-		}
-		if wire == "" {
-			thinkEmitted = ne
+		if delta == "" || emitErr != nil {
 			return
 		}
 		emitErr = emit(&llmv1.ConversationStreamFrame{
 			SchemaVersion: conversationevents.SchemaVersion,
 			Frame: &llmv1.ConversationStreamFrame_AssistantThinkingDelta{
-				AssistantThinkingDelta: &llmv1.EvAssistantThinkingDelta{TurnId: turnID, Delta: wire},
+				AssistantThinkingDelta: &llmv1.EvAssistantThinkingDelta{TurnId: turnID, Delta: delta},
 			},
 		})
 		if emitErr == nil {
-			fullThinking.WriteString(wire)
-			thinkEmitted = ne
+			fullThinking.WriteString(delta)
 		}
 	}
 	emitActivitySnap := func(headline string) {

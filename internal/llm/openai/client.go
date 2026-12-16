@@ -15,7 +15,6 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/common"
 	"github.com/johnewart/pyxis/internal/llm/common/assistanttext"
 	"github.com/johnewart/pyxis/internal/llm/common/memctx"
-	"github.com/johnewart/pyxis/internal/llm/common/suffixwire"
 	"github.com/johnewart/pyxis/internal/llm/tools"
 	"github.com/johnewart/pyxis/internal/toolsurface"
 	"github.com/johnewart/pyxis/llmdlog"
@@ -286,10 +285,6 @@ func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt 
 		lastReasoningToks int64
 		vis          assistanttext.VisiblePipeline
 		reason       assistanttext.ReasoningPipeline
-		visEmitted   string
-		thinkEmitted string
-		visHalted    bool
-		thinkHalted  bool
 	)
 	onMem := func(t string) {
 		if h := memctx.AssistantMemoryHook(ctx); h != nil {
@@ -297,64 +292,35 @@ func (c *Client) ChatStream(ctx context.Context, messages []*llmv1.Message, opt 
 		}
 	}
 	var streamEmitErr error
+	// Chat Completions streams are strictly incremental: every delta is new text appended in
+	// arrival order. Do not deduplicate against what was already sent; short token chunks
+	// (" the", ",", "\n") legitimately repeat and must all be forwarded.
 	emitTextDelta := func(d string) {
-		if d == "" || streamEmitErr != nil || visHalted {
-			return
-		}
-		ne, wire, div, reg := suffixwire.Compute(visEmitted, d)
-		if reg {
-			llmdlog.Stdout("openaillm", llmdlog.LevelWarn, "openai: visible stream regression (keeping wire transcript); emitted=%s chunk=%s",
-				suffixwire.Fingerprint(visEmitted), suffixwire.Fingerprint(d))
-		}
-		if div {
-			llmdlog.Stdout("openaillm", llmdlog.LevelWarn, "openai: visible stream divergence (halting visible deltas for remainder of turn); emitted=%s chunk=%s",
-				suffixwire.Fingerprint(visEmitted), suffixwire.Fingerprint(d))
-			visHalted = true
-			return
-		}
-		if wire == "" {
-			visEmitted = ne
+		if d == "" || streamEmitErr != nil {
 			return
 		}
 		streamEmitErr = emit(&llmv1.ConversationStreamFrame{
 			SchemaVersion: conversationevents.SchemaVersion,
 			Frame: &llmv1.ConversationStreamFrame_AssistantTextDelta{
-				AssistantTextDelta: &llmv1.EvAssistantTextDelta{TurnId: turnID, Delta: wire},
+				AssistantTextDelta: &llmv1.EvAssistantTextDelta{TurnId: turnID, Delta: d},
 			},
 		})
 		if streamEmitErr == nil {
-			fullText.WriteString(wire)
-			visEmitted = ne
+			fullText.WriteString(d)
 		}
 	}
 	emitThinkDelta := func(d string) {
-		if d == "" || streamEmitErr != nil || thinkHalted {
-			return
-		}
-		ne, wire, div, reg := suffixwire.Compute(thinkEmitted, d)
-		if reg {
-			llmdlog.Stdout("openaillm", llmdlog.LevelWarn, "openai: thinking stream regression (keeping wire transcript); emitted=%s chunk=%s",
-				suffixwire.Fingerprint(thinkEmitted), suffixwire.Fingerprint(d))
-		}
-		if div {
-			llmdlog.Stdout("openaillm", llmdlog.LevelWarn, "openai: thinking stream divergence (halting thinking deltas for remainder of turn); emitted=%s chunk=%s",
-				suffixwire.Fingerprint(thinkEmitted), suffixwire.Fingerprint(d))
-			thinkHalted = true
-			return
-		}
-		if wire == "" {
-			thinkEmitted = ne
+		if d == "" || streamEmitErr != nil {
 			return
 		}
 		streamEmitErr = emit(&llmv1.ConversationStreamFrame{
 			SchemaVersion: conversationevents.SchemaVersion,
 			Frame: &llmv1.ConversationStreamFrame_AssistantThinkingDelta{
-				AssistantThinkingDelta: &llmv1.EvAssistantThinkingDelta{TurnId: turnID, Delta: wire},
+				AssistantThinkingDelta: &llmv1.EvAssistantThinkingDelta{TurnId: turnID, Delta: d},
 			},
 		})
 		if streamEmitErr == nil {
-			fullThinking.WriteString(wire)
-			thinkEmitted = ne
+			fullThinking.WriteString(d)
 		}
 	}
 	emitActivitySnap := func(headline string) {

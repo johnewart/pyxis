@@ -5,12 +5,13 @@ import (
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/assistant/conversationevents"
-	"github.com/johnewart/pyxis/internal/llm/common/suffixwire"
 	"google.golang.org/protobuf/proto"
 )
 
 // chatStreamWireNormalizer makes the ChatStream wire safe for naive consumers:
-//   - Re-applies suffix-only dedupe for assistant + thinking deltas at the server edge.
+//   - Forwards assistant + thinking deltas unchanged and tracks exactly what was sent. Deltas are
+//     incremental by contract (providers handle any cumulative-snapshot conversion themselves);
+//     never deduplicate them here, since short tokens (" the", ",") legitimately repeat.
 //   - When canonicalHistory is true (session history is persisted for this stream), it can also
 //     strip redundant assistant/thinking bodies from stream_complete after emitting any missing
 //     suffix deltas needed to reconcile streamed text with the final AssistantReply.
@@ -60,19 +61,8 @@ func (n *chatStreamWireNormalizer) Next(f *llmv1.ConversationStreamFrame) ([]*ll
 		if d == "" {
 			return nil, nil
 		}
-		ne, wire, div, _ := suffixwire.Compute(n.visibleEmitted, d)
-		if div {
-			// Provider chunk doesn't line up with what we already committed on the wire; forward
-			// the original chunk without updating local suffix state (rare; avoids dropping text).
-			return []*llmv1.ConversationStreamFrame{f}, nil
-		}
-		if wire == "" {
-			return nil, nil
-		}
-		n.visibleEmitted = ne
-		out := proto.Clone(f).(*llmv1.ConversationStreamFrame)
-		out.GetAssistantTextDelta().Delta = wire
-		return []*llmv1.ConversationStreamFrame{out}, nil
+		n.visibleEmitted += d
+		return []*llmv1.ConversationStreamFrame{f}, nil
 
 	case *llmv1.ConversationStreamFrame_AssistantThinkingDelta:
 		td := fr.AssistantThinkingDelta
@@ -83,17 +73,8 @@ func (n *chatStreamWireNormalizer) Next(f *llmv1.ConversationStreamFrame) ([]*ll
 		if d == "" {
 			return nil, nil
 		}
-		ne, wire, div, _ := suffixwire.Compute(n.thinkingEmitted, d)
-		if div {
-			return []*llmv1.ConversationStreamFrame{f}, nil
-		}
-		if wire == "" {
-			return nil, nil
-		}
-		n.thinkingEmitted = ne
-		out := proto.Clone(f).(*llmv1.ConversationStreamFrame)
-		out.GetAssistantThinkingDelta().Delta = wire
-		return []*llmv1.ConversationStreamFrame{out}, nil
+		n.thinkingEmitted += d
+		return []*llmv1.ConversationStreamFrame{f}, nil
 
 	case *llmv1.ConversationStreamFrame_StreamComplete:
 		if !n.canonicalHistory {

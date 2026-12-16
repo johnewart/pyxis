@@ -9,39 +9,52 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-func TestChatStreamWireNormalizer_duplicateAssistantDeltasSuppressed(t *testing.T) {
+// Regression: one-token deltas that already appeared earlier in the reply must all reach the
+// wire. The normalizer used to run suffixwire dedupe here and dropped them.
+func TestChatStreamWireNormalizer_repeatedIncrementalDeltasForwarded(t *testing.T) {
 	t.Parallel()
-	n := newChatStreamWireNormalizer(false)
-	turn := &llmv1.ConversationStreamFrame{
-		SchemaVersion: conversationevents.SchemaVersion,
-		Frame: &llmv1.ConversationStreamFrame_AssistantTurnStarted{
-			AssistantTurnStarted: &llmv1.EvAssistantTurnStarted{TurnId: "t1"},
-		},
-	}
-	if _, err := drain(n, turn); err != nil {
+	n := newChatStreamWireNormalizer(true)
+	if _, err := drain(n, turnStarted("t1")); err != nil {
 		t.Fatal(err)
 	}
-
-	out1, err := n.Next(textDelta("t1", "hel"))
+	answer := []string{"The", " cat", " sat", " on", " the", " mat", ".", " The", " cat", " was", " on", " the", " mat", ",", " and", " the", " dog", "."}
+	thinking := []string{"the", " cat", ",", " the", " cat", "."}
+	var text, think strings.Builder
+	var frames []*llmv1.ConversationStreamFrame
+	for _, tok := range thinking {
+		frames = append(frames, thinkingDelta("t1", tok))
+	}
+	for _, tok := range answer {
+		frames = append(frames, textDelta("t1", tok))
+	}
+	wantText := strings.Join(answer, "")
+	wantThink := strings.Join(thinking, "")
+	frames = append(frames, streamComplete("t1", wantText, wantThink))
+	outs, err := drain(n, frames...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertWireDeltas(t, out1, "hel")
-
-	// Cumulative snapshot repeats prefix; only suffix should wire.
-	out2, err := n.Next(textDelta("t1", "hello"))
-	if err != nil {
-		t.Fatal(err)
+	var sc *llmv1.AssistantReply
+	for _, o := range outs {
+		if d := o.GetAssistantTextDelta(); d != nil {
+			text.WriteString(d.GetDelta())
+		}
+		if d := o.GetAssistantThinkingDelta(); d != nil {
+			think.WriteString(d.GetDelta())
+		}
+		if r := o.GetStreamComplete(); r != nil {
+			sc = r
+		}
 	}
-	assertWireDeltas(t, out2, "lo")
-
-	// Exact duplicate of cumulative snapshot => suppress.
-	out3, err := n.Next(textDelta("t1", "hello"))
-	if err != nil {
-		t.Fatal(err)
+	if text.String() != wantText {
+		t.Errorf("wire text\n got %q\nwant %q", text.String(), wantText)
 	}
-	if len(out3) != 0 {
-		t.Fatalf("expected duplicate cumulative snapshot to be suppressed; got %d frames", len(out3))
+	if think.String() != wantThink {
+		t.Errorf("wire thinking\n got %q\nwant %q", think.String(), wantThink)
+	}
+	// Everything was streamed, so no compensation deltas and the redundant bodies are stripped.
+	if sc == nil || sc.GetContent() != "" || sc.GetThinkingContent() != "" {
+		t.Fatalf("expected stripped stream_complete, got %#v", sc)
 	}
 }
 
@@ -124,30 +137,27 @@ func TestChatStreamWireNormalizer_nonCanonicalLeavesStreamCompleteIntact(t *test
 	}
 }
 
-func TestChatStreamWireNormalizer_thinkingChannelDeduped(t *testing.T) {
+func TestChatStreamWireNormalizer_deltasPassThroughUnchanged(t *testing.T) {
 	t.Parallel()
 	n := newChatStreamWireNormalizer(false)
 	if _, err := drain(n, turnStarted("t1")); err != nil {
 		t.Fatal(err)
 	}
-	out1, err := n.Next(thinkingDelta("t1", "a"))
-	if err != nil {
-		t.Fatal(err)
+	for _, d := range []string{"a", "a", "ab"} {
+		out, err := n.Next(thinkingDelta("t1", d))
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertWireThinking(t, out, d)
+		out, err = n.Next(textDelta("t1", d))
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertWireDeltas(t, out, d)
 	}
-	assertWireThinking(t, out1, "a")
-
-	out2, err := n.Next(thinkingDelta("t1", "ab"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	assertWireThinking(t, out2, "b")
-
-	out3, err := n.Next(thinkingDelta("t1", "ab"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(out3) != 0 {
-		t.Fatalf("expected duplicate thinking suppressed, got %d", len(out3))
+	// Empty deltas are still suppressed.
+	if out, _ := n.Next(textDelta("t1", "")); len(out) != 0 {
+		t.Fatalf("expected empty delta suppressed, got %d frames", len(out))
 	}
 }
 
@@ -160,8 +170,8 @@ func TestChatStreamWireNormalizer_reconstructFullAssistantFromWire(t *testing.T)
 	var b strings.Builder
 	seq := []*llmv1.ConversationStreamFrame{
 		textDelta("t1", "The"),
-		textDelta("t1", "The quick"),
-		textDelta("t1", "The quick brown"),
+		textDelta("t1", " quick"),
+		textDelta("t1", " brown"),
 		streamComplete("t1", "The quick brown fox", ""),
 	}
 	for _, fr := range seq {
