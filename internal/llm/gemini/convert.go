@@ -45,7 +45,7 @@ func filterMessages(messages []*llmv1.Message) []*llmv1.Message {
 		case roleSystem:
 			continue
 		case roleUser:
-			if strings.TrimSpace(m.GetContent()) == "" {
+			if strings.TrimSpace(m.GetContent()) == "" && len(m.GetImages()) == 0 {
 				continue
 			}
 		case roleAssistant:
@@ -209,9 +209,9 @@ func ProtoMessagesToGemini(messages []*llmv1.Message) (*genai.Content, []*genai.
 					expected[id] = struct{}{}
 				}
 				found := map[string]bool{}
-				var respParts []*genai.Part
+				var respParts, toolImages []*genai.Part
 				i++
-				for i < len(valid) && valid[i].GetRole() == roleUser && strings.TrimSpace(valid[i].GetContent()) == "" {
+				for i < len(valid) && valid[i].GetRole() == roleUser && strings.TrimSpace(valid[i].GetContent()) == "" && len(valid[i].GetImages()) == 0 {
 					i++
 				}
 				for i < len(valid) && valid[i].GetRole() == roleTool {
@@ -227,6 +227,12 @@ func ProtoMessagesToGemini(messages []*llmv1.Message) (*genai.Content, []*genai.
 						return nil, nil, err
 					}
 					respParts = append(respParts, &genai.Part{FunctionResponse: fr})
+					for _, im := range tm.GetImages() {
+						if im == nil || len(im.GetData()) == 0 {
+							continue
+						}
+						toolImages = append(toolImages, genai.NewPartFromBytes(im.GetData(), im.GetMimeType()))
+					}
 					i++
 				}
 				i--
@@ -246,6 +252,7 @@ func ProtoMessagesToGemini(messages []*llmv1.Message) (*genai.Content, []*genai.
 					}
 					respParts = append(respParts, &genai.Part{FunctionResponse: fr})
 				}
+				respParts = append(respParts, toolImages...)
 				if len(respParts) > 0 {
 					contents = append(contents, &genai.Content{Role: string(genai.RoleUser), Parts: respParts})
 				}
@@ -268,9 +275,19 @@ func ProtoMessagesToGemini(messages []*llmv1.Message) (*genai.Content, []*genai.
 			continue
 
 		case roleUser:
+			var uparts []*genai.Part
+			for _, im := range m.GetImages() {
+				if im == nil || len(im.GetData()) == 0 {
+					continue
+				}
+				uparts = append(uparts, genai.NewPartFromBytes(im.GetData(), im.GetMimeType()))
+			}
+			if strings.TrimSpace(m.GetContent()) != "" || len(uparts) == 0 {
+				uparts = append(uparts, genai.NewPartFromText(m.GetContent()))
+			}
 			contents = append(contents, &genai.Content{
 				Role:  string(genai.RoleUser),
-				Parts: []*genai.Part{genai.NewPartFromText(m.GetContent())},
+				Parts: uparts,
 			})
 
 		default:

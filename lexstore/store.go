@@ -47,6 +47,7 @@ const (
 	pMeta    = "m/"  // m/<space>\0<src>                             -> identity
 	pOverlay = "op/" // op/<space>\0<src>\0<part>                    -> overlayRec
 	pOwned   = "oo/" // oo/<space>\0<src>\0<part>\0<path>            -> ""
+	pStamp   = "os/" // os/<space>\0<src>\0<part>\0<path>            -> indexed content stamp
 )
 
 func join(parts ...string) string { return strings.Join(parts, "\x00") }
@@ -725,6 +726,10 @@ func (s *Store) deleteByFilePath(space, partitionID, sourceID, filePath string) 
 			return 0, err
 		}
 	}
+	if part := normalizePartitionID(partitionID); part != "" {
+		// The file's indexed stamp described the rows just deleted.
+		_ = w.b.Delete([]byte(pStamp+join(space, NormalizeSourceID(sourceID), part, filePath)), nil)
+	}
 	return len(ids), w.commit()
 }
 
@@ -763,7 +768,7 @@ func (s *Store) deleteBySource(space, sourceID string) (int, error) {
 			return 0, err
 		}
 	}
-	for _, p := range []string{pOwned, pOverlay} {
+	for _, p := range []string{pOwned, pStamp, pOverlay} {
 		pre := p + join(space, sourceID) + "\x00"
 		_ = w.b.DeleteRange([]byte(pre), upper(pre), nil)
 	}

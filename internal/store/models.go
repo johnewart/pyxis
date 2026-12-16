@@ -140,8 +140,8 @@ const (
 // Rows that belong to the same assistant llmv1.Message share TurnID and MessageID.
 type ChatMessageRow struct {
 	ID        uint64 `gorm:"primaryKey;autoIncrement"`
-	TenantID  string `gorm:"column:tenant_id;index:idx_chat_sess,priority:1;index:idx_chat_messages_recency,priority:1;index:idx_chat_messages_kind,priority:1;size:256;not null"`
-	ScopeID   string `gorm:"column:scope_id;index:idx_chat_sess,priority:2;index:idx_chat_messages_recency,priority:2;index:idx_chat_messages_kind,priority:3;size:256;not null;default:''"`
+	TenantID  string `gorm:"column:tenant_id;index:idx_chat_sess,priority:1;index:idx_chat_messages_recency,priority:1;index:idx_chat_messages_kind,priority:1;index:idx_chat_messages_ask_open,priority:1;size:256;not null"`
+	ScopeID   string `gorm:"column:scope_id;index:idx_chat_sess,priority:2;index:idx_chat_messages_recency,priority:2;index:idx_chat_messages_kind,priority:3;index:idx_chat_messages_ask_open,priority:2;size:256;not null;default:''"`
 	SessionID string `gorm:"index:idx_chat_sess,priority:3;index:idx_chat_messages_recency,priority:3;size:256;not null"`
 	TurnID    string `gorm:"index:idx_chat_sess,priority:4;size:128;not null"`
 	// TurnSeq is the canonical session-scoped, gap-free monotonic turn identity
@@ -155,13 +155,25 @@ type ChatMessageRow struct {
 	// idx_chat_messages_kind serves cross-session reads of one kind (open ask
 	// cards across a tenant or scope) without scanning every message.
 	Kind          string    `gorm:"index:idx_chat_messages_kind,priority:2;size:32;not null"`
+	// AskOpen is true exactly for an open agent ask card (see askCardOpenFor);
+	// maintained on every attachment write so open cards are found by index seek.
+	AskOpen       bool      `gorm:"column:ask_open;not null;default:false;index:idx_chat_messages_ask_open,priority:3"`
 	Role          string    `gorm:"size:32;not null"`
 	MessageID     string    `gorm:"size:128"`
 	Content       string    `gorm:"type:text"`
 	ToolCallID    string    `gorm:"column:tool_call_id;size:128"`
 	ToolCallsJSON string    `gorm:"column:tool_calls_json;type:text"`
 	FinishReason  string    `gorm:"column:finish_reason;size:128"` // Stored on assistant content rows to indicate completion status (e.g. "cancelled")
-	CreatedAt     time.Time `gorm:"index:idx_chat_messages_recency,priority:4"`
+	// ImagesJSON holds image parts (mime + base64 bytes) of user/tool rows. Added by
+	// AutoMigrate as a nullable column, so older databases upgrade in place; list
+	// queries must not select it.
+	ImagesJSON string    `gorm:"column:images_json;type:text"`
+	CreatedAt  time.Time `gorm:"index:idx_chat_messages_recency,priority:4"`
+
+	// History loads omit images_json; they set imagesLen (stored length) and
+	// loadImages (fetches this row's images_json) so images are read on demand.
+	imagesLen  int
+	loadImages func() string
 }
 
 func (ChatMessageRow) TableName() string { return "llmd_chat_messages" }
@@ -279,6 +291,27 @@ type LlmProviderModelRow struct {
 }
 
 func (LlmProviderModelRow) TableName() string { return "llmd_llm_provider_models" }
+
+// LlmModelCapabilityRow overrides what llmd assumes a provider's model can do.
+// It is separate from LlmProviderModelRow because that table is replaced on
+// every catalog scan, and an override must survive a rescan.
+//
+// Exact (tenant_id, scope_id), like the model cache. Source says who set it:
+// "user" (set through SetLlmModelCapabilities) or "learned" (the model
+// rejected an image during a turn). A learned value never replaces a user one.
+type LlmModelCapabilityRow struct {
+	TenantID   string `gorm:"primaryKey;column:tenant_id;size:128;not null"`
+	ScopeID    string `gorm:"primaryKey;column:scope_id;size:128;not null;default:''"`
+	ProviderID string `gorm:"primaryKey;size:128;not null"`
+	ModelKey   string `gorm:"primaryKey;column:model_key;size:256;not null"`
+	// ImageInput is "yes" or "no". Empty means no override.
+	ImageInput string `gorm:"column:image_input;size:16;not null;default:''"`
+	// ImageInputSource is "user" or "learned".
+	ImageInputSource string `gorm:"column:image_input_source;size:16;not null;default:''"`
+	UpdatedAt        time.Time
+}
+
+func (LlmModelCapabilityRow) TableName() string { return "llmd_llm_model_capabilities" }
 
 type LlmProviderAnthropicRow struct {
 	TenantID        string `gorm:"primaryKey;column:tenant_id;size:128;not null"`

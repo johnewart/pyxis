@@ -35,6 +35,7 @@ packages:
       - pnpm --filter @pyxis-llm/react run build
       environment:
         CI: "true"
+      reuse: false
       description: 'Build packages/{client,core,react}/dist, in dependency order,
         for apps that link them (always re-run: dist is git-ignored)'
     - name: lock
@@ -73,9 +74,23 @@ packages:
       description: Gemini CLI integration tests (needs gemini on PATH or GEMINI_CLI_PATH)
     - name: integration-embeddings
       commands:
-      - go test -tags=integration -p 1 -count=1 -v ./internal/index/... ./internal/knowledge/store/...
-      description: Real ONNX embedder + sqlite-vec suites; -p 1 avoids concurrent
-        model downloads
+      - go test -tags=integration -p 1 -count=1 -v ./internal/knowledge/store/...
+      require_targets:
+      - integration-embed-onnx
+      description: sqlite-vec store suites; -p 1 avoids concurrent model downloads
+    - name: integration-embed-onnx
+      commands:
+      - go test -tags=integration -p 1 -count=1 -v ./embed/onnx/...
+      description: 'Real ONNX embedder integration tests: downloads the pinned all-MiniLM-L6-v2
+        (~90MB) on a cold run and verifies its digest (-p 1 avoids concurrent downloads).
+        Needs onnxruntime on the host (brew install onnxruntime, or ONNXRUNTIME_LIB_PATH);
+        without it the real-model test skips rather than fails, as the claude and gemini
+        suites do when their CLI is absent'
+    - name: test-embed-onnx
+      commands:
+      - go test -count=1 ./embed/onnx/...
+      description: Unit tests of the ONNX embedder (also covered by the root test
+        target; this runs them alone)
     - name: integration-all
       commands:
       - go test -tags=integration -count=1 -v ./...
@@ -177,14 +192,19 @@ packages:
       - make generate-python
       description: 'Regenerate the Python client''s protobuf/gRPC code (make generate-python:
         buf generate, then relative imports)'
+    - name: get
+      commands:
+      - go -C {{dir}} get {{module}}
+      description: Add or upgrade a Go dependency (go get) in the root module or a
+        nested one (dir=cmd/llmd, examples/embed)
 params:
   dir:
     type: string
     required: false
     pattern: ""
-    description: Package directory, e.g. packages/client
+    description: 'Module directory: . (root), cmd/llmd or examples/embed'
     multi: false
-    default: packages/react
+    default: .
   fake_bin:
     type: string
     required: false
@@ -193,6 +213,12 @@ params:
       test
     multi: false
     default: ""
+  module:
+    type: string
+    required: false
+    pattern: ""
+    description: module@version, e.g. gorm.io/plugin/dbresolver@v1.6.2
+    multi: false
   pkg:
     type: string
     required: false

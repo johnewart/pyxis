@@ -5,6 +5,7 @@ import {
   ToolMessage,
   UserMessage,
   type Message,
+  type UserMessageImage,
 } from "./messages.js";
 import {
   MessageSchema,
@@ -53,6 +54,16 @@ export function messageUsageFromProto(
   };
 }
 
+/** Base64 of raw bytes, chunked so large images do not overflow the call stack. */
+export function bytesToBase64(bytes: Uint8Array): string {
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
 export function safeJsonRecord(s: string | undefined): Record<string, unknown> {
   if (!s?.trim()) return {};
   try {
@@ -89,7 +100,12 @@ export function libraryMessageToProto(m: Message): ProtoMessage {
       ...(a.afterToolCallId ? { afterToolCallId: grpcSafeString(a.afterToolCallId) } : {}),
       content: grpcSafeString(a.content ?? ""),
     }));
-    return create(MessageSchema, { ...base, role: "user", attachments });
+    const rawImages = (m as { images?: unknown }).images;
+    const images = (Array.isArray(rawImages) ? (rawImages as UserMessageImage[]) : []).map((img) => ({
+      mimeType: grpcSafeString(img.mimeType),
+      data: img.data,
+    }));
+    return create(MessageSchema, { ...base, role: "user", attachments, images });
   }
   if (m.role === "tool" && m instanceof ToolMessage) {
     return create(MessageSchema, {
@@ -206,7 +222,15 @@ export function protoMessageToLibraryMessage(m: ProtoMessage): Message {
     return protoMessageToAssistantMessage(m);
   }
   if (m.role === "user") {
-    return new UserMessage(m.content ?? "", id);
+    const msg = new UserMessage(m.content ?? "", id);
+    const images = (m.images ?? [])
+      .filter((img) => img.data && img.data.length > 0)
+      .map((img) => ({
+        mimeType: img.mimeType,
+        src: `data:${img.mimeType};base64,${bytesToBase64(img.data)}`,
+      }));
+    if (images.length > 0) msg.metadata = { ...msg.metadata, images };
+    return msg;
   }
   if (m.role === "tool") {
     return new ToolMessage(m.content ?? "", m.toolCallId ?? "", id);

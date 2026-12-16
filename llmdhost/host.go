@@ -14,6 +14,9 @@ import (
 
 	"github.com/johnewart/pyxis/agentpid"
 	"github.com/johnewart/pyxis/cursorws"
+	"github.com/johnewart/pyxis/embed"
+	"github.com/johnewart/pyxis/embedprovider"
+	embeddingv1 "github.com/johnewart/pyxis/gen/embedding/v1"
 	knowledgev1 "github.com/johnewart/pyxis/gen/knowledge/v1"
 	llamacppv1 "github.com/johnewart/pyxis/gen/llamacpp/v1"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
@@ -72,6 +75,10 @@ type Host struct {
 
 	db *gorm.DB
 
+	// embedder is the in-process embedder the host supplied in
+	// Config.Embedder, or nil. llmdhost never constructs one.
+	embedder embed.Embedder
+
 	llm      *server.LlmServer
 	runtimes *sessionmanager.Manager
 	toolHub  *toolprovider.Hub
@@ -82,6 +89,9 @@ type Host struct {
 	sessionStates    *sessionstate.Tracker
 	sessionCacheRepo *store.SessionCacheRepo
 	knowledge        *knowledgestore.Store
+	// embedProviders resolves an embedding provider id to its config for
+	// EmbeddingService; built from llmd's own provider tables.
+	embedProviders embedprovider.Source
 	mcpProxy         *mcpproxy.Registry
 	pids             *agentpid.Registry
 	pipelineRepo     *store.PipelineRunRepo
@@ -320,6 +330,7 @@ func New(cfg Config) (*Host, error) {
 		policyConn: policyConn,
 		cfg:        cfg,
 		db:         db,
+		embedder:   cfg.Embedder,
 		knowledge:  knowledge,
 		pids:       agentpid.NewRegistry(),
 		metrics:    metrics.New(),
@@ -339,6 +350,7 @@ func New(cfg Config) (*Host, error) {
 	attachmentRepo := store.NewChatAttachmentRepo(db)
 	userLlmRepo := store.NewLlmProviderRepo(db)
 	userEmbeddingRepo := store.NewEmbeddingProviderRepo(db)
+	h.embedProviders = userEmbeddingRepo.Source()
 	turnRegister := store.NewTurnRegister(db)
 
 	// The model-catalog cache is derived from userLlmRepo here rather than left
@@ -351,6 +363,8 @@ func New(cfg Config) (*Host, error) {
 		session.HubOptions{KeepEventLog: cfg.KeepSessionEventLog},
 		sessionmanager.Options{
 			SessionPersist: h.sessionRepo,
+			// Runtimes are a cache over DB state; bound how many stay loaded.
+			MaxRuntimes: 256,
 			NewSessionHistory: func(sc serverutil.Scope, sessionID string) history.Store {
 				if strings.TrimSpace(sc.TenantID) == "" || strings.TrimSpace(sessionID) == "" {
 					// Returning nil here would surface much later as a
@@ -390,6 +404,7 @@ func New(cfg Config) (*Host, error) {
 		ToolWaits:           tooldelegate.NewRegistry(),
 		ToolProviderHub:     h.toolHub,
 		ProviderSessionSync: store.NewProviderSessionSyncRepo(db),
+		ModelCapabilities:   store.NewLlmModelCapabilityRepo(db),
 		EmbeddingProviders:  userEmbeddingRepo,
 		TurnMetadata:        store.NewTurnMetadataRepo(db),
 		Usage:               store.NewUsageRepo(db),
@@ -586,6 +601,14 @@ func (h *Host) Register(reg grpc.ServiceRegistrar) {
 
 	// Always registered, like KnowledgeService.
 	pipelinev1.RegisterPipelineServiceServer(reg, &server.PipelineServer{Engine: h.pipelines, Repo: h.pipelineRepo})
+
+	// Also always present: with no provider source and no configured Embedder
+	// the service still answers, with a clear FailedPrecondition saying nothing
+	// is configured rather than being absent or returning empty vectors.
+	embeddingv1.RegisterEmbeddingServiceServer(reg, &server.EmbeddingServer{
+		Providers: h.embedProviders,
+		Embedder:  h.cfg.Embedder,
+	})
 
 	// Additive gating: with MCPProxyEnabled false this service does not exist,
 	// so nothing can advertise a proxied tool or mention the feature.
@@ -819,6 +842,10 @@ func (h *Host) KnowledgeDSN() string { return h.cfg.KnowledgeDir }
 // through the RPCs are tenant "\x1f" scope; a host may use any other space.
 func (h *Host) KnowledgeStore() *lexstore.Store { return h.knowledge.Lex() }
 
+// Embedder returns the in-process embedder the host supplied in
+// Config.Embedder, or nil when none was set.
+func (h *Host) Embedder() embed.Embedder { return h.embedder }
+
 // SQLDatabases exposes the underlying *sql.DB handles for diagnostics (page
 // counts, table sizes). knowledge is always nil: the knowledge index is a
 // pebble store, not SQL. These are for INSPECTION: writing through them
@@ -828,6 +855,34 @@ func (h *Host) SQLDatabases() (agent, knowledge *sql.DB) {
 		agent = sdb
 	}
 	return agent, nil
+}
+
+// SQLReadPool is the agent database's read-only pool (nil for Postgres or an
+// in-memory database), for diagnostics; SQLDatabases' agent handle is the
+// single writer connection.
+func (h *Host) SQLReadPool() *sql.DB { return store.ReadPool(h.db) }
+
+// InstrumentDB lets the host install gorm callbacks (statement timing) on
+// the agent database. fn must only register callbacks or plugins: it must
+// not read or write through the handle, which bypasses llmd's models. It is
+// for diagnostics, like SQLDatabases.
+func (h *Host) InstrumentDB(fn func(*gorm.DB) error) error {
+	if h.db == nil || fn == nil {
+		return nil
+	}
+	return fn(h.db)
+}
+
+// SetWriterHoldHook tells fn how long every transaction held the agent
+// database's single writer connection and which code opened it (file:line);
+// every other write waited behind it. nil removes it. It runs on every
+// commit, so fn must be cheap. Process-wide.
+func SetWriterHoldHook(fn func(held time.Duration, caller string)) {
+	if fn == nil {
+		store.SetWriterHoldHook(nil)
+		return
+	}
+	store.SetWriterHoldHook(fn)
 }
 
 // Close stops background work and releases the Host's resources. Safe to call
@@ -892,8 +947,9 @@ func (h *Host) closeDatabases() {
 		}
 	}
 	if h.db != nil {
-		if sdb, err := h.db.DB(); err == nil {
-			_ = sdb.Close()
+		// store.Close: the writer and its read pool.
+		if err := store.Close(h.db); err != nil {
+			llmdlog.Stdout("llmdhost", llmdlog.LevelWarn, "close llmd database: %v", err)
 		}
 	}
 	if h.knowledge != nil {

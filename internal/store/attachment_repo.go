@@ -242,8 +242,54 @@ func (r *ChatAttachmentRepo) deleteRows(ctx context.Context, sc serverutil.Scope
 			Delete(&ChatMessageRow{}).Error; err != nil {
 			return err
 		}
+		if cardID, ok := strings.CutSuffix(attachmentID, askCardResponseSuffix); ok && cardID != "" {
+			// A removed answer re-opens a still-pending card.
+			if err := refreshAskOpen(tx, sc, sessionID, cardID); err != nil {
+				return err
+			}
+		}
 		return refreshSessionLastMessageAt(tx, sc, sessionID)
 	})
+}
+
+// askCardOpenFor is the single owner of the ask_open column value: the card
+// content must satisfy askCardOpen and no response row may exist in the same
+// tenant, scope and session. It does one keyed lookup.
+func askCardOpenFor(tx *gorm.DB, sc serverutil.Scope, sessionID string, c attachmentRowContent) (bool, error) {
+	if !askCardOpen(c, false) {
+		return false, nil
+	}
+	var n int64
+	if err := tx.Model(&ChatMessageRow{}).
+		Where("tenant_id = ? AND scope_id = ? AND session_id = ? AND kind = ? AND message_id = ?",
+			sc.TenantID, sc.ScopeID, sessionID, ChatMsgKindAttachment, AskCardResponseID(c.ID)).
+		Count(&n).Error; err != nil {
+		return false, err
+	}
+	return n == 0, nil
+}
+
+// refreshAskOpen recomputes ask_open for one card from its stored content.
+func refreshAskOpen(tx *gorm.DB, sc serverutil.Scope, sessionID, cardID string) error {
+	var rows []ChatMessageRow
+	if err := tx.Where("tenant_id = ? AND scope_id = ? AND session_id = ? AND kind = ? AND message_id = ?",
+		sc.TenantID, sc.ScopeID, sessionID, ChatMsgKindAttachment, cardID).Find(&rows).Error; err != nil {
+		return err
+	}
+	for i := range rows {
+		var c attachmentRowContent
+		open := false
+		if json.Unmarshal([]byte(rows[i].Content), &c) == nil {
+			var err error
+			if open, err = askCardOpenFor(tx, sc, sessionID, c); err != nil {
+				return err
+			}
+		}
+		if err := tx.Model(&ChatMessageRow{}).Where("id = ?", rows[i].ID).Update("ask_open", open).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Upsert persists or replaces one attachment row anchored to a message's turn.
@@ -286,8 +332,19 @@ func (r *ChatAttachmentRepo) Upsert(ctx context.Context, sc serverutil.Scope, se
 		if strings.TrimSpace(role) == "" {
 			role = "assistant"
 		}
+		rowContent := attachmentRowContent{
+			ID: attachmentID, Kind: att.Kind, PayloadJSON: att.PayloadJSON,
+			AfterToolCallID: strings.TrimSpace(att.AfterToolCallID),
+		}
+		askOpen := false
+		if att.Kind == AskCardKind {
+			if askOpen, err = askCardOpenFor(tx, sc, sessionID, rowContent); err != nil {
+				return err
+			}
+		}
 		if err := tx.Create(&ChatMessageRow{
 			TenantID: sc.TenantID, ScopeID: sc.ScopeID,
+			AskOpen:    askOpen,
 			SessionID:  sessionID,
 			TurnID:     anchor.TurnID,
 			Kind:       ChatMsgKindAttachment,
@@ -298,6 +355,16 @@ func (r *ChatAttachmentRepo) Upsert(ctx context.Context, sc serverutil.Scope, se
 			CreatedAt:  time.Now(),
 		}).Error; err != nil {
 			return err
+		}
+		if att.Kind == AskCardResponseKind {
+			if cardID, ok := strings.CutSuffix(attachmentID, askCardResponseSuffix); ok && cardID != "" {
+				if err := tx.Model(&ChatMessageRow{}).
+					Where("tenant_id = ? AND scope_id = ? AND session_id = ? AND kind = ? AND message_id = ?",
+						sc.TenantID, sc.ScopeID, sessionID, ChatMsgKindAttachment, cardID).
+					Update("ask_open", false).Error; err != nil {
+					return err
+				}
+			}
 		}
 		return refreshSessionLastMessageAt(tx, sc, sessionID)
 	})
@@ -331,7 +398,9 @@ const (
 
 // AskCardResponseID is the id of the answer attachment to cardID (the TS
 // buildAskCardResponseAttachment id): one per card, replaced on re-answer.
-func AskCardResponseID(cardID string) string { return cardID + ":response" }
+func AskCardResponseID(cardID string) string { return cardID + askCardResponseSuffix }
+
+const askCardResponseSuffix = ":response"
 
 // OpenAskCardRecord is an agent ask card still waiting on the user.
 type OpenAskCardRecord struct {
@@ -364,7 +433,7 @@ func (r *ChatAttachmentRepo) ListOpenAskCards(ctx context.Context, sc serverutil
 	if sc.TenantID == "" {
 		return nil, ErrAttachmentInvalidArgs
 	}
-	q := r.db.WithContext(ctx).Model(&ChatMessageRow{}).Where("tenant_id = ? AND kind = ?", sc.TenantID, ChatMsgKindAttachment)
+	q := r.db.WithContext(ctx).Model(&ChatMessageRow{}).Where("tenant_id = ? AND kind = ? AND ask_open = ?", sc.TenantID, ChatMsgKindAttachment, true)
 	if !sc.IsTenantWide() {
 		q = q.Where("scope_id = ?", sc.ScopeID)
 	}
@@ -372,22 +441,11 @@ func (r *ChatAttachmentRepo) ListOpenAskCards(ctx context.Context, sc serverutil
 	if err := q.Order("id ASC").Find(&rows).Error; err != nil {
 		return nil, err
 	}
-	type key struct{ scope, session, id string }
-	answered := map[key]bool{}
-	parsed := make([]attachmentRowContent, len(rows))
-	for i := range rows {
-		if json.Unmarshal([]byte(rows[i].Content), &parsed[i]) != nil {
-			continue
-		}
-		if parsed[i].Kind == AskCardResponseKind {
-			answered[key{rows[i].ScopeID, rows[i].SessionID, parsed[i].ID}] = true
-		}
-	}
 	out := []OpenAskCardRecord{}
 	for i := range rows {
-		c := parsed[i]
-		if !askCardOpen(c, answered[key{rows[i].ScopeID, rows[i].SessionID, AskCardResponseID(c.ID)}]) {
-			continue
+		var c attachmentRowContent
+		if err := json.Unmarshal([]byte(rows[i].Content), &c); err != nil {
+			return nil, fmt.Errorf("decode open ask card row %d: %w", rows[i].ID, err)
 		}
 		out = append(out, OpenAskCardRecord{
 			ScopeID: rows[i].ScopeID, SessionID: rows[i].SessionID, CardID: c.ID,

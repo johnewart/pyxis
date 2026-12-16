@@ -240,15 +240,21 @@ func (c *Client) cmd(ctx context.Context, prompt string, args ...string) (*exec.
 
 func messagesToPrompt(messages []*llmv1.Message) (string, error) {
 	var b strings.Builder
-	for _, m := range messages {
+	for mi, m := range messages {
 		if m == nil {
 			continue
+		}
+		if len(m.GetImages()) > 0 && mi == len(messages)-1 && m.GetRole() == "user" {
+			return "", fmt.Errorf("cursor-cli: this provider does not support image input")
 		}
 		role := strings.TrimSpace(m.GetRole())
 		if role == "" {
 			continue
 		}
 		content := strings.TrimSpace(m.GetContent())
+		for range m.GetImages() {
+			content = strings.TrimSpace(content + "\n[image omitted: provider has no image input]")
+		}
 		if content == "" {
 			continue
 		}

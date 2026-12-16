@@ -190,7 +190,14 @@ func TestListSessions_BackfillsLastMessageAtFromOldSchema(t *testing.T) {
 	seedSession(t, db, repo, ws, "chatty", "Chatty", "pair", -10*time.Hour, -9*time.Hour, -2*time.Hour)
 	seedSession(t, db, repo, ws, "silent", "Silent", "pair", -8*time.Hour)
 
-	// Rewind to the old schema: no last_message_at column, no migration records.
+	// Rewind to the old schema: no last_message_at column (nor the recency
+	// indexes over it, which SQLite would refuse to drop it from under), no
+	// migration records.
+	for _, idx := range []string{sessionRecentIndex, sessionSurfaceRecentIndex} {
+		if err := db.Exec("DROP INDEX IF EXISTS " + idx).Error; err != nil {
+			t.Fatalf("drop index: %v", err)
+		}
+	}
 	if db.Migrator().HasColumn(&SessionRow{}, "last_message_at") {
 		if err := db.Migrator().DropColumn(&SessionRow{}, "last_message_at"); err != nil {
 			t.Fatalf("drop column: %v", err)

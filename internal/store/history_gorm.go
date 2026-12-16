@@ -179,6 +179,7 @@ func chatRowsFromMessage(sc serverutil.Scope, sessionID string, message *llmv1.M
 			MessageID:  message.GetId(),
 			Content:    message.GetContent(),
 			ToolCallID: message.GetToolCallId(),
+			ImagesJSON: imagesToJSON(message.GetImages()),
 		}}
 	case "assistant":
 		return buildAssistantTurnRows(sc, sessionID, "assistant", message)
@@ -190,13 +191,112 @@ func chatRowsFromMessage(sc serverutil.Scope, sessionID string, message *llmv1.M
 func singleRow(sc serverutil.Scope, sessionID, turnID, kind, role string, message *llmv1.Message) ChatMessageRow {
 	return ChatMessageRow{
 		TenantID: sc.TenantID, ScopeID: sc.ScopeID,
-		SessionID: sessionID,
-		TurnID:    turnID,
-		Kind:      kind,
-		Role:      role,
-		MessageID: message.GetId(),
-		Content:   message.GetContent(),
+		SessionID:  sessionID,
+		TurnID:     turnID,
+		Kind:       kind,
+		Role:       role,
+		MessageID:  message.GetId(),
+		Content:    message.GetContent(),
+		ImagesJSON: imagesToJSON(message.GetImages()),
 	}
+}
+
+type imageWire struct {
+	MimeType string `json:"mime_type"`
+	Data     []byte `json:"data"`
+}
+
+func imagesToJSON(in []*llmv1.ImagePart) string {
+	var wire []imageWire
+	for _, im := range in {
+		if im == nil || len(im.GetData()) == 0 {
+			continue
+		}
+		wire = append(wire, imageWire{MimeType: im.GetMimeType(), Data: im.GetData()})
+	}
+	if len(wire) == 0 {
+		return ""
+	}
+	b, err := json.Marshal(wire)
+	if err != nil {
+		llmdlog.Stdout("store", llmdlog.LevelWarn, "history: encode images failed: %v", err)
+		return ""
+	}
+	return string(b)
+}
+
+func imagesFromJSON(s string) []*llmv1.ImagePart {
+	if s == "" {
+		return nil
+	}
+	var wire []imageWire
+	if err := json.Unmarshal([]byte(s), &wire); err != nil {
+		llmdlog.Stdout("store", llmdlog.LevelWarn, "history: decode images failed: %v", err)
+		return nil
+	}
+	out := make([]*llmv1.ImagePart, 0, len(wire))
+	for _, w := range wire {
+		out = append(out, &llmv1.ImagePart{MimeType: w.MimeType, Data: w.Data})
+	}
+	return out
+}
+
+// maxHistoryImageBytes bounds the image bytes a loaded history carries. Images
+// are kept newest first until the budget is spent; older messages keep their
+// text but lose their images, so each turn stays bounded.
+const maxHistoryImageBytes = 16 << 20
+
+// pendingImages is a merged message's stored images, not yet read.
+type pendingImages struct {
+	size int           // stored JSON length
+	load func() string // returns the images JSON
+}
+
+// attachHistoryImages reads and decodes stored images (pending: index in msgs)
+// newest first, only while they fit maxHistoryImageBytes. Images past the
+// budget are never read from the database or decoded, so a history load does
+// at most the budget's worth of image work however many images the session holds.
+func attachHistoryImages(msgs []*llmv1.Message, pending map[int]pendingImages) []*llmv1.Message {
+	budget := maxHistoryImageBytes
+	for i := len(msgs) - 1; i >= 0 && budget > 0; i-- {
+		p, ok := pending[i]
+		if !ok || p.size == 0 || msgs[i] == nil {
+			continue
+		}
+		// Base64 decodes to 3/4 of its length and JSON only adds overhead, so
+		// a payload whose base64 alone exceeds the budget cannot fit: skip it.
+		if p.size/4*3 > budget+p.size/8 {
+			continue
+		}
+		raw := p.load()
+		if raw == "" {
+			continue
+		}
+		imgs := imagesFromJSON(raw)
+		size := 0
+		for _, im := range imgs {
+			size += len(im.GetData())
+		}
+		if size == 0 || size > budget {
+			continue
+		}
+		msgs[i].Images = imgs
+		budget -= size
+	}
+	return msgs
+}
+
+// appendRowMessage appends a single-row message without its images, recording
+// the row's stored images for attachHistoryImages to decode within budget.
+func appendRowMessage(out []*llmv1.Message, pending map[int]pendingImages, r *ChatMessageRow) []*llmv1.Message {
+	switch {
+	case r.ImagesJSON != "":
+		raw := r.ImagesJSON
+		pending[len(out)] = pendingImages{size: len(raw), load: func() string { return raw }}
+	case r.imagesLen > 0 && r.loadImages != nil:
+		pending[len(out)] = pendingImages{size: r.imagesLen, load: r.loadImages}
+	}
+	return append(out, rowToProtoMessage(r))
 }
 
 func buildAssistantTurnRows(sc serverutil.Scope, sessionID, role string, message *llmv1.Message) []ChatMessageRow {
@@ -313,7 +413,10 @@ func (h *History) loadMerged(ctx context.Context, sessionID string, maxLength in
 	}
 	if maxLength <= 0 {
 		var rows []ChatMessageRow
-		if err := base().Order("id ASC").Find(&rows).Error; err != nil {
+		if err := base().Omit("images_json").Order("id ASC").Find(&rows).Error; err != nil {
+			return nil, err
+		}
+		if err := h.markRowImages(ctx, base, rows); err != nil {
 			return nil, err
 		}
 		return merge(rows), nil
@@ -321,7 +424,10 @@ func (h *History) loadMerged(ctx context.Context, sessionID string, maxLength in
 	limit := maxLength * historyTailRowsPerMessage
 	for {
 		var rows []ChatMessageRow
-		if err := base().Order("id DESC").Limit(limit).Find(&rows).Error; err != nil {
+		if err := base().Omit("images_json").Order("id DESC").Limit(limit).Find(&rows).Error; err != nil {
+			return nil, err
+		}
+		if err := h.markRowImages(ctx, base, rows); err != nil {
 			return nil, err
 		}
 		reachedStart := len(rows) < limit
@@ -340,6 +446,56 @@ func (h *History) loadMerged(ctx context.Context, sessionID string, maxLength in
 		}
 		limit *= 2
 	}
+}
+
+// markRowImages records, for rows loaded without images_json, which carry
+// images and how large they are, and gives each a loader that reads that one
+// row's images_json, so image bytes are read only for messages that are sent.
+func (h *History) markRowImages(ctx context.Context, base func() *gorm.DB, rows []ChatMessageRow) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	minID, maxID := rows[0].ID, rows[0].ID
+	for _, r := range rows {
+		minID = min(minID, r.ID)
+		maxID = max(maxID, r.ID)
+	}
+	var sizes []struct {
+		ID uint64
+		N  int
+	}
+	if err := base().Select("id, LENGTH(images_json) AS n").
+		Where("id BETWEEN ? AND ? AND images_json IS NOT NULL AND images_json <> ''", minID, maxID).
+		Scan(&sizes).Error; err != nil {
+		return err
+	}
+	if len(sizes) == 0 {
+		return nil
+	}
+	byID := make(map[uint64]int, len(sizes))
+	for _, s := range sizes {
+		byID[s.ID] = s.N
+	}
+	for i := range rows {
+		n, ok := byID[rows[i].ID]
+		if !ok || n <= 0 {
+			continue
+		}
+		id := rows[i].ID
+		rows[i].imagesLen = n
+		rows[i].loadImages = func() string {
+			var raw []string
+			if err := base().Where("id = ?", id).Pluck("images_json", &raw).Error; err != nil {
+				llmdlog.Stdout("store", llmdlog.LevelWarn, "history: load images failed: %s row=%d err=%v", h.sc, id, err)
+				return ""
+			}
+			if len(raw) == 0 {
+				return ""
+			}
+			return raw[0]
+		}
+	}
+	return nil
 }
 
 // dropLeadingPartialTurn removes the assistant-turn rows at the head of a
@@ -545,14 +701,15 @@ func buildCapturedToolResultRow(sc serverutil.Scope, sessionID string, m *llmv1.
 
 func mergeChatRowsToMessages(rows []ChatMessageRow) []*llmv1.Message {
 	var out []*llmv1.Message
+	rawImages := map[int]pendingImages{}
 	for i := 0; i < len(rows); {
 		r := rows[i]
 		switch r.Kind {
 		case ChatMsgKindUser, ChatMsgKindSystem:
-			out = append(out, cloneProtoMessage(rowToProtoMessage(&r)))
+			out = appendRowMessage(out, rawImages, &r)
 			i++
 		case ChatMsgKindToolResult:
-			out = append(out, cloneProtoMessage(rowToProtoMessage(&r)))
+			out = appendRowMessage(out, rawImages, &r)
 			i++
 		case ChatMsgKindThinking, ChatMsgKindActivity, ChatMsgKindAssistant, ChatMsgKindTool:
 			turn := r.TurnID
@@ -597,21 +754,22 @@ func mergeChatRowsToMessages(rows []ChatMessageRow) []*llmv1.Message {
 			i++
 		}
 	}
-	return out
+	return attachHistoryImages(out, rawImages)
 }
 
 // mergeChatRowsToMessagesWithUsage is mergeChatRowsToMessages augmented with
 // per-turn token usage and model time.
 func mergeChatRowsToMessagesWithUsage(rows []ChatMessageRow, usage turnUsageIndex) []*llmv1.Message {
 	var out []*llmv1.Message
+	rawImages := map[int]pendingImages{}
 	for i := 0; i < len(rows); {
 		r := rows[i]
 		switch r.Kind {
 		case ChatMsgKindUser, ChatMsgKindSystem:
-			out = append(out, cloneProtoMessage(rowToProtoMessage(&r)))
+			out = appendRowMessage(out, rawImages, &r)
 			i++
 		case ChatMsgKindToolResult:
-			out = append(out, cloneProtoMessage(rowToProtoMessage(&r)))
+			out = appendRowMessage(out, rawImages, &r)
 			i++
 		case ChatMsgKindThinking, ChatMsgKindActivity, ChatMsgKindAssistant, ChatMsgKindTool:
 			turn := r.TurnID
@@ -660,7 +818,7 @@ func mergeChatRowsToMessagesWithUsage(rows []ChatMessageRow, usage turnUsageInde
 			i++
 		}
 	}
-	return out
+	return attachHistoryImages(out, rawImages)
 }
 
 // rowToProtoMessage rebuilds a single-row message (user, system, tool result).

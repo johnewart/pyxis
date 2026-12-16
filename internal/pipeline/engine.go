@@ -28,6 +28,10 @@ import (
 // DefaultMaxNoProgress is the default limit of consecutive no-progress attempts.
 const DefaultMaxNoProgress = 3
 
+// DefaultMaxTotalAttempts is the default limit of failed attempts of one
+// step, however the failure reasons change.
+const DefaultMaxTotalAttempts = 10
+
 // Step is one pipeline step: a named prompt for one agent turn.
 type Step struct {
 	Name   string `json:"name"`
@@ -46,6 +50,10 @@ type Step struct {
 	Output *OutputSchema `json:"output_schema,omitempty"`
 	// RetryLimit is the most attempts without progress; 0 uses the engine limit.
 	RetryLimit int `json:"retry_limit,omitempty"`
+	// MaxTotalAttempts is the most failed attempts however the reasons change;
+	// 0 uses the engine limit. Go-side only: it is not carried in the
+	// pipeline.v1 proto (that needs a regenerated wire type).
+	MaxTotalAttempts int `json:"max_total_attempts,omitempty"`
 	// Kind is "" (agent step) or StepKindJudge. A judge step judges its
 	// output: with a Prompt the agent produces it first and rejection reasons
 	// feed the next attempt; without one it judges its input.
@@ -96,6 +104,26 @@ type StepRequest struct {
 	Model      string
 	// Reasons are the previous attempt's failure reasons (nil on a first attempt).
 	Reasons []string
+	// Metadata is the caller-supplied run metadata. The engine never reads
+	// its values; each request has its own copy.
+	Metadata map[string]string
+}
+
+// DecodeMetadata decodes stored run metadata. Empty or invalid JSON gives a
+// nil map; invalid JSON is logged.
+func DecodeMetadata(runID, s string) map[string]string {
+	if strings.TrimSpace(s) == "" {
+		return nil
+	}
+	var m map[string]string
+	if err := json.Unmarshal([]byte(s), &m); err != nil {
+		log.Printf("pipeline: run %s: decode metadata: %v", runID, err)
+		return nil
+	}
+	if len(m) == 0 {
+		return nil
+	}
+	return m
 }
 
 // StepResult is the outcome of one agent turn. A non-empty Reasons means the
@@ -119,6 +147,8 @@ type StepRunner interface {
 type Options struct {
 	// MaxNoProgress is the limit of consecutive no-progress attempts; <=0 uses DefaultMaxNoProgress.
 	MaxNoProgress int
+	// MaxTotalAttempts is the limit of failed attempts per step; <=0 uses DefaultMaxTotalAttempts.
+	MaxTotalAttempts int
 	Metrics       *metrics.Pipeline
 	// Hooks resolves judges by name; nil means none are registered.
 	Hooks *Registry
@@ -139,6 +169,8 @@ type Engine struct {
 	repo    *store.PipelineRunRepo
 	runner  StepRunner
 	limit   int
+	// totalLimit is the per-step limit of failed attempts of any reasons.
+	totalLimit int
 	metrics *metrics.Pipeline
 	hooks   *Registry
 	tracer  trace.Tracer
@@ -172,6 +204,10 @@ func New(repo *store.PipelineRunRepo, runner StepRunner, opts Options) *Engine {
 	if limit <= 0 {
 		limit = DefaultMaxNoProgress
 	}
+	tl := opts.MaxTotalAttempts
+	if tl <= 0 {
+		tl = DefaultMaxTotalAttempts
+	}
 	sl := opts.MaxParallelSessions
 	if sl <= 0 {
 		sl = DefaultMaxParallelSessions
@@ -187,7 +223,7 @@ func New(repo *store.PipelineRunRepo, runner StepRunner, opts Options) *Engine {
 	if tracer == nil {
 		tracer = noop.NewTracerProvider().Tracer("")
 	}
-	return &Engine{repo: repo, runner: runner, limit: limit, metrics: opts.Metrics, hooks: opts.Hooks, tracer: tracer, sessionLimit: sl,
+	return &Engine{repo: repo, runner: runner, limit: limit, totalLimit: tl, metrics: opts.Metrics, hooks: opts.Hooks, tracer: tracer, sessionLimit: sl,
 		active: map[string]*activeRun{}, subs: map[string][]chan ProgressFrame{}, lastProg: map[string]ProgressFrame{},
 		bus: map[string]*runBus{}, eventRing: ring, eventBuf: buf}
 }
@@ -213,7 +249,7 @@ func normalize(r []string) []string {
 }
 
 // StartRun stores a new run and starts executing it in the background.
-func (e *Engine) StartRun(ctx context.Context, sc serverutil.Scope, id, name string, def Definition, inputJSON string) error {
+func (e *Engine) StartRun(ctx context.Context, sc serverutil.Scope, id, name string, def Definition, inputJSON string, metadata map[string]string) error {
 	if len(def.Steps) == 0 {
 		return errors.New("start pipeline run: definition has no steps")
 	}
@@ -221,8 +257,16 @@ func (e *Engine) StartRun(ctx context.Context, sc serverutil.Scope, id, name str
 	if err != nil {
 		return fmt.Errorf("start pipeline run: encode definition: %w", err)
 	}
+	var metaJSON string
+	if len(metadata) > 0 {
+		mb, err := json.Marshal(metadata)
+		if err != nil {
+			return fmt.Errorf("start pipeline run: encode metadata: %w", err)
+		}
+		metaJSON = string(mb)
+	}
 	row := &store.PipelineRunRow{
-		ID: id, PipelineName: name, DefinitionJSON: string(defJSON), InputJSON: inputJSON,
+		MetadataJSON: metaJSON, ID: id, PipelineName: name, DefinitionJSON: string(defJSON), InputJSON: inputJSON,
 		Status: store.PipelineRunRunning,
 	}
 	if err := e.createRun(ctx, sc, row); err != nil {
@@ -477,6 +521,7 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 		prev    []string
 		count   int
 		attempt int
+		failed  int
 	)
 	for i := range stored {
 		a := &stored[i]
@@ -488,6 +533,7 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 		}
 		switch a.Status {
 		case "failed":
+			failed++
 			var rs []string
 			if a.Reasons != "" {
 				if err := json.Unmarshal([]byte(a.Reasons), &rs); err != nil {
@@ -513,7 +559,11 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 	if step.RetryLimit > 0 {
 		limit = step.RetryLimit
 	}
-	if count >= limit {
+	totalLimit := e.totalLimit
+	if step.MaxTotalAttempts > 0 {
+		totalLimit = step.MaxTotalAttempts
+	}
+	if count >= limit || failed >= totalLimit {
 		return "", prev, false, nil
 	}
 	for {
@@ -549,6 +599,7 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 				Attempt: attempt, Prompt: buildPrompt(step, input, prev), InputJSON: input, Reasons: prev,
 				Output: step.Output, AgentProfile: step.AgentProfile, Story: step.Story,
 				ProviderID: step.ProviderID, Model: step.Model,
+				Metadata: DecodeMetadata(row.ID, row.MetadataJSON),
 			})
 		}
 		if step.Kind == StepKindJudge && runErr == nil && ctx.Err() == nil && len(res.Reasons) == 0 {
@@ -609,7 +660,8 @@ func (e *Engine) runStep(ctx context.Context, ar *activeRun, sc serverutil.Scope
 			count = 1
 		}
 		prev = reasons
-		if count >= limit {
+		failed++
+		if count >= limit || failed >= totalLimit {
 			return "", reasons, false, nil
 		}
 	}

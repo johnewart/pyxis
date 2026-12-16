@@ -174,6 +174,25 @@ func (r *SessionRepo) ForkSession(ctx context.Context, sc serverutil.Scope, srcS
 			row.ID = 0
 			row.SessionID = dst
 		}
+		// A response past the cutoff is not copied, so a copied card's open
+		// flag is recomputed against the rows the fork actually holds.
+		answered := map[string]bool{}
+		for i := range chatRows {
+			if chatRows[i].Kind == ChatMsgKindAttachment && strings.HasSuffix(chatRows[i].MessageID, askCardResponseSuffix) {
+				answered[chatRows[i].MessageID] = true
+			}
+		}
+		for i := range chatRows {
+			if chatRows[i].Kind != ChatMsgKindAttachment || !chatRows[i].AskOpen && !strings.Contains(chatRows[i].Content, AskCardKind) {
+				continue
+			}
+			var c attachmentRowContent
+			if err := json.Unmarshal([]byte(chatRows[i].Content), &c); err != nil {
+				chatRows[i].AskOpen = false
+				continue
+			}
+			chatRows[i].AskOpen = askCardOpen(c, answered[AskCardResponseID(c.ID)])
+		}
 		if len(chatRows) > 0 {
 			if err := tx.CreateInBatches(&chatRows, 200).Error; err != nil {
 				return fmt.Errorf("fork: copy chat rows: %w", err)

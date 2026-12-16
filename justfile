@@ -53,9 +53,11 @@ integration-claude:
 integration-gemini:
 	go test -tags=integration -count=1 -v ./integration/gemini/... ./internal/llm/gemini/...
 
-# Knowledge store suites, no CLI needed. `-p 1` runs packages one at a time.
+# Embedding suites, no CLI needed. `-p 1` runs packages one at a time so the
+# cold model download cannot race itself -- embed/onnx fetches all-MiniLM-L6-v2
+# on its first run.
 integration-embeddings:
-	go test -tags=integration -p 1 -count=1 -v ./internal/knowledge/store/...
+	go test -tags=integration -p 1 -count=1 -v ./internal/knowledge/store/... ./embed/onnx/...
 
 # Every `-tags=integration` package in the module.
 integration-all:

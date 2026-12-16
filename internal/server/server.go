@@ -19,6 +19,7 @@ import (
 	"github.com/johnewart/pyxis/internal/llm/chatdebug"
 	"github.com/johnewart/pyxis/internal/llm/common"
 	"github.com/johnewart/pyxis/internal/llm/common/toolcapture"
+	"github.com/johnewart/pyxis/internal/llm/imageinput"
 	"github.com/johnewart/pyxis/internal/llm/llmerr"
 	"github.com/johnewart/pyxis/internal/llm/providerkind"
 	"github.com/johnewart/pyxis/internal/llm/providers"
@@ -121,6 +122,9 @@ type LlmServer struct {
 
 	// ProviderSessionSync persists stateful-backend transcript watermarks (Cursor --resume). Nil disables incremental delivery for stateful providers.
 	ProviderSessionSync *store.ProviderSessionSyncRepo
+	// ModelCapabilities stores per-model capability overrides (image input),
+	// user-set or learned. Nil: provider defaults only, nothing is learned.
+	ModelCapabilities *store.LlmModelCapabilityRepo
 
 	// EmbeddingProviders persists embedding backend configs, one table per kind (a client registers via RegisterUserEmbeddingProvider). Keyed by tenant and scope; reads fall back to the tenant-wide row.
 	EmbeddingProviders *store.EmbeddingProviderRepo
@@ -660,6 +664,13 @@ func (s *LlmServer) toolAllowedForSession(ctx context.Context, sessionID, name s
 
 // defaultFinalRoundInstruction is sent on the wrap-up round when final_round is
 // enabled but carries no instruction.
+// policyDeniedFinishReason marks a turn a policy hook refused with an
+// authored message for the requester. A distinct reason rather than
+// "end_turn": the turn did end normally and the person has prose to read, but
+// nothing was asked of a provider, and a reader counting completed turns
+// needs to be able to tell those apart.
+const policyDeniedFinishReason = "policy_denied"
+
 const defaultFinalRoundInstruction = "You have used all available tool rounds. Do not call any tools; reply to the user now with a final text answer."
 
 func (s *LlmServer) SubmitToolResults(ctx context.Context, req *llmv1.SubmitToolResultsRequest) (*llmv1.SubmitToolResultsResponse, error) {
@@ -1242,6 +1253,7 @@ func (s *LlmServer) ListLlmCatalogModels(ctx context.Context, req *llmv1.ListLlm
 		}
 		out = append(out, cm)
 	}
+	s.fillCatalogCapabilities(ctx, sc, out)
 	return &llmv1.ListLlmCatalogModelsResponse{Models: out}, nil
 }
 
@@ -1327,6 +1339,12 @@ func (s *LlmServer) UnregisterLlmProvider(ctx context.Context, req *llmv1.Unregi
 	if err := s.Providers.DeleteModels(ctx, sc, pid); err != nil {
 		llmdlog.Stdout(providerLogModule, llmdlog.LevelWarn,
 			"unregister provider %q (%s): dropping cached catalog failed: %v", pid, sc, err)
+	}
+	if s.ModelCapabilities != nil {
+		if err := s.ModelCapabilities.DeleteProvider(ctx, sc, pid); err != nil {
+			llmdlog.Stdout(providerLogModule, llmdlog.LevelWarn,
+				"unregister provider %q (%s): dropping model capability overrides failed: %v", pid, sc, err)
+		}
 	}
 	s.Providers.InvalidateUserProvider(sc, pid)
 	return &llmv1.UnregisterLlmProviderResponse{}, nil
@@ -1975,6 +1993,13 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 		DisableTools: noTools,
 		OnCorrection: s.ResultMetrics.Correction,
 	}
+	imageModel := strings.TrimSpace(opt.GetModel())
+	// Read once per turn; set to No when the model rejects images mid-turn.
+	imageSup, _ := s.modelImageInput(ctx, sc, providerKind, providerID, imageModel)
+	imageSupport := func() imageinput.Support { return imageSup }
+	turnOpts.NoImageTools = func() bool { return imageSupport() == imageinput.No }
+	// imageHealed: this turn already retried a round after the model rejected images.
+	imageHealed := false
 	if s.PolicyHooks != nil {
 		turnOpts.FilterTools = func(hctx context.Context, round toolsurface.RoundInfo, defs []*llmv1.ToolDefinition) []*llmv1.ToolDefinition {
 			filtered, allowed := s.policyFilterTools(hctx, policyhook.FilterToolsRequest{
@@ -2067,6 +2092,15 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			wrapped = append(wrapped, &llmv1.Message{Role: "user", Content: instr})
 			backendSlice = wrapped
 		}
+		// A model learned to have no image input gets text notes instead of
+		// images (kinds that are No by default handle this in their converters).
+		// An image the user is sending now is refused rather than dropped.
+		if imageinput.ForKind(providerKind) != imageinput.No && imageSupport() == imageinput.No && imageinput.HasImages(backendSlice) {
+			if imageinput.SendingImageNow(backendSlice) {
+				return status.Errorf(codes.InvalidArgument, "model %q has no image input", imageModel)
+			}
+			backendSlice = imageinput.StripImages(backendSlice)
+		}
 		// Policy hooks: FilterTools narrows what this round offers; CheckLLMCall
 		// can end the turn before any provider call.
 		policyProviderType := kindToProto(providerKind).String()
@@ -2090,26 +2124,73 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 			}
 			return status.Error(codes.FailedPrecondition, reason)
 		}
-		if reason, deny := s.policyCheckLLM(ctx, policyhook.LLMCallRequest{
+		if reason, userMessage, deny := s.policyCheckLLM(ctx, policyhook.LLMCallRequest{
+			// No TurnID: activeTurnID is assigned from the backend's
+			// AssistantTurnStarted frame, which is a consequence of the call
+			// this hook is deciding whether to make. There is genuinely no
+			// turn id yet, and passing the empty one would read as a bug
+			// rather than as the fact it is. A hook that records turn
+			// decisions keys them on the session and its own id.
 			Scope: policyScopeOf(sc), AgentID: aid, SessionID: sid, Round: uint32(i),
 			ProviderID: providerID, ProviderType: policyProviderType, Model: strings.TrimSpace(opt.GetModel()),
 			Purpose: llmv1.PolicyPurpose_POLICY_PURPOSE_CHAT_STREAM, ReadOnly: readOnly, Messages: backendSlice,
 		}); deny {
 			llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: policy denied LLM call: session=%q provider=%q reason=%q", sid, providerID, reason)
-			if serr := send(&llmv1.ConversationStreamFrame{
-				SchemaVersion: conversationevents.SchemaVersion,
-				Frame: &llmv1.ConversationStreamFrame_AssistantTurnFailed{AssistantTurnFailed: &llmv1.EvAssistantTurnFailed{
-					TurnId: activeTurnID, Error: "policy denied LLM call: " + reason,
-				}},
-			}); serr != nil {
-				llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: send policy denial frame failed: session=%q err=%v", sid, serr)
-			}
 			s.recordUsage(ctx, sc, usageCall{
 				rpc: "ChatStream", providerID: providerID, providerType: kindToProto(providerKind),
 				model: strings.TrimSpace(opt.GetModel()), started: time.Now(),
 				err: status.Error(codes.PermissionDenied, reason),
 			})
-			return status.Error(codes.PermissionDenied, "policy denied LLM call: "+reason)
+			/*
+			 * A REFUSAL THE PERSON CAN READ ENDS THE TURN NORMALLY.
+			 *
+			 * A hook that authored a message refused this turn ON PURPOSE and
+			 * has something to say about why. Failing the turn would send that
+			 * sentence nowhere: AssistantTurnFailed renders as an error, and
+			 * the PermissionDenied status ends the stream, so the person who
+			 * asked sees a transport failure or an empty reply. That is how a
+			 * purpose check that worked perfectly looked like a broken agent.
+			 *
+			 * So the authored copy goes out as assistant text and the turn
+			 * finishes cleanly, with finish_reason naming what happened. The
+			 * refusal is still total -- no provider call is made, this round
+			 * and every later one are abandoned -- it just arrives as prose.
+			 *
+			 * With no authored message there is nothing to show and the old
+			 * behaviour stands: a bare reason is a token for an operator, not
+			 * an explanation for a requester, and dressing it up as the
+			 * assistant's own words would be a lie about who said it.
+			 */
+			if userMessage == "" {
+				if serr := send(&llmv1.ConversationStreamFrame{
+					SchemaVersion: conversationevents.SchemaVersion,
+					Frame: &llmv1.ConversationStreamFrame_AssistantTurnFailed{AssistantTurnFailed: &llmv1.EvAssistantTurnFailed{
+						TurnId: activeTurnID, Error: "policy denied LLM call: " + reason,
+					}},
+				}); serr != nil {
+					llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: send policy denial frame failed: session=%q err=%v", sid, serr)
+				}
+				return status.Error(codes.PermissionDenied, "policy denied LLM call: "+reason)
+			}
+			if serr := send(&llmv1.ConversationStreamFrame{
+				SchemaVersion: conversationevents.SchemaVersion,
+				Frame: &llmv1.ConversationStreamFrame_AssistantTextDelta{AssistantTextDelta: &llmv1.EvAssistantTextDelta{
+					TurnId: activeTurnID, Delta: userMessage,
+				}},
+			}); serr != nil {
+				llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: send policy denial text failed: session=%q err=%v", sid, serr)
+				return serr
+			}
+			if serr := send(&llmv1.ConversationStreamFrame{
+				SchemaVersion: conversationevents.SchemaVersion,
+				Frame: &llmv1.ConversationStreamFrame_AssistantTurnFinished{AssistantTurnFinished: &llmv1.EvAssistantTurnFinished{
+					TurnId: activeTurnID, FinishReason: proto.String(policyDeniedFinishReason),
+				}},
+			}); serr != nil {
+				llmdlog.Stdout("server", llmdlog.LevelWarn, "ChatStream: send policy denial finish failed: session=%q err=%v", sid, serr)
+				return serr
+			}
+			return nil
 		}
 		if ChatDebugEnabled() {
 			defs := roundTools.ProviderDefinitions()
@@ -2251,6 +2332,20 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 				plan := staleResumeRetryPlan(providerKindFromComposite(s.Providers, ctx, s.scopeOrZero(ctx), providerID))
 				resumeID = plan.resumeID
 				watermark = plan.watermark
+				i--
+				continue
+			}
+			// A model of unknown image support rejected the images it was sent:
+			// record it, and retry this round ONCE without images (and, from the
+			// next round, without image tools).
+			if ctx.Err() == nil && !imageHealed && imageSupport() == imageinput.Unknown &&
+				imageinput.HasImages(backendSlice) && imageinput.IsImageRejection(err) {
+				imageHealed = true
+				imageSup = imageinput.No
+				s.learnNoImageInput(ctx, sc, providerID, imageModel)
+				llmdlog.Stdout("server", llmdlog.LevelWarn,
+					"ChatStream: model rejected image input; recorded as no image input and retrying without images: session=%q provider=%q model=%q err=%v",
+					sid, providerID, imageModel, err)
 				i--
 				continue
 			}
@@ -2547,7 +2642,8 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 					name, sid, turnID, "unknown_disabled_or_not_permitted_by_tool_policy")
 			}
 			lc := &loopCall{aid: aid, turnID: turnID, tc: tc, send: send, compression: sessionCompressionSettings}
-			callCtx := withLoopCall(withPolicyRound(roundCtx, &policyRound{
+			imgSink := &toolseam.ImageSink{}
+			callCtx := withLoopCall(withPolicyRound(toolseam.WithImageSink(roundCtx, imgSink), &policyRound{
 				round: uint32(i), allowed: policyAllowed, providerID: providerID, providerType: policyProviderType,
 				model: strings.TrimSpace(opt.GetModel()), messages: backendSlice,
 			}), lc)
@@ -2577,6 +2673,7 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 				Role:       "tool",
 				ToolCallId: tc.GetId(),
 				Content:    content,
+				Images:     imgSink.Images(),
 			}
 		}
 		appendToolMsgs()

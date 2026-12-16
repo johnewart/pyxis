@@ -2,6 +2,7 @@ package anthropicllm
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"sort"
@@ -53,7 +54,7 @@ func filterMessages(messages []*llmv1.Message) []*llmv1.Message {
 		case roleSystem:
 			continue
 		case roleUser:
-			if strings.TrimSpace(m.GetContent()) == "" {
+			if strings.TrimSpace(m.GetContent()) == "" && len(m.GetImages()) == 0 {
 				continue
 			}
 		case roleAssistant:
@@ -180,9 +181,9 @@ func ProtoMessagesToParams(messages []*llmv1.Message, opt *llmv1.CallOptions) ([
 					}
 				}
 				found := map[string]bool{}
-				var results []anthropic.ContentBlockParamUnion
+				var results, toolImages []anthropic.ContentBlockParamUnion
 				i++
-				for i < len(valid) && valid[i].GetRole() == roleUser && strings.TrimSpace(valid[i].GetContent()) == "" {
+				for i < len(valid) && valid[i].GetRole() == roleUser && strings.TrimSpace(valid[i].GetContent()) == "" && len(valid[i].GetImages()) == 0 {
 					i++
 				}
 				for i < len(valid) && valid[i].GetRole() == roleTool {
@@ -196,6 +197,12 @@ func ProtoMessagesToParams(messages []*llmv1.Message, opt *llmv1.CallOptions) ([
 						body = "{}"
 					}
 					results = append(results, anthropic.NewToolResultBlock(id, body, false))
+					for _, im := range tm.GetImages() {
+						if im == nil || len(im.GetData()) == 0 {
+							continue
+						}
+						toolImages = append(toolImages, anthropic.NewImageBlockBase64(im.GetMimeType(), base64.StdEncoding.EncodeToString(im.GetData())))
+					}
 					i++
 				}
 				i--
@@ -213,6 +220,7 @@ func ProtoMessagesToParams(messages []*llmv1.Message, opt *llmv1.CallOptions) ([
 					}
 				}
 
+				results = append(results, toolImages...)
 				if len(results) > 0 {
 					params = append(params, anthropic.NewUserMessage(results...))
 				}
@@ -234,7 +242,17 @@ func ProtoMessagesToParams(messages []*llmv1.Message, opt *llmv1.CallOptions) ([
 			continue
 
 		case roleUser:
-			params = append(params, anthropic.NewUserMessage(anthropic.NewTextBlock(m.GetContent())))
+			var blocks []anthropic.ContentBlockParamUnion
+			for _, im := range m.GetImages() {
+				if im == nil || len(im.GetData()) == 0 {
+					continue
+				}
+				blocks = append(blocks, anthropic.NewImageBlockBase64(im.GetMimeType(), base64.StdEncoding.EncodeToString(im.GetData())))
+			}
+			if strings.TrimSpace(m.GetContent()) != "" || len(blocks) == 0 {
+				blocks = append(blocks, anthropic.NewTextBlock(m.GetContent()))
+			}
+			params = append(params, anthropic.NewUserMessage(blocks...))
 
 		default:
 			return nil, nil, fmt.Errorf("unexpected role %q after filtering", m.GetRole())

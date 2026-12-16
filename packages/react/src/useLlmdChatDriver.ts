@@ -432,6 +432,16 @@ export type OutgoingAttachment = {
   content?: string;
 };
 
+/**
+ * An image sent ON a user message. `data` goes to the model; `src` (a base64
+ * `data:` URL of the same bytes) is what the transcript shows.
+ */
+export type OutgoingImage = {
+  mimeType: string;
+  data: Uint8Array;
+  src: string;
+};
+
 /** Driver behaviour switches (the 5th `useLlmdChatDriver` argument). */
 export type LlmdChatDriverConfig = {
   /**
@@ -551,6 +561,8 @@ type TurnHooks = {
    * so a queued message never flashes up as a turn.
    */
   queueIfBusy?: boolean;
+  /** Images sent on the user message. */
+  images?: OutgoingImage[];
 };
 
 /** The five tool-related event types, narrowed out of `ConversationEvent` for `onToolEvent`. */
@@ -583,7 +595,12 @@ export type LlmdChatDriver = {
    * (default `'queue'`): queue it behind the running turn, or interrupt. Falls
    * back to interrupting when the client has no queue support.
    */
-  send: (text: string, behavior?: SendBehavior, attachments?: OutgoingAttachment[]) => void;
+  send: (
+    text: string,
+    behavior?: SendBehavior,
+    attachments?: OutgoingAttachment[],
+    images?: OutgoingImage[]
+  ) => void;
   /** Sends a message now, interrupting a running turn first (see module doc). */
   interrupt: (text: string) => void;
   /**
@@ -1056,7 +1073,10 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
       }
       const r = rejoinRef.current;
       if (r) tail.push(rejoinPlaceholder(r));
-      return [...base, ...tail];
+      // Never carry over a message history already holds (same id): two
+      // entries with one id render as duplicate React keys.
+      const inBase = new Set(base.map((m) => m.id).filter(Boolean));
+      return [...base, ...tail.filter((m) => !m.id || !inBase.has(m.id))];
     });
   }, []);
 
@@ -1288,10 +1308,37 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
     [client, refreshQueue]
   );
 
+  const deliverDetached = useCallback(
+    (target: NonNullable<typeof client>, text: string, attachments: OutgoingAttachment[], hooks?: TurnHooks) => {
+      const userMessage = new UserMessage(text, hooks?.messageId ?? randomId('u'));
+      if (attachments.length > 0) userMessage.attachments = attachments;
+      void (async () => {
+        try {
+          for await (const _item of target.chatStreamEvents([userMessage], { ...options } as TOptions)) {
+            // Drain only: this session is not the one on screen.
+          }
+        } catch (err) {
+          const e = err instanceof Error ? err : new Error(String(err));
+          // eslint-disable-next-line no-console
+          console.error('useLlmdChatDriver: detached send to a previous session failed', e);
+        } finally {
+          hooks?.onDone?.();
+        }
+      })();
+    },
+    [options]
+  );
+
   const interrupt = useCallback(
     (text: string, attachments: OutgoingAttachment[] = [], hooks?: TurnHooks) => {
       if (!client) {
         hooks?.onDone?.();
+        return;
+      }
+      if (sessionIdentity(client) !== sessionIdRef.current) {
+        // Called late with a client of a session no longer on screen: deliver
+        // the turn to that session, but never touch this driver's state.
+        deliverDetached(client, text, attachments, hooks);
         return;
       }
       // Interrupting an in-flight turn: abort it now. Its own async
@@ -1330,6 +1377,13 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
 
       const userMessage = new UserMessage(text, hooks?.messageId ?? randomId('u'));
       if (attachments.length > 0) userMessage.attachments = attachments;
+      if (hooks?.images?.length) {
+        userMessage.images = hooks.images.map((img) => ({ mimeType: img.mimeType, data: img.data }));
+        userMessage.metadata = {
+          ...userMessage.metadata,
+          images: hooks.images.map((img) => ({ mimeType: img.mimeType, src: img.src })),
+        };
+      }
       const assistantId = randomId('a');
       const controller = new AbortController();
 
@@ -1567,12 +1621,35 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
         }
       })();
     },
-    [client, streaming, options, onToolEvent, discardDraft, cancelServerTurn, claimToolCall, beginTurn]
+    [client, streaming, options, onToolEvent, discardDraft, cancelServerTurn, claimToolCall, beginTurn, deliverDetached]
   );
 
   const send = useCallback(
-    (text: string, requested?: SendBehavior, attachments: OutgoingAttachment[] = []) => {
+    (
+      text: string,
+      requested?: SendBehavior,
+      attachments: OutgoingAttachment[] = [],
+      images: OutgoingImage[] = []
+    ) => {
       if (!client) return;
+      if (sessionIdentity(client) !== sessionIdRef.current) {
+        if (images.length > 0) {
+          setError(new Error('Images cannot be sent to a session that is no longer open here. Reopen it and send again.'));
+          return;
+        }
+        deliverDetached(client, text, attachments);
+        return;
+      }
+      if (images.length > 0) {
+        const wanted: SendBehavior = requested ?? (queuePaused ? 'interrupt' : 'queue');
+        if (streaming && wanted !== 'interrupt') {
+          // Queued messages carry no images; do not silently interrupt the turn.
+          setError(new Error('Images cannot be queued. Wait for the current turn to finish or choose to send now.'));
+          return;
+        }
+        interrupt(text, attachments, { images, queueIfBusy: !streaming });
+        return;
+      }
       // No explicit behavior: plain-Enter semantics (see sendMode) — queue,
       // or send now while the queue is paused.
       const behavior: SendBehavior = requested ?? (queuePaused ? 'interrupt' : 'queue');
@@ -1597,7 +1674,7 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
         setError(e);
       });
     },
-    [client, streaming, queuePaused, interrupt, enqueue]
+    [client, streaming, queuePaused, interrupt, enqueue, deliverDetached]
   );
 
   const interruptWithQueued = useCallback(
@@ -1799,12 +1876,61 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
     // swallowing frames, …). Without this, the spinner's only exit is a frame
     // over the very channel that may be broken.
     const rejoinWatch = setInterval(() => {
-      if (!rejoinActive() || settling) return;
+      if (!rejoinActive() || settling) {
+        if (rejoinRef.current) {
+          // Foreign/observed text is shown but the correction is blocked: log why.
+          // eslint-disable-next-line no-console
+          console.debug('useLlmdChatDriver: rejoin watch skipped', {
+            active: rejoinActive(),
+            settling,
+          });
+        }
+        return;
+      }
       finishRejoinIfDone().catch((err) => {
         // eslint-disable-next-line no-console
         console.error('useLlmdChatDriver: rejoin watch failed to read session state', err);
       });
     }, REJOIN_WATCH_MS);
+
+    // Background timers may be throttled or frozen, so the interval above can
+    // be late after the app was in the background. This is a likely, not
+    // proven, reason a wrong transcript lingered: run the same check as soon as
+    // the page becomes visible/focused or the network returns. The main fix
+    // for the bleed itself is the per-event abort check in the loop below.
+    // If a correction is skipped while a rejoin is shown, say why, so a
+    // different blocker (stuck `settling`, rejoin state lost) shows in logs.
+    const recheckNow = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (!rejoinActive() || settling) {
+        if (rejoinRef.current) {
+          // eslint-disable-next-line no-console
+          console.debug('useLlmdChatDriver: rejoin recheck skipped', {
+            active: rejoinActive(),
+            settling,
+          });
+        }
+        return;
+      }
+      finishRejoinIfDone().catch((err) => {
+        // eslint-disable-next-line no-console
+        console.error('useLlmdChatDriver: rejoin recheck failed to read session state', err);
+      });
+    };
+    const wakeTarget: EventTarget | undefined = typeof window !== 'undefined' ? window : undefined;
+    const wakeDoc: EventTarget | undefined = typeof document !== 'undefined' ? document : undefined;
+    wakeDoc?.addEventListener('visibilitychange', recheckNow);
+    wakeTarget?.addEventListener('focus', recheckNow);
+    wakeTarget?.addEventListener('online', recheckNow);
+    controller.signal.addEventListener(
+      'abort',
+      () => {
+        wakeDoc?.removeEventListener('visibilitychange', recheckNow);
+        wakeTarget?.removeEventListener('focus', recheckNow);
+        wakeTarget?.removeEventListener('online', recheckNow);
+      },
+      { once: true }
+    );
 
     // The subscription is kept up for the component's whole lifetime: when it
     // errors OR simply ends (server restart, a proxy dropping an idle socket),
@@ -1938,6 +2064,9 @@ export function useLlmdChatDriver<TOptions extends LlmdChatDriverOptions = LlmdC
           }
         }
         for await (const event of client.subscribeSessionEvents({ afterSeq, signal: controller.signal })) {
+          // A frame queued from a torn-down subscription (session switch)
+          // must not touch the new session's state.
+          if (controller.signal.aborted) break;
           failures = 0;
           setSessionEventsError(undefined); // a message got through: connection is (still) good
           // Rebuild a rejoined turn's reply. Only while rejoined and with no

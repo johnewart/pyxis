@@ -67,26 +67,45 @@ func (s *LlmServer) policyCheckPolicy(ctx context.Context, pick func(policyhook.
 	return policyhook.Resolve(s.DefaultCheckPolicy, pick(hp), nil)
 }
 
-// policyCheckLLM runs CheckLLMCall when the cadence selects this round. It
-// returns the denial reason and true on DENY.
-func (s *LlmServer) policyCheckLLM(ctx context.Context, req policyhook.LLMCallRequest) (string, bool) {
+/*
+ * policyCheckLLM runs CheckLLMCall when the cadence selects this round. It
+ * returns the denial reason, the hook's authored message for the person, and
+ * true on DENY.
+ *
+ * THE AUTHORED MESSAGE TRAVELS. This kept only v.Reason -- a short
+ * machine-readable token for metrics -- and dropped v.UserMessage on the
+ * floor, so a hook that had written an explanation for the requester had
+ * nowhere to put it and the turn ended as a bare transport error. A policy
+ * that refuses a request for a REASON A PERSON COULD ACT ON (this integration
+ * exists for collections, you asked for litigation discovery) is useless if
+ * the person is shown an error code instead of the sentence.
+ *
+ * The two are kept apart rather than merged: Reason stays the stable token
+ * that metrics and logs group by, UserMessage is prose that may be rewritten
+ * at any time. A caller that has no way to show prose uses the reason alone,
+ * which is what applyCompletePolicy does.
+ */
+func (s *LlmServer) policyCheckLLM(ctx context.Context, req policyhook.LLMCallRequest) (reason, userMessage string, deny bool) {
 	if s.PolicyHooks == nil {
-		return "", false
+		return "", "", false
 	}
 	cp := s.policyCheckPolicy(ctx, func(h policyhook.HookPolicies) *policyhook.CheckPolicy { return h.LLMCall })
 	if !cp.ShouldCheck(req.Round) {
-		return "", false
+		return "", "", false
 	}
-	req.Messages = cp.SelectMessages(req.Messages)
+	// The request itself, as on the tool-call path: a hook deciding whether
+	// this turn may run at all has to see what was asked, and a window is a
+	// size, not a filter on role (see withLatestUserMessage).
+	req.Messages = withLatestUserMessage(cp.SelectMessages(req.Messages), req.Messages)
 	v, _ := s.policyGuard().CheckLLMCall(ctx, req)
 	if v.Decision != policyhook.DecisionDeny {
-		return "", false
+		return "", "", false
 	}
-	reason := strings.TrimSpace(v.Reason)
+	reason = strings.TrimSpace(v.Reason)
 	if reason == "" {
 		reason = "denied by policy"
 	}
-	return reason, true
+	return reason, strings.TrimSpace(v.UserMessage), true
 }
 
 // policyFilterTools returns the tools FilterTools allows plus the allowed name
@@ -136,10 +155,16 @@ func (s *LlmServer) applyCompletePolicy(ctx context.Context, p *preparedComplete
 	}
 	model := p.opt.GetModel()
 	scope := policyScopeOf(p.sc)
-	if reason, deny := s.policyCheckLLM(ctx, policyhook.LLMCallRequest{
+	// Complete is a single request/response with no conversation stream to
+	// put prose on, so the authored message rides the error when there is
+	// one: better in the status than discarded.
+	if reason, userMessage, deny := s.policyCheckLLM(ctx, policyhook.LLMCallRequest{
 		Scope: scope, ProviderID: p.providerID, ProviderType: p.provider.String(), Model: model,
 		Purpose: llmv1.PolicyPurpose_POLICY_PURPOSE_COMPLETE, Messages: p.messages,
 	}); deny {
+		if userMessage != "" {
+			return status.Error(codes.PermissionDenied, "policy denied LLM call: "+reason+": "+userMessage)
+		}
 		return status.Error(codes.PermissionDenied, "policy denied LLM call: "+reason)
 	}
 	p.tools, _ = s.policyFilterTools(ctx, policyhook.FilterToolsRequest{
@@ -147,6 +172,43 @@ func (s *LlmServer) applyCompletePolicy(ctx context.Context, p *preparedComplete
 		Purpose: llmv1.PolicyPurpose_POLICY_PURPOSE_COMPLETE, Messages: p.messages, Tools: p.tools,
 	}, nil)
 	return nil
+}
+
+/*
+ * withLatestUserMessage guarantees the hook sees what the USER asked for.
+ *
+ * A content window is a size, not a filter on role: ContentLatest keeps one
+ * message whatever it is, and on a tool-call check the newest message is the
+ * assistant's turn carrying the tool call. So a hook asking for "the latest
+ * message" was handed the assistant's, and the user's request -- the only
+ * thing a policy can judge INTENT from -- was not in the window at all.
+ *
+ * That is not a host's setting to get wrong. A tool-call check exists to
+ * decide whether what the user asked for may be done; shipping it without
+ * the request makes every such hook decide on the tool name alone. A
+ * purpose-inference hook asked about "list_tables" scored nothing in its
+ * taxonomy, correctly, and allowed a request it would plainly have refused.
+ *
+ * So the latest user message is always included, oldest-first order kept, and
+ * nothing is duplicated when the window already holds it. Windows stay honest
+ * about SIZE -- this adds at most one message -- and hooks that want more ask
+ * for more.
+ */
+func withLatestUserMessage(window, all []*llmv1.Message) []*llmv1.Message {
+	for _, m := range window {
+		if m.GetRole() == "user" {
+			return window
+		}
+	}
+	for i := len(all) - 1; i >= 0; i-- {
+		if all[i].GetRole() != "user" {
+			continue
+		}
+		// Oldest first: the window is in conversation order, and the user
+		// message being restored came before everything in it.
+		return append([]*llmv1.Message{all[i]}, window...)
+	}
+	return window
 }
 
 // policyToolDenial runs the tool-call policy for the agent loop. It returns
@@ -174,7 +236,7 @@ func (s *LlmServer) policyToolDenial(ctx context.Context, aid, sid, turnID strin
 		ToolCallID: tc.GetId(), Name: name, ArgumentsJSON: tc.GetArgumentsJson(), Tool: def,
 		Mutation: def != nil && toolsurface.IsMutationTool(def), Delegated: def != nil && def.GetDelegateToClient() != nil,
 		EntryPath: llmv1.PolicyEntryPath_POLICY_ENTRY_PATH_AGENT_LOOP,
-		Messages:  cp.SelectMessages(pr.messages),
+		Messages:  withLatestUserMessage(cp.SelectMessages(pr.messages), pr.messages),
 	})
 	if v.Decision != policyhook.DecisionDeny {
 		return "", false

@@ -9,6 +9,7 @@ import (
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/internal/llm/common/assistanttext"
 	"github.com/johnewart/pyxis/internal/llm/common/memctx"
+	"google.golang.org/protobuf/proto"
 )
 
 // ollamaChatMessage is the wire shape for Ollama /api/chat messages.
@@ -30,12 +31,29 @@ type ollamaToolFn struct {
 	Arguments any    `json:"arguments,omitempty"`
 }
 
+// withImagePlaceholder returns a copy of m without images and with a text note per image.
+func withImagePlaceholder(m *llmv1.Message) *llmv1.Message {
+	c, _ := proto.Clone(m).(*llmv1.Message)
+	note := strings.Repeat("[image omitted: provider has no image input]\n", len(c.GetImages()))
+	c.Images = nil
+	c.Content = strings.TrimSpace(strings.TrimSpace(c.GetContent()) + "\n" + note)
+	return c
+}
+
 // ProtoToOllamaMessages converts gRPC messages to Ollama chat messages.
 func ProtoToOllamaMessages(messages []*llmv1.Message) ([]ollamaChatMessage, error) {
 	var out []ollamaChatMessage
-	for _, m := range messages {
+	for mi, m := range messages {
 		if m == nil {
 			continue
+		}
+		if len(m.GetImages()) > 0 {
+			// Reject only an image the user is sending now; older images and tool
+			// results (read_image mid-loop) become a text note so the session survives.
+			if mi == len(messages)-1 && m.GetRole() == "user" {
+				return nil, fmt.Errorf("ollama: image input is not supported")
+			}
+			m = withImagePlaceholder(m)
 		}
 		switch m.GetRole() {
 		case "system":

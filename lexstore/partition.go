@@ -16,6 +16,12 @@ type OverlayRecord struct {
 	BasePartitionID string
 	BaseCommit      string
 	TargetCommit    string
+	// SyncedFingerprint is the caller's fingerprint of the content the
+	// partition was last fully synced to (MarkOverlaySynced); "" until a sync
+	// completes. DeclareOverlay clears it: a sync in progress is not a
+	// completed one. Kept here, not in memory, so "already current" survives
+	// a restart. Records written before it existed read "".
+	SyncedFingerprint string
 }
 
 type overlayRec struct {
@@ -66,6 +72,29 @@ func (s *Store) DeclareOverlay(ctx context.Context, space, sourceID string, rec 
 			BaseCommit: strings.TrimSpace(rec.BaseCommit), TargetCommit: strings.TrimSpace(rec.TargetCommit)},
 		LastUsed: time.Now().Unix(),
 	})
+}
+
+// MarkOverlaySynced records that partitionID is fully synced to the content
+// fingerprint names. Unknown partitions are an error: a sync declares its
+// overlay before writing rows.
+func (s *Store) MarkOverlaySynced(ctx context.Context, space, sourceID, partitionID, fingerprint string) error {
+	if err := requireSpace(space); err != nil {
+		return err
+	}
+	partitionID = normalizePartitionID(partitionID)
+	sourceID = NormalizeSourceID(sourceID)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r, err := s.readOverlayRec(space, sourceID, partitionID)
+	if err != nil {
+		return err
+	}
+	if r == nil {
+		return fmt.Errorf("overlay %q is not declared", partitionID)
+	}
+	r.SyncedFingerprint = strings.TrimSpace(fingerprint)
+	r.LastUsed = time.Now().Unix()
+	return s.writeOverlayRec(space, sourceID, partitionID, r)
 }
 
 // ReadOverlay returns partitionID's overlay record, or nil when it is live
@@ -122,6 +151,52 @@ func (s *Store) ownedPaths(space, src, part string) (map[string]struct{}, error)
 	return out, err
 }
 
+// IndexedStamps returns, per file of a derived partition, the stamp its rows
+// were last written for (RecordIndexedStamps): the caller's identity of the
+// content it indexed, so a sync can skip files whose content has not changed
+// without reading or chunking them. Files without a stamp are absent.
+func (s *Store) IndexedStamps(ctx context.Context, space, sourceID, partitionID string) (map[string]string, error) {
+	partitionID = normalizePartitionID(partitionID)
+	out := map[string]string{}
+	if partitionID == "" {
+		return out, nil
+	}
+	err := s.scan(pStamp+join(space, NormalizeSourceID(sourceID), partitionID)+"\x00", func(k, v []byte) error {
+		out[string(k)] = string(v)
+		return nil
+	})
+	return out, err
+}
+
+// RecordIndexedStamps sets the stamps of a derived partition's files; an
+// empty stamp removes one. Record a stamp only after the file's rows for that
+// content are written: a stamp claims the rows are current. DropPartition
+// removes them with the rows.
+func (s *Store) RecordIndexedStamps(ctx context.Context, space, sourceID, partitionID string, stamps map[string]string) error {
+	partitionID = normalizePartitionID(partitionID)
+	if partitionID == "" {
+		return fmt.Errorf("partition_id is required")
+	}
+	if len(stamps) == 0 {
+		return nil
+	}
+	sourceID = NormalizeSourceID(sourceID)
+	b := s.kv.NewBatch()
+	defer b.Close()
+	for p, stamp := range stamps {
+		if p = normalizeFilePath(p); p == "" {
+			continue
+		}
+		key := []byte(pStamp + join(space, sourceID, partitionID, p))
+		if stamp == "" {
+			_ = b.Delete(key, nil)
+		} else {
+			_ = b.Set(key, []byte(stamp), nil)
+		}
+	}
+	return b.Commit(pebble.Sync)
+}
+
 // TouchPartition stamps a derived partition's last use.
 func (s *Store) TouchPartition(ctx context.Context, space, sourceID, partitionID string) error {
 	partitionID = normalizePartitionID(partitionID)
@@ -139,8 +214,8 @@ func (s *Store) TouchPartition(ctx context.Context, space, sourceID, partitionID
 	return s.writeOverlayRec(space, sourceID, partitionID, r)
 }
 
-// DropPartition deletes a derived partition's chunks, analysed set and
-// overlay record. It refuses the live partition.
+// DropPartition deletes a derived partition's chunks, analysed set, indexed
+// stamps and overlay record. It refuses the live partition.
 func (s *Store) DropPartition(ctx context.Context, space, sourceID, partitionID string) (_ int, err error) {
 	defer s.observeWrite("drop_partition", time.Now(), &err)
 	partitionID = normalizePartitionID(partitionID)
@@ -167,6 +242,8 @@ func (s *Store) DropPartition(ctx context.Context, space, sourceID, partitionID 
 	}
 	op := pOwned + join(space, sourceID, partitionID) + "\x00"
 	_ = w.b.DeleteRange([]byte(op), upper(op), nil)
+	st := pStamp + join(space, sourceID, partitionID) + "\x00"
+	_ = w.b.DeleteRange([]byte(st), upper(st), nil)
 	_ = w.b.Delete([]byte(overlayKey(space, sourceID, partitionID)), nil)
 	return len(ids), w.commit()
 }

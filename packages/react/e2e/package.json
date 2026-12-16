@@ -7,7 +7,7 @@
   "scripts": {
     "build:llmd": "node scripts/build-llmd.mjs",
     "test": "pnpm run build:llmd && vitest run",
-    "test:unit": "vitest run --config vitest.unit.config.ts sessionEventsSubscription.test.tsx messageAddressing.test.tsx sessionSwitch.test.tsx chatMessageHooks.test.tsx chatSegments.test.tsx queueSend.test.tsx sendMode.test.tsx displayCards.test.ts charts.test.tsx displayCardPlacement.test.tsx llmdPlugins.test.tsx messageUsage.test.tsx remarkAlerts.test.tsx"
+    "test:unit": "vitest run --config vitest.unit.config.ts sessionEventsSubscription.test.tsx messageAddressing.test.tsx sessionSwitch.test.tsx chatMessageHooks.test.tsx chatSegments.test.tsx queueSend.test.tsx sendMode.test.tsx displayCards.test.ts charts.test.tsx displayCardPlacement.test.tsx llmdPlugins.test.tsx messageUsage.test.tsx composerImages.test.tsx remarkAlerts.test.tsx modelCapabilities.test.tsx"
   },
   "dependencies": {
     "@pyxis-llm/client": "workspace:*",

@@ -87,8 +87,14 @@ func messagesToStreamUserLinesNote(messages []*llmv1.Message, resumeSessionID st
 	if note := notExecutedNote(notExecuted); note != "" && resumed {
 		blocks = append(blocks, map[string]any{"type": "text", "text": note})
 	}
-	for _, m := range messages {
+	for mi, m := range messages {
+		if len(m.GetImages()) > 0 && mi == len(messages)-1 && m.GetRole() == "user" {
+			return nil, fmt.Errorf("claude-code-cli-v2: this provider does not support image input")
+		}
 		if text, ok := messageToStreamText(m, resumed); ok {
+			for range m.GetImages() {
+				text += "\n[image omitted: provider has no image input]"
+			}
 			blocks = append(blocks, map[string]any{"type": "text", "text": text})
 		}
 	}

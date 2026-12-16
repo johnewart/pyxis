@@ -133,3 +133,52 @@ func TestPipelineService_RegisteredAndServesRuns(t *testing.T) {
 		t.Fatalf("ListRuns: %v, %d runs", err, len(list.GetRuns()))
 	}
 }
+
+func TestStartRunMetadataReturnedByGetRun(t *testing.T) {
+	dir := t.TempDir()
+	h, err := llmdhost.New(llmdhost.Config{
+		DatabaseDSN:         filepath.Join(dir, "llmd.sqlite"),
+		KnowledgeSQLitePath: filepath.Join(dir, "llmd-knowledge.sqlite"),
+		RuntimeIdleEvict:    -1,
+		PipelineRunner:      &blockingRunner{started: make(chan string, 4)},
+	})
+	if err != nil {
+		t.Fatalf("llmdhost.New: %v", err)
+	}
+	defer h.Close()
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	srv := grpc.NewServer()
+	h.Register(srv)
+	go func() { _ = srv.Serve(lis) }()
+	defer srv.Stop()
+	conn, err := grpc.NewClient(lis.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	defer conn.Close()
+	c := pipelinev1.NewPipelineServiceClient(conn)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	ctx = metadata.AppendToOutgoingContext(ctx, "llmd-tenant-id", "t1", "llmd-scope-id", "s1")
+
+	start, err := c.StartRun(ctx, &pipelinev1.StartRunRequest{
+		Definition: &pipelinev1.PipelineDefinition{Name: "p", Steps: []*pipelinev1.PipelineStep{{Name: "fast", Prompt: "go"}}},
+		Metadata:   map[string]string{"checkout": "c1"},
+	})
+	if err != nil {
+		t.Fatalf("StartRun: %v", err)
+	}
+	if got := start.GetRun().GetMetadata()["checkout"]; got != "c1" {
+		t.Fatalf("StartRun run metadata = %v", start.GetRun().GetMetadata())
+	}
+	got, err := c.GetRun(ctx, &pipelinev1.GetRunRequest{RunId: start.GetRun().GetRunId()})
+	if err != nil {
+		t.Fatalf("GetRun: %v", err)
+	}
+	if m := got.GetRun().GetMetadata(); len(m) != 1 || m["checkout"] != "c1" {
+		t.Fatalf("GetRun metadata = %v", m)
+	}
+}

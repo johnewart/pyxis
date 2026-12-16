@@ -103,7 +103,7 @@ func (s *PipelineServer) StartRun(ctx context.Context, req *pipelinev1.StartRunR
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
-	if err := s.Engine.StartRun(ctx, sc, id, def.GetName(), d, req.GetInputJson()); err != nil {
+	if err := s.Engine.StartRun(ctx, sc, id, def.GetName(), d, req.GetInputJson(), req.GetMetadata()); err != nil {
 		log.Printf("pipeline server: start run: %v", err)
 		return nil, status.Error(codes.Internal, err.Error())
 	}
@@ -395,6 +395,7 @@ func (s *PipelineServer) runFromRow(ctx context.Context, sc serverutil.Scope, ro
 		CreatedAtUnixMs: row.CreatedAt.UnixMilli(),
 		UpdatedAtUnixMs: row.UpdatedAt.UnixMilli(),
 		Definition:      &pipelinev1.PipelineDefinition{Name: row.PipelineName},
+		Metadata:        pipeline.DecodeMetadata(row.ID, row.MetadataJSON),
 	}
 	if row.FailureReason != "" {
 		run.FailureReasons = []string{row.FailureReason}
