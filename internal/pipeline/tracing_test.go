@@ -29,7 +29,7 @@ func TestAttemptStoresRunnerSessionID(t *testing.T) {
 	}}
 	repo := newRepo(t)
 	e := New(repo, fr, Options{MaxNoProgress: 3})
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", Definition{Steps: []Step{{Name: "s", Prompt: "go"}}}, ""); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", Definition{Steps: []Step{{Name: "s", Prompt: "go"}}}, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")
@@ -107,7 +107,7 @@ func TestRunSpanContinuesTheStartersTrace(t *testing.T) {
 	repo := newRepo(t)
 	e := New(repo, echoRunner(), Options{MaxNoProgress: 3, Tracer: tp.Tracer("test")})
 	ctx, starter := tp.Tracer("test").Start(context.Background(), "host.review")
-	if err := e.StartRun(ctx, testScope, "r1", "p", Definition{Steps: []Step{{Name: "s", Prompt: "go"}}}, ""); err != nil {
+	if err := e.StartRun(ctx, testScope, "r1", "p", Definition{Steps: []Step{{Name: "s", Prompt: "go"}}}, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	starter.End()
@@ -136,7 +136,7 @@ func TestEngineRecordsRunStepAttemptAndJudgeSpans(t *testing.T) {
 	}
 	repo := newRepo(t)
 	e := New(repo, echoRunner(), Options{MaxNoProgress: 3, Hooks: reg, Tracer: tp.Tracer("test")})
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", judgeStep("j", 0), ""); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", judgeStep("j", 0), "", nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")

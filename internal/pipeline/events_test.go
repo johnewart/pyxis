@@ -27,7 +27,7 @@ func TestEngineEventPerWrite(t *testing.T) {
 		{Name: "a", Prompt: "a"},
 		{Name: "fan", Kind: StepKindFanOut, FanOut: &FanOut{ListField: "items", Child: &Step{Name: "c", Prompt: "c"}}},
 	}}
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, `{}`); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", def, `{}`, nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")
@@ -66,7 +66,7 @@ func TestEngineEventCarriesReasons(t *testing.T) {
 	e := New(newRepo(t), fr, Options{MaxNoProgress: 1})
 	sub := e.SubscribeEvents("r1", 0)
 	defer sub.Cancel()
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", twoSteps(), `{}`); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", twoSteps(), `{}`, nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")
@@ -89,7 +89,7 @@ func TestEngineEventResumeAndStale(t *testing.T) {
 	e.eventRing = 3
 	live := e.SubscribeEvents("r1", 0)
 	defer live.Cancel()
-	if err := e.StartRun(context.Background(), testScope, "r1", "p", twoSteps(), `{}`); err != nil {
+	if err := e.StartRun(context.Background(), testScope, "r1", "p", twoSteps(), `{}`, nil); err != nil {
 		t.Fatal(err)
 	}
 	waitRun(t, e, "r1")

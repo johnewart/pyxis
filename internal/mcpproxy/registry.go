@@ -7,6 +7,7 @@ package mcpproxy
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/johnewart/pyxis/internal/serverutil"
+	"github.com/johnewart/pyxis/toolschema"
 )
 
 // DefaultCallTimeoutMs is the default per-call timeout for a proxied MCP tool.
@@ -263,6 +265,19 @@ func (r *Registry) registerTools(providerID string, cfg ServerConfig, upstream [
 			return nil, &ToolIDCollisionError{ToolID: id, ConflictsWith: t.Name}
 		}
 		seen[id] = struct{}{}
+		// A server whose tool schema does not compile is refused as a whole,
+		// with the reason in its status (lastError), rather than offering a
+		// tool no call to which could be checked.
+		// A tool with no schema takes the open default, whichever transport
+		// listed it.
+		inputSchema := normalizeInputSchema(t.InputSchema)
+		schemaJSON, err := json.Marshal(inputSchema)
+		if err != nil {
+			return nil, fmt.Errorf("mcp tool %q: encode input schema: %w", t.Name, err)
+		}
+		if err := toolschema.CheckObjectSchema(string(schemaJSON)); err != nil {
+			return nil, fmt.Errorf("mcp tool %q: input %w", t.Name, err)
+		}
 		classification := cfg.DefaultClassification
 		if override, ok := cfg.ToolClassifications[t.Name]; ok {
 			classification = override
@@ -273,7 +288,7 @@ func (r *Registry) registerTools(providerID string, cfg ServerConfig, upstream [
 			ProviderID:   providerID,
 			UpstreamName: t.Name,
 			Description:  t.Description,
-			InputSchema:  t.InputSchema,
+			InputSchema:  inputSchema,
 			ReadOnly:     inAllowlist || classification == "query",
 		})
 	}

@@ -722,6 +722,9 @@ func (s *LlmServer) GenerateOnce(ctx context.Context, req *llmv1.GenerateOnceReq
 	if s.Providers == nil {
 		return nil, status.Error(codes.FailedPrecondition, "LLM provider registry not configured (Providers is nil)")
 	}
+	if err := validateCallOptions(req.GetOptions()); err != nil {
+		return nil, err
+	}
 	if len(req.GetPromptParts()) > 0 && strings.TrimSpace(req.GetPrompt()) != "" {
 		return nil, status.Error(codes.InvalidArgument, "set either prompt or prompt_parts, not both")
 	}
@@ -793,6 +796,9 @@ func (s *LlmServer) prepareComplete(ctx context.Context, rpc string, req *llmv1.
 	}
 	if len(req.GetMessages()) == 0 {
 		return nil, status.Error(codes.InvalidArgument, "messages is required")
+	}
+	if err := validateCallOptions(req.GetOptions()); err != nil {
+		return nil, err
 	}
 	pid := strings.TrimSpace(req.GetProviderId())
 	if pid == "" {
@@ -1554,6 +1560,14 @@ func (s *LlmServer) ChatStream(req *llmv1.ChatStreamRequest, stream grpc.ServerS
 	aid, err := requireSessionID(req.GetSessionId())
 	if err != nil {
 		return err
+	}
+	if err := validateCallOptions(req.GetOptions()); err != nil {
+		return err
+	}
+	if rs := req.GetResultSpec(); rs != nil {
+		if err := checkResultSpecSchema(rs); err != nil {
+			return status.Errorf(codes.InvalidArgument, "result_spec: %v", err)
+		}
 	}
 	if err := s.ensureKnownSession(ctx, aid); err != nil {
 		return err

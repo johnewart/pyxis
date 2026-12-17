@@ -1,7 +1,6 @@
 package server
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -66,8 +65,8 @@ func applyStepKind(ps *pipeline.Step, st *pipelinev1.PipelineStep, depth int) er
 		c := fo.GetChild()
 		child := pipeline.Step{Name: c.GetName(), Prompt: c.GetPrompt(), AgentProfile: c.GetAgentProfile(), Story: c.GetStory(), RetryLimit: int(c.GetRetryLimit())}
 		if os := c.GetOutputSchema(); os != nil {
-			if !json.Valid([]byte(os.GetJsonSchema())) {
-				return errors.New("fan_out.child output_schema.json_schema is not valid JSON")
+			if err := checkResultSpecSchema(os); err != nil {
+				return fmt.Errorf("fan_out.child output_schema: %w", err)
 			}
 			child.Output = &pipeline.OutputSchema{JSONSchema: os.GetJsonSchema(), Name: os.GetName(), MaxCorrections: int(os.GetMaxCorrections())}
 		}

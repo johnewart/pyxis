@@ -15,6 +15,7 @@ import (
 	"github.com/johnewart/pyxis/internal/pipeline"
 	"github.com/johnewart/pyxis/internal/serverutil"
 	"github.com/johnewart/pyxis/internal/store"
+	"github.com/johnewart/pyxis/toolschema"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -75,8 +76,8 @@ func (s *PipelineServer) StartRun(ctx context.Context, req *pipelinev1.StartRunR
 		if strings.TrimSpace(st.GetName()) == "" {
 			return nil, status.Errorf(codes.InvalidArgument, "step %d: name is required", i)
 		}
-		if in := st.GetInputSchemaJson(); strings.TrimSpace(in) != "" && !json.Valid([]byte(in)) {
-			return nil, status.Errorf(codes.InvalidArgument, "step %d: input_schema_json is not valid JSON", i)
+		if err := toolschema.CheckObjectSchema(st.GetInputSchemaJson()); err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "step %d: input_schema_json: %v", i, err)
 		}
 		if st.GetRetryLimit() < 0 {
 			return nil, status.Errorf(codes.InvalidArgument, "step %d: retry_limit must not be negative", i)
@@ -86,8 +87,8 @@ func (s *PipelineServer) StartRun(ctx context.Context, req *pipelinev1.StartRunR
 			InputSchemaJSON: st.GetInputSchemaJson(), RetryLimit: int(st.GetRetryLimit()),
 		}
 		if os := st.GetOutputSchema(); os != nil {
-			if !json.Valid([]byte(os.GetJsonSchema())) {
-				return nil, status.Errorf(codes.InvalidArgument, "step %d: output_schema.json_schema is not valid JSON", i)
+			if err := checkResultSpecSchema(os); err != nil {
+				return nil, status.Errorf(codes.InvalidArgument, "step %d: output_schema: %v", i, err)
 			}
 			ps.Output = &pipeline.OutputSchema{JSONSchema: os.GetJsonSchema(), Name: os.GetName(), MaxCorrections: int(os.GetMaxCorrections())}
 		}

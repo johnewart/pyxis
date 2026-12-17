@@ -14,6 +14,7 @@ import (
 	"github.com/johnewart/pyxis/internal/serverutil"
 	"github.com/johnewart/pyxis/internal/tooltimeout"
 	"github.com/johnewart/pyxis/llmdlog"
+	"github.com/johnewart/pyxis/toolschema"
 	"github.com/johnewart/pyxis/toolseam"
 	"google.golang.org/protobuf/proto"
 )
@@ -201,6 +202,10 @@ func (h *Hub) handleExecutorHello(sc serverutil.Scope, hello *llmv1.ExecutorHell
 		}
 		if strings.TrimSpace(ex.GetExecutorId()) != execID {
 			reject(name, fmt.Sprintf("tool executor binding %q does not match hello executor_id %q", ex.GetExecutorId(), execID))
+			continue
+		}
+		if err := toolschema.CheckObjectSchema(d.GetParametersSchemaJson()); err != nil {
+			reject(name, "parameters "+err.Error())
 			continue
 		}
 		owners[name] = execID

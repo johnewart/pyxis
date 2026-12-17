@@ -9,6 +9,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/packages/param"
 	"github.com/anthropics/anthropic-sdk-go/shared/constant"
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
+	"github.com/johnewart/pyxis/toolschema"
 	"github.com/sashabaranov/go-openai"
 	"google.golang.org/genai"
 )
@@ -25,14 +26,11 @@ type OllamaWireFn struct {
 	Parameters  any    `json:"parameters"`
 }
 
-// ValidateParametersJSON ensures parameters_schema_json is valid JSON object-ish.
+// ValidateParametersJSON checks parameters_schema_json the same way every tool
+// registration does (toolschema.CheckObjectSchema): empty, or a JSON object that
+// compiles as a JSON Schema of type object.
 func ValidateParametersJSON(s string) error {
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return nil
-	}
-	var m map[string]any
-	if err := json.Unmarshal([]byte(s), &m); err != nil {
+	if err := toolschema.CheckObjectSchema(s); err != nil {
 		return fmt.Errorf("parameters_schema_json: %w", err)
 	}
 	return nil

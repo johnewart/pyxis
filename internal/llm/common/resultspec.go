@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
-	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/johnewart/pyxis/toolschema"
 )
 
 // SubmitResultToolName is the synthetic tool a turn with a ResultSpec uses to
@@ -39,7 +39,7 @@ func SubmitResultTool(spec *llmv1.ResultSpec) (*llmv1.ToolDefinition, error) {
 	if !ok {
 		return nil, errors.New("result_spec.json_schema is empty or not valid JSON")
 	}
-	if _, err := compileSchema(schema); err != nil {
+	if _, err := toolschema.Compile(string(schema)); err != nil {
 		return nil, fmt.Errorf("result_spec.json_schema: %w", err)
 	}
 	return &llmv1.ToolDefinition{
@@ -77,54 +77,16 @@ func EffectiveMaxCorrections(spec *llmv1.ResultSpec) int {
 	return DefaultMaxCorrections
 }
 
-func compileSchema(schema json.RawMessage) (*jsonschema.Schema, error) {
-	doc, err := jsonschema.UnmarshalJSON(strings.NewReader(string(schema)))
-	if err != nil {
-		return nil, err
-	}
-	c := jsonschema.NewCompiler()
-	if err := c.AddResource("result.json", doc); err != nil {
-		return nil, err
-	}
-	return c.Compile("result.json")
-}
-
 // ValidateAgainstSchema validates a JSON document against a JSON schema and
 // returns one message per violation. An empty list means valid.
 func ValidateAgainstSchema(schema json.RawMessage, document string) []string {
-	sch, err := compileSchema(schema)
+	sch, err := toolschema.Compile(string(schema))
 	if err != nil {
 		return []string{"schema is not usable: " + err.Error()}
 	}
-	inst, err := jsonschema.UnmarshalJSON(strings.NewReader(document))
-	if err != nil {
-		return []string{"arguments are not valid JSON: " + err.Error()}
+	errs := sch.Validate([]byte(document))
+	if len(errs) == 1 && strings.HasPrefix(errs[0], "not valid JSON: ") {
+		return []string{"arguments are " + errs[0]}
 	}
-	verr := sch.Validate(inst)
-	if verr == nil {
-		return nil
-	}
-	var ve *jsonschema.ValidationError
-	if !errors.As(verr, &ve) {
-		return []string{verr.Error()}
-	}
-	var out []string
-	var walk func(u *jsonschema.OutputUnit)
-	walk = func(u *jsonschema.OutputUnit) {
-		if len(u.Errors) == 0 && u.Error != nil {
-			loc := u.InstanceLocation
-			if loc == "" {
-				loc = "/"
-			}
-			out = append(out, fmt.Sprintf("at %s: %s", loc, u.Error.String()))
-		}
-		for k := range u.Errors {
-			walk(&u.Errors[k])
-		}
-	}
-	walk(ve.DetailedOutput())
-	if len(out) == 0 {
-		out = []string{verr.Error()}
-	}
-	return out
+	return errs
 }
