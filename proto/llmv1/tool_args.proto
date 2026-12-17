@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package llm.v1;
+
+import "google/protobuf/descriptor.proto";
+
+option go_package = "github.com/johnewart/pyxis/gen/llmv1;llmv1";
+
+// Options for proto messages that declare a tool's arguments or a structured
+// result. pyxis converts such a message to the JSON Schema models see
+// (toolschema), so these options are what the model is told. Import this
+// file into your own .proto to use them:
+//
+//   import "llmv1/tool_args.proto";
+//
+//   message UpdateTodoArgs {
+//     string id = 1 [(llm.v1.field) = {description: "The todo's id.", required: true}];
+//     TodoStatus status = 2 [(llm.v1.field).required = true];
+//   }
+//   enum TodoStatus {
+//     TODO_STATUS_UNSPECIFIED = 0;
+//     TODO_STATUS_PENDING = 1 [(llm.v1.value) = "pending"];
+//   }
+//
+// Proto comments are not available at runtime in generated code, so
+// descriptions must be options.
+
+// Field-level options.
+message ToolFieldOptions {
+  // What the field is, as shown to the model.
+  string description = 1;
+  // The model must send this field. Proto3 cannot tell a missing scalar from
+  // its zero value, so required is declared, not inferred.
+  bool required = 2;
+}
+
+// Message-level options.
+message ToolMessageOptions {
+  // What the message is, as shown to the model (on nested messages).
+  string description = 1;
+}
+
+extend google.protobuf.FieldOptions {
+  ToolFieldOptions field = 50700;
+}
+
+extend google.protobuf.MessageOptions {
+  ToolMessageOptions message = 50701;
+}
+
+extend google.protobuf.EnumValueOptions {
+  // The string the model sends and sees for this enum value (e.g. "pending"
+  // for TODO_STATUS_PENDING). Values without it are not offered; an enum's
+  // zero value normally leaves it unset.
+  string value = 50702;
+}

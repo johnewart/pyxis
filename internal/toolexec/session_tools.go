@@ -47,6 +47,7 @@ import (
 	"github.com/johnewart/pyxis/llmdtools"
 	"github.com/johnewart/pyxis/toolregistry"
 	"github.com/johnewart/pyxis/toolseam"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/encoding/protojson"
 	"gorm.io/gorm"
 )
@@ -104,8 +105,8 @@ func RegisterSessionTools(reg *toolregistry.Registry, handlers *Handlers, deps S
 		return fmt.Errorf("SessionToolsDeps.Sessions is required")
 	}
 
-	// Each tool's arguments are a Go struct (the *Input types below); its
-	// schema is generated from that struct and its handler receives it
+	// Each tool's arguments are a proto message (llmv1/session_tool_args.proto);
+	// its schema is generated from that message and its handler receives it
 	// decoded and validated (llmdtools.Typed).
 	defs := []struct {
 		name  string
@@ -191,61 +192,28 @@ func RegisterSessionTools(reg *toolregistry.Registry, handlers *Handlers, deps S
 	return nil
 }
 
-// typedBuilder completes a session tool's definition with the schema of its
-// argument struct and returns the matching handler.
+// typedBuilder completes a session tool's definition with its argument
+// message (and the schema generated from it) and returns the matching handler.
 type typedBuilder func(*llmv1.ToolDefinition) (*llmv1.ToolDefinition, Handler, error)
 
-func typed[T any](fn toolseam.TypedFunc[T]) typedBuilder {
+func typed[M proto.Message](fn toolseam.TypedFunc[M]) typedBuilder {
 	return func(def *llmv1.ToolDefinition) (*llmv1.ToolDefinition, Handler, error) {
 		return llmdtools.Typed(def, fn)
 	}
 }
 
-// Arguments of the session tools. Each struct IS the tool's argument schema:
-// a field is required unless its json tag has omitempty, and no other fields
-// are accepted.
-
-// AddTodoInput is add_todo's arguments.
-type AddTodoInput struct {
-	Description string `json:"description" jsonschema_description:"What the todo is."`
+// todoStatusArgs maps update_todo's status argument to the stored status.
+var todoStatusArgs = map[llmv1.TodoStatusArg]store.TodoStatus{
+	llmv1.TodoStatusArg_TODO_STATUS_ARG_PENDING:     store.TodoPending,
+	llmv1.TodoStatusArg_TODO_STATUS_ARG_IN_PROGRESS: store.TodoInProgress,
+	llmv1.TodoStatusArg_TODO_STATUS_ARG_COMPLETED:   store.TodoCompleted,
 }
 
-// UpdateTodoInput is update_todo's arguments.
-type UpdateTodoInput struct {
-	ID     string `json:"id" jsonschema_description:"The todo's id, from add_todo or list_todos."`
-	Status string `json:"status" jsonschema:"enum=pending,enum=in_progress,enum=completed" jsonschema_description:"The new status."`
-}
-
-// ListTodosInput is list_todos's arguments (none).
-type ListTodosInput struct{}
-
-// SetStatusInput is set_status's arguments.
-type SetStatusInput struct {
-	Description string `json:"description" jsonschema_description:"The status headline, e.g. \"Looking for a fish...\"."`
-}
-
-// SetSessionTitleInput is set_session_title's arguments.
-type SetSessionTitleInput struct {
-	Title string `json:"title" jsonschema_description:"The session's new title."`
-}
-
-// AskUserInput is ask_user's arguments.
-type AskUserInput struct {
-	Title               string               `json:"title"`
-	Text                string               `json:"text,omitempty" jsonschema_description:"One or two sentences framing the question. Put per-option detail in options[].description."`
-	Type                string               `json:"type" jsonschema:"enum=text,enum=choice,enum=file"`
-	Choices             []string             `json:"choices,omitempty" jsonschema_description:"Plain option labels. Ignored when options is given."`
-	Options             []AskUserOptionInput `json:"options,omitempty" jsonschema_description:"Choice options with explanations (type=choice). Takes precedence over choices."`
-	AllowMultiple       bool                 `json:"allow_multiple,omitempty"`
-	AllowAdditionalText bool                 `json:"allow_additional_text,omitempty"`
-	AcceptedMimeTypes   []string             `json:"accepted_mime_types,omitempty"`
-}
-
-// AskUserOptionInput is one explained choice in ask_user's arguments.
-type AskUserOptionInput struct {
-	Label          string `json:"label" jsonschema_description:"Short option label; this is what the answer reports as selected."`
-	Description    string `json:"description,omitempty" jsonschema_description:"One line: what happens if the user picks this."`
-	Recommendation string `json:"recommendation,omitempty" jsonschema_description:"Set on at most ONE option: a one-line reason you recommend it. Marks the option as recommended."`
+// askUserKinds maps ask_user's type argument to the ask card's question type.
+var askUserKinds = map[llmv1.AskUserKindArg]string{
+	llmv1.AskUserKindArg_ASK_USER_KIND_ARG_TEXT:   "text",
+	llmv1.AskUserKindArg_ASK_USER_KIND_ARG_CHOICE: "choice",
+	llmv1.AskUserKindArg_ASK_USER_KIND_ARG_FILE:   "file",
 }
 
 // frameEmitterKey is the context key WithFrameEmitter/frameEmitterFrom share.
@@ -362,13 +330,13 @@ func todosUpdatedFrame(sessionID string, items []store.TodoItem) *llmv1.Conversa
 // and update_todo return, so a caller (or a UI reading the tool result
 // directly) never has to distinguish "one item" from "the whole list" across
 // these three tools.
-func addTodoHandler(deps SessionToolsDeps) toolseam.TypedFunc[AddTodoInput] {
-	return func(ctx context.Context, in AddTodoInput, inv Invocation) (Result, error) {
+func addTodoHandler(deps SessionToolsDeps) toolseam.TypedFunc[*llmv1.AddTodoArgs] {
+	return func(ctx context.Context, in *llmv1.AddTodoArgs, inv Invocation) (Result, error) {
 		sc, sid, err := requireSessionScope(inv)
 		if err != nil {
 			return Result{}, err
 		}
-		desc := strings.TrimSpace(in.Description)
+		desc := strings.TrimSpace(in.GetDescription())
 		if desc == "" {
 			return Result{}, fmt.Errorf("description is required")
 		}
@@ -394,17 +362,19 @@ func addTodoHandler(deps SessionToolsDeps) toolseam.TypedFunc[AddTodoInput] {
 
 // updateTodoHandler transitions one todo's status, stamping the turn_seq the
 // transition happened on (started for in_progress, completed for completed).
-func updateTodoHandler(deps SessionToolsDeps) toolseam.TypedFunc[UpdateTodoInput] {
-	return func(ctx context.Context, in UpdateTodoInput, inv Invocation) (Result, error) {
+func updateTodoHandler(deps SessionToolsDeps) toolseam.TypedFunc[*llmv1.UpdateTodoArgs] {
+	return func(ctx context.Context, in *llmv1.UpdateTodoArgs, inv Invocation) (Result, error) {
 		sc, sid, err := requireSessionScope(inv)
 		if err != nil {
 			return Result{}, err
 		}
-		// status is one of the schema's enum values (checked before this runs).
-		id := strings.TrimSpace(in.ID)
-		status := store.TodoStatus(in.Status)
+		id := strings.TrimSpace(in.GetId())
 		if id == "" {
 			return Result{}, fmt.Errorf("id is required")
+		}
+		status, ok := todoStatusArgs[in.GetStatus()]
+		if !ok {
+			return Result{}, fmt.Errorf("status must be one of pending, in_progress, completed")
 		}
 
 		items, _, err := loadTodos(ctx, deps, sc, sid)
@@ -443,8 +413,8 @@ func updateTodoHandler(deps SessionToolsDeps) toolseam.TypedFunc[UpdateTodoInput
 }
 
 // listTodosHandler returns the session's current todo list verbatim.
-func listTodosHandler(deps SessionToolsDeps) toolseam.TypedFunc[ListTodosInput] {
-	return func(ctx context.Context, _ ListTodosInput, inv Invocation) (Result, error) {
+func listTodosHandler(deps SessionToolsDeps) toolseam.TypedFunc[*llmv1.ListTodosArgs] {
+	return func(ctx context.Context, _ *llmv1.ListTodosArgs, inv Invocation) (Result, error) {
 		sc, sid, err := requireSessionScope(inv)
 		if err != nil {
 			return Result{}, err
@@ -459,13 +429,13 @@ func listTodosHandler(deps SessionToolsDeps) toolseam.TypedFunc[ListTodosInput] 
 
 // setStatusHandler stores the current turn's agent-authored status headline
 // ("Looking for a fish...") and emits the matching frame.
-func setStatusHandler(deps SessionToolsDeps) toolseam.TypedFunc[SetStatusInput] {
-	return func(ctx context.Context, in SetStatusInput, inv Invocation) (Result, error) {
+func setStatusHandler(deps SessionToolsDeps) toolseam.TypedFunc[*llmv1.SetStatusArgs] {
+	return func(ctx context.Context, in *llmv1.SetStatusArgs, inv Invocation) (Result, error) {
 		sc, sid, err := requireSessionScope(inv)
 		if err != nil {
 			return Result{}, err
 		}
-		headline := strings.TrimSpace(in.Description)
+		headline := strings.TrimSpace(in.GetDescription())
 		if headline == "" {
 			return Result{}, fmt.Errorf("description is required")
 		}
@@ -484,13 +454,13 @@ func setStatusHandler(deps SessionToolsDeps) toolseam.TypedFunc[SetStatusInput] 
 
 // setSessionTitleHandler updates the session's title column and emits the
 // matching frame so a listening client renames its tab/list entry live.
-func setSessionTitleHandler(deps SessionToolsDeps) toolseam.TypedFunc[SetSessionTitleInput] {
-	return func(ctx context.Context, in SetSessionTitleInput, inv Invocation) (Result, error) {
+func setSessionTitleHandler(deps SessionToolsDeps) toolseam.TypedFunc[*llmv1.SetSessionTitleArgs] {
+	return func(ctx context.Context, in *llmv1.SetSessionTitleArgs, inv Invocation) (Result, error) {
 		sc, sid, err := requireSessionScope(inv)
 		if err != nil {
 			return Result{}, err
 		}
-		title := strings.TrimSpace(in.Title)
+		title := strings.TrimSpace(in.GetTitle())
 		if title == "" {
 			return Result{}, fmt.Errorf("title is required")
 		}
@@ -598,8 +568,8 @@ type askCardPayload struct {
 // any other inline builtin. The user answers whenever they want, via the
 // same UpsertSessionAttachment RPC a manually-created ask card already uses
 // (packages/react/e2e/askCard.e2e.test.tsx); llmd never blocks a turn on it.
-func askUserHandler(deps SessionToolsDeps) toolseam.TypedFunc[AskUserInput] {
-	return func(ctx context.Context, parsed AskUserInput, inv Invocation) (Result, error) {
+func askUserHandler(deps SessionToolsDeps) toolseam.TypedFunc[*llmv1.AskUserArgs] {
+	return func(ctx context.Context, parsed *llmv1.AskUserArgs, inv Invocation) (Result, error) {
 		sc, sid, err := requireSessionScope(inv)
 		if err != nil {
 			return Result{}, err
@@ -607,12 +577,14 @@ func askUserHandler(deps SessionToolsDeps) toolseam.TypedFunc[AskUserInput] {
 		if deps.Attachments == nil {
 			return Result{}, fmt.Errorf("ask_user is not configured (no attachment store)")
 		}
-		title := strings.TrimSpace(parsed.Title)
+		title := strings.TrimSpace(parsed.GetTitle())
 		if title == "" {
 			return Result{}, fmt.Errorf("title is required")
 		}
-		// type is one of the schema's enum values (checked before this runs).
-		cardType := parsed.Type
+		cardType, ok := askUserKinds[parsed.GetType()]
+		if !ok {
+			return Result{}, fmt.Errorf("type must be one of text, choice, file")
+		}
 
 		// All ask_user calls of one round (same TurnID) share one card.
 		cardID := uuid.New().String()
@@ -623,18 +595,18 @@ func askUserHandler(deps SessionToolsDeps) toolseam.TypedFunc[AskUserInput] {
 		question := askCardQuestion{
 			ID:                  uuid.New().String(),
 			Title:               title,
-			Text:                parsed.Text,
+			Text:                parsed.GetText(),
 			Type:                cardType,
-			AllowAdditionalText: parsed.AllowAdditionalText,
+			AllowAdditionalText: parsed.GetAllowAdditionalText(),
 		}
 		payload := askCardPayload{ID: cardID, Status: "pending"}
 		switch cardType {
 		case "choice":
-			choice := &askCardChoice{Choices: parsed.Choices, AllowMultiple: parsed.AllowMultiple}
-			if len(parsed.Options) > 0 {
-				in := make([]askCardOption, 0, len(parsed.Options))
-				for _, o := range parsed.Options {
-					in = append(in, askCardOption{Label: o.Label, Description: o.Description, Recommendation: o.Recommendation})
+			choice := &askCardChoice{Choices: parsed.GetChoices(), AllowMultiple: parsed.GetAllowMultiple()}
+			if len(parsed.GetOptions()) > 0 {
+				in := make([]askCardOption, 0, len(parsed.GetOptions()))
+				for _, o := range parsed.GetOptions() {
+					in = append(in, askCardOption{Label: o.GetLabel(), Description: o.GetDescription(), Recommendation: o.GetRecommendation()})
 				}
 				opts, labels, err := normalizeAskOptions(in)
 				if err != nil {
@@ -644,7 +616,7 @@ func askUserHandler(deps SessionToolsDeps) toolseam.TypedFunc[AskUserInput] {
 			}
 			question.Choice = choice
 		case "file":
-			question.File = &askCardFile{AcceptedMimeTypes: parsed.AcceptedMimeTypes}
+			question.File = &askCardFile{AcceptedMimeTypes: parsed.GetAcceptedMimeTypes()}
 		}
 		toolCallID := strings.TrimSpace(inv.ToolCallID)
 		afterToolCallID := toolCallID

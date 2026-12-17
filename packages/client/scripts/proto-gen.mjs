@@ -32,6 +32,10 @@ const protoRoot = path.resolve(pkgRoot, '../../proto');
 // not workspace/graph/kanban data, so it travels with the model/tool runtime.
 const protoFiles = [
   path.join(protoRoot, 'llmv1', 'llm.proto'),
+  // Options tool authors import to declare tool arguments as proto messages.
+  path.join(protoRoot, 'llmv1', 'tool_args.proto'),
+  // Arguments of llmd's built-in session tools (add_todo, ask_user, ...).
+  path.join(protoRoot, 'llmv1', 'session_tool_args.proto'),
   path.join(protoRoot, 'mcpproxy', 'v1', 'mcpproxy.proto'),
   // knowledge (embeddings/search) and llamacpp (managed local model runtime)
   // are llmd's own — model/provider management and knowledgebase/search are

@@ -7,6 +7,26 @@ import (
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 )
 
+// A tool whose parameters schema is not a usable JSON Schema is refused at
+// registration, through both entry points; an empty schema is still allowed.
+func TestRegisterRefusesInvalidParametersSchema(t *testing.T) {
+	r := New()
+	for _, bad := range []string{`{"type":`, `{"type":"string"}`, `{"type":"object","required":"x"}`} {
+		if err := r.Register(&llmv1.ToolDefinition{Name: "bad", ParametersSchemaJson: bad}); err == nil {
+			t.Errorf("Register %s: want an error", bad)
+		}
+		if err := r.RegisterBuiltin(&llmv1.ToolDefinition{Name: "bad_builtin", ParametersSchemaJson: bad}, "test"); err == nil {
+			t.Errorf("RegisterBuiltin %s: want an error", bad)
+		}
+	}
+	if _, ok := r.Get("bad"); ok {
+		t.Fatal("refused tool was registered")
+	}
+	if err := r.Register(&llmv1.ToolDefinition{Name: "no_args"}); err != nil {
+		t.Fatalf("empty schema must be allowed: %v", err)
+	}
+}
+
 func TestGetReturnsIndependentClone(t *testing.T) {
 	r := New()
 	if err := r.Register(&llmv1.ToolDefinition{

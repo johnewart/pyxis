@@ -1,61 +1,28 @@
-// Package toolschema generates, compiles and validates the JSON Schema of tool
-// arguments.
+// Package toolschema is pyxis's one place for the JSON Schemas of tool
+// arguments and structured results.
 //
-// Every tool's arguments are described to providers and MCP clients as a JSON
-// Schema string (ToolDefinition.parameters_schema_json). Tools written in Go
-// should not write that string by hand: they declare a struct and get the
-// schema from For, and toolseam.TypedHandler decodes the arguments into the
-// same struct, so the schema and the handler cannot disagree. Tools from
-// outside (MCP servers, remote and session-registered tools) still supply a
-// string; Compile and Validate treat both the same way.
+// Generating: a schema is generated from a proto message (ForMessage), which
+// is the only generator. Tool arguments are declared as proto messages
+// (ToolDefinition.arguments_message, or a Go message type in-process via
+// llmdtools.Register) and results as proto messages (resultspec). The
+// options in llmv1/tool_args.proto say what the model is told. MCP tools are
+// the only ones whose schema arrives as a JSON Schema string.
+//
+// Checking: every schema pyxis accepts goes through CheckObjectSchema, and
+// documents are checked against a compiled Schema with Validate.
+//
+// Decoding: Unmarshal turns JSON a model produced into the message, mapping
+// the short enum values the model was shown back to enum names.
 package toolschema
 
 import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"reflect"
 	"strings"
 
-	gen "github.com/invopop/jsonschema"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
-
-// For returns the JSON Schema for tool arguments of type T, which must be a
-// struct. The schema follows the struct's json tags:
-//
-//   - a field is required unless its json tag has omitempty;
-//   - fields not in the struct are not allowed (additionalProperties false);
-//   - `jsonschema_description:"..."` sets a field's description;
-//   - `jsonschema:"enum=a,enum=b"` restricts a string to those values
-//     (see github.com/invopop/jsonschema for the other keywords).
-//
-// The schema is inlined (no $ref or $defs) and carries no $schema or $id, so
-// every provider accepts it.
-func For[T any]() (string, error) {
-	t := reflect.TypeOf((*T)(nil)).Elem()
-	for t.Kind() == reflect.Pointer {
-		t = t.Elem()
-	}
-	if t.Kind() != reflect.Struct {
-		return "", fmt.Errorf("tool arguments must be a struct, got %s", t)
-	}
-	r := &gen.Reflector{
-		Anonymous:      true,
-		DoNotReference: true,
-		ExpandedStruct: true,
-	}
-	s := r.ReflectFromType(t)
-	s.Version = ""
-	b, err := json.Marshal(s)
-	if err != nil {
-		return "", fmt.Errorf("encode schema for %s: %w", t, err)
-	}
-	if _, err := Compile(string(b)); err != nil {
-		return "", fmt.Errorf("schema generated for %s does not compile: %w", t, err)
-	}
-	return string(b), nil
-}
 
 // CheckObjectSchema is THE check for every JSON Schema pyxis accepts that
 // describes a JSON object: tool parameters (from any source: in-process, API,

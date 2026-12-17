@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package llm.v1;
+
+import "llmv1/tool_args.proto";
+
+option go_package = "github.com/johnewart/pyxis/gen/llmv1;llmv1";
+
+// Arguments of llmd's built-in session tools (internal/toolexec/session_tools.go).
+// pyxis generates each tool's JSON Schema from these messages.
+
+message AddTodoArgs {
+  string description = 1 [(llm.v1.field) = {description: "What the todo is.", required: true}];
+}
+
+enum TodoStatusArg {
+  TODO_STATUS_ARG_UNSPECIFIED = 0;
+  TODO_STATUS_ARG_PENDING = 1 [(llm.v1.value) = "pending"];
+  TODO_STATUS_ARG_IN_PROGRESS = 2 [(llm.v1.value) = "in_progress"];
+  TODO_STATUS_ARG_COMPLETED = 3 [(llm.v1.value) = "completed"];
+}
+
+message UpdateTodoArgs {
+  string id = 1 [(llm.v1.field) = {description: "The todo's id, from add_todo or list_todos.", required: true}];
+  TodoStatusArg status = 2 [(llm.v1.field) = {description: "The new status.", required: true}];
+}
+
+message ListTodosArgs {}
+
+message SetStatusArgs {
+  string description = 1 [(llm.v1.field) = {description: "The status headline, e.g. \"Looking for a fish...\".", required: true}];
+}
+
+message SetSessionTitleArgs {
+  string title = 1 [(llm.v1.field) = {description: "The session's new title.", required: true}];
+}
+
+enum AskUserKindArg {
+  ASK_USER_KIND_ARG_UNSPECIFIED = 0;
+  ASK_USER_KIND_ARG_TEXT = 1 [(llm.v1.value) = "text"];
+  ASK_USER_KIND_ARG_CHOICE = 2 [(llm.v1.value) = "choice"];
+  ASK_USER_KIND_ARG_FILE = 3 [(llm.v1.value) = "file"];
+}
+
+message AskUserOptionArg {
+  string label = 1 [(llm.v1.field) = {description: "Short option label; this is what the answer reports as selected.", required: true}];
+  string description = 2 [(llm.v1.field).description = "One line: what happens if the user picks this."];
+  string recommendation = 3 [(llm.v1.field).description = "Set on at most ONE option: a one-line reason you recommend it. Marks the option as recommended."];
+}
+
+message AskUserArgs {
+  string title = 1 [(llm.v1.field).required = true];
+  string text = 2 [(llm.v1.field).description = "One or two sentences framing the question. Put per-option detail in options[].description."];
+  AskUserKindArg type = 3 [(llm.v1.field).required = true];
+  repeated string choices = 4 [(llm.v1.field).description = "Plain option labels. Ignored when options is given."];
+  repeated AskUserOptionArg options = 5 [(llm.v1.field).description = "Choice options with explanations (type=choice). Takes precedence over choices."];
+  bool allow_multiple = 6;
+  bool allow_additional_text = 7;
+  repeated string accepted_mime_types = 8;
+}

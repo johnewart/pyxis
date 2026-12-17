@@ -468,13 +468,31 @@ enum ToolClassification {
   TOOL_CLASSIFICATION_MUTATION = 2;
 }
 
-// Declares a callable tool the model may use (JSON Schema for arguments).
-// parameters_schema_json should be a JSON object with at least
-// "type": "object" and "properties" (OpenAI-style / JSON Schema draft subset).
+// A proto message that declares a tool's arguments. pyxis resolves it from the
+// descriptors and generates the tool's JSON Schema (parameters_schema_json)
+// from it; see llmv1/tool_args.proto for the options it reads.
+message ToolArgumentsMessage {
+  // Full name of the arguments message, e.g. "notes.v1.CreateNoteArgs".
+  string message_name = 1;
+  // google.protobuf.FileDescriptorSet (serialized) holding the file that
+  // defines the message and every file it imports.
+  bytes file_descriptor_set = 2;
+}
+
+// Declares a callable tool the model may use.
+//
+// Arguments: set arguments_message (a proto message; pyxis generates the JSON
+// Schema). parameters_schema_json is the generated schema as offered to
+// models; set it directly only for tools whose schema comes from elsewhere
+// (MCP servers).
 message ToolDefinition {
   string name = 1;
   string description = 2;
+  // JSON Schema of the arguments (a JSON object schema). Generated from
+  // arguments_message when that is set.
   string parameters_schema_json = 3;
+  // The arguments, declared as a proto message.
+  ToolArgumentsMessage arguments_message = 20;
   oneof execution {
     ToolExecutionInlineBuiltin inline_builtin = 10;
     ToolExecutionHttpWebhook http_webhook = 11;

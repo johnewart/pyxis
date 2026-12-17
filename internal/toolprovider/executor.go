@@ -204,12 +204,13 @@ func (h *Hub) handleExecutorHello(sc serverutil.Scope, hello *llmv1.ExecutorHell
 			reject(name, fmt.Sprintf("tool executor binding %q does not match hello executor_id %q", ex.GetExecutorId(), execID))
 			continue
 		}
-		if err := toolschema.CheckObjectSchema(d.GetParametersSchemaJson()); err != nil {
-			reject(name, "parameters "+err.Error())
+		resolved, err := toolschema.Resolve(d)
+		if err != nil {
+			reject(name, err.Error())
 			continue
 		}
 		owners[name] = execID
-		defs[name] = proto.Clone(d).(*llmv1.ToolDefinition)
+		defs[name] = resolved
 		entry.names = append(entry.names, name)
 		ack.AcceptedTools = append(ack.AcceptedTools, name)
 	}

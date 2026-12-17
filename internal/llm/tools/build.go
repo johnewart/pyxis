@@ -26,14 +26,13 @@ type OllamaWireFn struct {
 	Parameters  any    `json:"parameters"`
 }
 
-// ValidateParametersJSON checks parameters_schema_json the same way every tool
-// registration does (toolschema.CheckObjectSchema): empty, or a JSON object that
-// compiles as a JSON Schema of type object.
-func ValidateParametersJSON(s string) error {
-	if err := toolschema.CheckObjectSchema(s); err != nil {
-		return fmt.Errorf("parameters_schema_json: %w", err)
-	}
-	return nil
+// ValidateDefinition checks a tool definition's arguments the same way the
+// registry does (toolschema.Resolve): an arguments_message must resolve and
+// convert, and the resulting or given schema must be a JSON Schema of an
+// object. Use it to check a batch before registering any of it.
+func ValidateDefinition(td *llmv1.ToolDefinition) error {
+	_, err := toolschema.Resolve(td)
+	return err
 }
 
 func anthropicInputSchema(raw string) (anthropic.ToolInputSchemaParam, error) {

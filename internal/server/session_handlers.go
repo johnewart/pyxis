@@ -123,7 +123,7 @@ func (s *LlmServer) RegisterSessionTool(ctx context.Context, req *llmv1.Register
 	if strings.TrimSpace(td.GetName()) == "" {
 		return nil, status.Error(codes.InvalidArgument, "tool name is required")
 	}
-	if err := llmtools.ValidateParametersJSON(td.GetParametersSchemaJson()); err != nil {
+	if err := llmtools.ValidateDefinition(td); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	if wh := td.GetHttpWebhook(); wh != nil {

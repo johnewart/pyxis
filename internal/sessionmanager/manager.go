@@ -554,7 +554,7 @@ func (mgr *Manager) RestoreSession(row store.SessionRow, tools []*llmv1.ToolDefi
 		if td == nil {
 			continue
 		}
-		if err := llmtools.ValidateParametersJSON(td.GetParametersSchemaJson()); err != nil {
+		if err := llmtools.ValidateDefinition(td); err != nil {
 			return err
 		}
 		// A snapshot saved before a name became protected may still hold a

@@ -58,7 +58,7 @@ func (mgr *Manager) EnsureSession(ctx context.Context, req *llmv1.EnsureSessionR
 		if td == nil {
 			continue
 		}
-		if err := llmtools.ValidateParametersJSON(td.GetParametersSchemaJson()); err != nil {
+		if err := llmtools.ValidateDefinition(td); err != nil {
 			return err
 		}
 		if err := reg.Register(td); err != nil {
@@ -280,7 +280,7 @@ func replaceSessionTools(reg *toolregistry.Registry, want []*llmv1.ToolDefinitio
 		if td == nil || strings.TrimSpace(td.GetName()) == "" {
 			continue
 		}
-		if err := llmtools.ValidateParametersJSON(td.GetParametersSchemaJson()); err != nil {
+		if err := llmtools.ValidateDefinition(td); err != nil {
 			return fmt.Errorf("tool %q: %w", td.GetName(), err)
 		}
 		keep[strings.TrimSpace(td.GetName())] = true

@@ -56,6 +56,8 @@ func main() {
 }
 ```
 
+To add your own tools, declare each tool's arguments as a proto message and register it with `llmdtools.Register`: Pyxis generates the schema the model sees, checks every call and decodes it for your handler. [docs/tool-arguments.md](docs/tool-arguments.md) explains how to adopt it, including getting the one `.proto` file you compile against from this module with `go run github.com/johnewart/pyxis/cmd/pyxis-protos`.
+
 `examples/embed/main.go` is a complete, compiled example. It adds a custom tool, serves the MCP handler, composes system prompt sections, plugs a custom chunker and reranker into the knowledge store, and attaches tenant and scope to calls. It lives in its own Go module so it can only use Pyxis's public packages.
 
 ## Running the standalone binary

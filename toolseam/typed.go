@@ -8,39 +8,47 @@ import (
 	"fmt"
 	"strings"
 
+	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"github.com/johnewart/pyxis/toolschema"
+	"google.golang.org/protobuf/proto"
 )
 
-// TypedFunc is a tool handler that receives its arguments decoded into T.
-type TypedFunc[T any] func(ctx context.Context, args T, inv Invocation) (Result, error)
+// TypedFunc is a tool handler that receives its arguments decoded into the
+// proto message M (a generated message pointer type, e.g. *llmv1.AddTodoArgs).
+type TypedFunc[M proto.Message] func(ctx context.Context, args M, inv Invocation) (Result, error)
 
 // ErrInvalidArguments marks a call whose arguments did not match the tool's
 // schema; the handler did not run. Test with errors.Is.
 var ErrInvalidArguments = errors.New("invalid arguments")
 
-// TypedHandler builds a Handler whose arguments are declared by the struct T
-// instead of a hand-written schema string. It returns T's JSON Schema (from
-// toolschema.For; put it in the ToolDefinition) and a Handler that validates
-// each call against that schema, decodes the arguments into T, and only then
-// calls fn. A call that fails validation never reaches fn: the Handler returns
-// an error wrapping ErrInvalidArguments that names every violation, so the
-// model can correct the call.
+// TypedHandler builds a Handler whose arguments are the proto message M. It
+// returns M as a ToolArgumentsMessage (put it in the ToolDefinition: the
+// registry generates the schema from it) and a Handler that checks each call
+// against that schema, decodes it into a new M (toolschema.Unmarshal) and only
+// then calls fn. A call that fails never reaches fn: the Handler returns an
+// error wrapping ErrInvalidArguments that names every violation, so the model
+// can correct the call.
 //
-// Most registrars should use llmdtools.Register, which also puts the schema in
-// the definition and registers both halves.
-func TypedHandler[T any](fn TypedFunc[T]) (schemaJSON string, h Handler, err error) {
+// Most registrars should use llmdtools.Register, which also fills in the
+// definition and registers both halves.
+func TypedHandler[M proto.Message](fn TypedFunc[M]) (*llmv1.ToolArgumentsMessage, Handler, error) {
 	if fn == nil {
-		return "", nil, fmt.Errorf("handler is nil")
+		return nil, nil, fmt.Errorf("handler is nil")
 	}
-	schemaJSON, err = toolschema.For[T]()
+	var zero M
+	am, err := toolschema.ArgumentsMessageFor(zero)
 	if err != nil {
-		return "", nil, err
+		return nil, nil, err
+	}
+	schemaJSON, err := toolschema.ForMessage(zero.ProtoReflect().Descriptor())
+	if err != nil {
+		return nil, nil, err
 	}
 	schema, err := toolschema.Compile(schemaJSON)
 	if err != nil {
-		return "", nil, err
+		return nil, nil, err
 	}
-	h = func(ctx context.Context, raw json.RawMessage, inv Invocation) (Result, error) {
+	h := func(ctx context.Context, raw json.RawMessage, inv Invocation) (Result, error) {
 		doc := bytes.TrimSpace(raw)
 		if len(doc) == 0 || bytes.Equal(doc, []byte("null")) {
 			doc = []byte("{}")
@@ -48,13 +56,11 @@ func TypedHandler[T any](fn TypedFunc[T]) (schemaJSON string, h Handler, err err
 		if errs := schema.Validate(doc); len(errs) > 0 {
 			return Result{}, fmt.Errorf("%w: %s", ErrInvalidArguments, strings.Join(errs, "; "))
 		}
-		var args T
-		dec := json.NewDecoder(bytes.NewReader(doc))
-		dec.DisallowUnknownFields()
-		if err := dec.Decode(&args); err != nil {
+		args := zero.ProtoReflect().New().Interface().(M)
+		if err := toolschema.Unmarshal(doc, args); err != nil {
 			return Result{}, fmt.Errorf("%w: %v", ErrInvalidArguments, err)
 		}
 		return fn(ctx, args, inv)
 	}
-	return schemaJSON, h, nil
+	return am, h, nil
 }

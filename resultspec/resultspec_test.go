@@ -47,9 +47,20 @@ func TestSchemaNestedEnum(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if errs := common.ValidateAgainstSchema([]byte(spec.GetJsonSchema()),
-		`{"failure":"TURN_RESULT_FAILURE_INVALID","lastErrors":{"errors":["x"]}}`); len(errs) != 0 {
+	// Schemas use the proto field names (snake_case), as tool arguments do.
+	doc := `{"failure":"TURN_RESULT_FAILURE_INVALID","last_errors":{"errors":["x"]}}`
+	if errs := common.ValidateAgainstSchema([]byte(spec.GetJsonSchema()), doc); len(errs) != 0 {
 		t.Fatalf("rejected: %v", errs)
+	}
+	// Decoding accepts both the proto names and protojson's camelCase names.
+	for _, js := range []string{doc, `{"failure":"TURN_RESULT_FAILURE_INVALID","lastErrors":{"errors":["x"]}}`} {
+		got := &llmv1.TurnResult{}
+		if err := DecodeResult(&llmv1.TurnResult{Outcome: &llmv1.TurnResult_Json{Json: js}}, got); err != nil {
+			t.Fatalf("%s: %v", js, err)
+		}
+		if got.GetLastErrors().GetErrors()[0] != "x" || got.GetFailure() != llmv1.TurnResultFailure_TURN_RESULT_FAILURE_INVALID {
+			t.Fatalf("%s: decoded %v", js, got)
+		}
 	}
 }
 
