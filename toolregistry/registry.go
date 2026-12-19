@@ -60,7 +60,7 @@ func (r *Registry) register(t *llmv1.ToolDefinition, owner string) error {
 	if name == "" {
 		return fmt.Errorf("tool name is required")
 	}
-	// Generates the schema from arguments_message when set, and checks it.
+	// Checks parameters_schema_json is a JSON object schema; a bad one is refused.
 	cp, err := toolschema.Resolve(t)
 	if err != nil {
 		return fmt.Errorf("tool %q: %w", name, err)

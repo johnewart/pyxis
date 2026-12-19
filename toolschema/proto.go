@@ -10,9 +10,7 @@ import (
 	llmv1 "github.com/johnewart/pyxis/gen/llmv1"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
-	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/descriptorpb"
 )
 
@@ -30,6 +28,13 @@ import (
 //     Timestamp, Duration and FieldMask are strings.
 //
 // Recursive messages are not supported.
+//
+// Only structured result schemas (resultspec) use it. Tool arguments are Go
+// structs (ForType); toolseam.TypedHandler refuses proto message arguments.
+//
+// Deprecated: kept only for resultspec's proto result messages; it will be
+// removed when result schemas move to Go structs. Do not use it for tool
+// arguments.
 func ForMessage(md protoreflect.MessageDescriptor) (string, error) {
 	if md == nil {
 		return "", errors.New("toolschema: nil message descriptor")
@@ -178,6 +183,10 @@ func enumValueOption(v protoreflect.EnumValueDescriptor) string {
 // m: enum strings the model was shown ((llm.v1.value)) are mapped to enum
 // names, then protojson decodes it, rejecting unknown fields. Field names may
 // be snake_case or protojson's lowerCamelCase.
+//
+// Deprecated: kept only for resultspec's proto result messages; it will be
+// removed when result schemas move to Go structs. Tool arguments are Go
+// structs decoded by toolseam.TypedHandler.
 func Unmarshal(raw []byte, m proto.Message) error {
 	doc := bytes.TrimSpace(raw)
 	if len(doc) == 0 || bytes.Equal(doc, []byte("null")) {
@@ -316,115 +325,3 @@ func mapEnumValue(fd protoreflect.FieldDescriptor, v any) any {
 	return v
 }
 
-// ArgumentsMessageFor describes m's type as a ToolArgumentsMessage: its full
-// name and a descriptor set holding its file and every file that imports.
-// This is how a Go tool declares its arguments; clients in other languages
-// build the same from their generated code.
-func ArgumentsMessageFor(m proto.Message) (*llmv1.ToolArgumentsMessage, error) {
-	if m == nil {
-		return nil, errors.New("toolschema: nil message")
-	}
-	md := m.ProtoReflect().Descriptor()
-	set := FileDescriptorSetFor(md.ParentFile())
-	b, err := proto.Marshal(set)
-	if err != nil {
-		return nil, fmt.Errorf("toolschema: marshal descriptor set of %s: %w", md.FullName(), err)
-	}
-	return &llmv1.ToolArgumentsMessage{MessageName: string(md.FullName()), FileDescriptorSet: b}, nil
-}
-
-// FileDescriptorSetFor returns fd and every file it imports, transitively,
-// dependencies first.
-func FileDescriptorSetFor(fd protoreflect.FileDescriptor) *descriptorpb.FileDescriptorSet {
-	set := &descriptorpb.FileDescriptorSet{}
-	seen := map[string]bool{}
-	var visit func(f protoreflect.FileDescriptor)
-	visit = func(f protoreflect.FileDescriptor) {
-		if seen[f.Path()] {
-			return
-		}
-		seen[f.Path()] = true
-		imports := f.Imports()
-		for i := 0; i < imports.Len(); i++ {
-			visit(imports.Get(i).FileDescriptor)
-		}
-		set.File = append(set.File, protodesc.ToFileDescriptorProto(f))
-	}
-	visit(fd)
-	return set
-}
-
-// ResolveMessage finds the arguments message an ToolArgumentsMessage names in
-// its descriptor set. Imports missing from the set are taken from the files
-// linked into this binary when it has them (well-known types,
-// llmv1/tool_args.proto), so a client may leave those out.
-func ResolveMessage(am *llmv1.ToolArgumentsMessage) (protoreflect.MessageDescriptor, error) {
-	name := strings.TrimSpace(am.GetMessageName())
-	if name == "" {
-		return nil, errors.New("arguments_message.message_name is required")
-	}
-	set := &descriptorpb.FileDescriptorSet{}
-	if err := proto.Unmarshal(am.GetFileDescriptorSet(), set); err != nil {
-		return nil, fmt.Errorf("arguments_message.file_descriptor_set: %w", err)
-	}
-	addLinkedImports(set)
-	files, err := protodesc.NewFiles(set)
-	if err != nil {
-		return nil, fmt.Errorf("arguments_message.file_descriptor_set: %w", err)
-	}
-	d, err := files.FindDescriptorByName(protoreflect.FullName(name))
-	if err != nil {
-		return nil, fmt.Errorf("arguments_message: message %q is not in the descriptor set", name)
-	}
-	md, ok := d.(protoreflect.MessageDescriptor)
-	if !ok {
-		return nil, fmt.Errorf("arguments_message: %q is not a message", name)
-	}
-	return md, nil
-}
-
-func addLinkedImports(set *descriptorpb.FileDescriptorSet) {
-	have := map[string]bool{}
-	for _, f := range set.GetFile() {
-		have[f.GetName()] = true
-	}
-	for i := 0; i < len(set.File); i++ { // set.File grows as imports are added
-		for _, dep := range set.File[i].GetDependency() {
-			if have[dep] {
-				continue
-			}
-			linked, err := protoregistry.GlobalFiles.FindFileByPath(dep)
-			if err != nil {
-				continue // protodesc.NewFiles reports the missing import
-			}
-			have[dep] = true
-			set.File = append(set.File, protodesc.ToFileDescriptorProto(linked))
-		}
-	}
-}
-
-// Resolve returns def ready to register: when it declares its arguments as a
-// proto message, parameters_schema_json is generated from it (replacing any
-// value given), and the schema is checked with CheckObjectSchema either way.
-// def is not modified.
-func Resolve(def *llmv1.ToolDefinition) (*llmv1.ToolDefinition, error) {
-	if def == nil {
-		return nil, errors.New("tool definition is nil")
-	}
-	out := proto.Clone(def).(*llmv1.ToolDefinition)
-	if am := def.GetArgumentsMessage(); am != nil {
-		md, err := ResolveMessage(am)
-		if err != nil {
-			return nil, err
-		}
-		schema, err := ForMessage(md)
-		if err != nil {
-			return nil, fmt.Errorf("arguments_message %s: %w", md.FullName(), err)
-		}
-		out.ParametersSchemaJson = schema
-	}
-	if err := CheckObjectSchema(out.GetParametersSchemaJson()); err != nil {
-		return nil, fmt.Errorf("parameters %w", err)
-	}
-	return out, nil
-}

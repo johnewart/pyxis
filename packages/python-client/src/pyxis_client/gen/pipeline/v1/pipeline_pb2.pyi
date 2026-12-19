@@ -4,7 +4,7 @@ from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
 from collections.abc import Iterable as _Iterable, Mapping as _Mapping
-from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
+from typing import Any as _Any, ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -40,7 +40,7 @@ class PipelineDefinition(_message.Message):
     STEPS_FIELD_NUMBER: _ClassVar[int]
     name: str
     steps: _containers.RepeatedCompositeFieldContainer[PipelineStep]
-    def __init__(self, name: _Optional[str] = ..., steps: _Optional[_Iterable[_Union[PipelineStep, _Mapping]]] = ...) -> None: ...
+    def __init__(self, name: _Optional[str] = ..., steps: _Optional[_Iterable[_Union[PipelineStep, _Mapping[_Any, _Any]]]] = ...) -> None: ...
 
 class PipelineStep(_message.Message):
     __slots__ = ("name", "agent_profile", "prompt", "input_schema_json", "output_schema", "retry_limit", "kind", "fan_out", "judge", "story")
@@ -64,7 +64,7 @@ class PipelineStep(_message.Message):
     fan_out: FanOutConfig
     judge: JudgeConfig
     story: str
-    def __init__(self, name: _Optional[str] = ..., agent_profile: _Optional[str] = ..., prompt: _Optional[str] = ..., input_schema_json: _Optional[str] = ..., output_schema: _Optional[_Union[_llm_pb2.ResultSpec, _Mapping]] = ..., retry_limit: _Optional[int] = ..., kind: _Optional[_Union[StepKind, str]] = ..., fan_out: _Optional[_Union[FanOutConfig, _Mapping]] = ..., judge: _Optional[_Union[JudgeConfig, _Mapping]] = ..., story: _Optional[str] = ...) -> None: ...
+    def __init__(self, name: _Optional[str] = ..., agent_profile: _Optional[str] = ..., prompt: _Optional[str] = ..., input_schema_json: _Optional[str] = ..., output_schema: _Optional[_Union[_llm_pb2.ResultSpec, _Mapping[_Any, _Any]]] = ..., retry_limit: _Optional[int] = ..., kind: _Optional[_Union[StepKind, str]] = ..., fan_out: _Optional[_Union[FanOutConfig, _Mapping[_Any, _Any]]] = ..., judge: _Optional[_Union[JudgeConfig, _Mapping[_Any, _Any]]] = ..., story: _Optional[str] = ...) -> None: ...
 
 class FanOutConfig(_message.Message):
     __slots__ = ("source_step", "list_field", "max_parallel", "child", "profile_field", "provider_field", "model_field")
@@ -82,7 +82,7 @@ class FanOutConfig(_message.Message):
     profile_field: str
     provider_field: str
     model_field: str
-    def __init__(self, source_step: _Optional[str] = ..., list_field: _Optional[str] = ..., max_parallel: _Optional[int] = ..., child: _Optional[_Union[PipelineStep, _Mapping]] = ..., profile_field: _Optional[str] = ..., provider_field: _Optional[str] = ..., model_field: _Optional[str] = ...) -> None: ...
+    def __init__(self, source_step: _Optional[str] = ..., list_field: _Optional[str] = ..., max_parallel: _Optional[int] = ..., child: _Optional[_Union[PipelineStep, _Mapping[_Any, _Any]]] = ..., profile_field: _Optional[str] = ..., provider_field: _Optional[str] = ..., model_field: _Optional[str] = ...) -> None: ...
 
 class JudgeConfig(_message.Message):
     __slots__ = ("judge_name", "timeout_ms")
@@ -125,7 +125,14 @@ class StepAttempt(_message.Message):
     def __init__(self, step_index: _Optional[int] = ..., step_name: _Optional[str] = ..., attempt: _Optional[int] = ..., status: _Optional[_Union[RunStatus, str]] = ..., input_json: _Optional[str] = ..., output_json: _Optional[str] = ..., failure_reasons: _Optional[_Iterable[str]] = ..., started_at_unix_ms: _Optional[int] = ..., finished_at_unix_ms: _Optional[int] = ..., session_id: _Optional[str] = ...) -> None: ...
 
 class Run(_message.Message):
-    __slots__ = ("run_id", "definition", "status", "input_json", "output_json", "failure_reasons", "current_step", "attempts", "created_at_unix_ms", "updated_at_unix_ms")
+    __slots__ = ("run_id", "definition", "status", "input_json", "output_json", "failure_reasons", "current_step", "attempts", "created_at_unix_ms", "updated_at_unix_ms", "metadata")
+    class MetadataEntry(_message.Message):
+        __slots__ = ("key", "value")
+        KEY_FIELD_NUMBER: _ClassVar[int]
+        VALUE_FIELD_NUMBER: _ClassVar[int]
+        key: str
+        value: str
+        def __init__(self, key: _Optional[str] = ..., value: _Optional[str] = ...) -> None: ...
     RUN_ID_FIELD_NUMBER: _ClassVar[int]
     DEFINITION_FIELD_NUMBER: _ClassVar[int]
     STATUS_FIELD_NUMBER: _ClassVar[int]
@@ -136,6 +143,7 @@ class Run(_message.Message):
     ATTEMPTS_FIELD_NUMBER: _ClassVar[int]
     CREATED_AT_UNIX_MS_FIELD_NUMBER: _ClassVar[int]
     UPDATED_AT_UNIX_MS_FIELD_NUMBER: _ClassVar[int]
+    METADATA_FIELD_NUMBER: _ClassVar[int]
     run_id: str
     definition: PipelineDefinition
     status: RunStatus
@@ -146,21 +154,31 @@ class Run(_message.Message):
     attempts: _containers.RepeatedCompositeFieldContainer[StepAttempt]
     created_at_unix_ms: int
     updated_at_unix_ms: int
-    def __init__(self, run_id: _Optional[str] = ..., definition: _Optional[_Union[PipelineDefinition, _Mapping]] = ..., status: _Optional[_Union[RunStatus, str]] = ..., input_json: _Optional[str] = ..., output_json: _Optional[str] = ..., failure_reasons: _Optional[_Iterable[str]] = ..., current_step: _Optional[int] = ..., attempts: _Optional[_Iterable[_Union[StepAttempt, _Mapping]]] = ..., created_at_unix_ms: _Optional[int] = ..., updated_at_unix_ms: _Optional[int] = ...) -> None: ...
+    metadata: _containers.ScalarMap[str, str]
+    def __init__(self, run_id: _Optional[str] = ..., definition: _Optional[_Union[PipelineDefinition, _Mapping[_Any, _Any]]] = ..., status: _Optional[_Union[RunStatus, str]] = ..., input_json: _Optional[str] = ..., output_json: _Optional[str] = ..., failure_reasons: _Optional[_Iterable[str]] = ..., current_step: _Optional[int] = ..., attempts: _Optional[_Iterable[_Union[StepAttempt, _Mapping[_Any, _Any]]]] = ..., created_at_unix_ms: _Optional[int] = ..., updated_at_unix_ms: _Optional[int] = ..., metadata: _Optional[_Mapping[str, str]] = ...) -> None: ...
 
 class StartRunRequest(_message.Message):
-    __slots__ = ("definition", "input_json")
+    __slots__ = ("definition", "input_json", "metadata")
+    class MetadataEntry(_message.Message):
+        __slots__ = ("key", "value")
+        KEY_FIELD_NUMBER: _ClassVar[int]
+        VALUE_FIELD_NUMBER: _ClassVar[int]
+        key: str
+        value: str
+        def __init__(self, key: _Optional[str] = ..., value: _Optional[str] = ...) -> None: ...
     DEFINITION_FIELD_NUMBER: _ClassVar[int]
     INPUT_JSON_FIELD_NUMBER: _ClassVar[int]
+    METADATA_FIELD_NUMBER: _ClassVar[int]
     definition: PipelineDefinition
     input_json: str
-    def __init__(self, definition: _Optional[_Union[PipelineDefinition, _Mapping]] = ..., input_json: _Optional[str] = ...) -> None: ...
+    metadata: _containers.ScalarMap[str, str]
+    def __init__(self, definition: _Optional[_Union[PipelineDefinition, _Mapping[_Any, _Any]]] = ..., input_json: _Optional[str] = ..., metadata: _Optional[_Mapping[str, str]] = ...) -> None: ...
 
 class StartRunResponse(_message.Message):
     __slots__ = ("run",)
     RUN_FIELD_NUMBER: _ClassVar[int]
     run: Run
-    def __init__(self, run: _Optional[_Union[Run, _Mapping]] = ...) -> None: ...
+    def __init__(self, run: _Optional[_Union[Run, _Mapping[_Any, _Any]]] = ...) -> None: ...
 
 class GetRunRequest(_message.Message):
     __slots__ = ("run_id",)
@@ -172,7 +190,7 @@ class GetRunResponse(_message.Message):
     __slots__ = ("run",)
     RUN_FIELD_NUMBER: _ClassVar[int]
     run: Run
-    def __init__(self, run: _Optional[_Union[Run, _Mapping]] = ...) -> None: ...
+    def __init__(self, run: _Optional[_Union[Run, _Mapping[_Any, _Any]]] = ...) -> None: ...
 
 class ListRunsRequest(_message.Message):
     __slots__ = ("status", "page_size", "page_token")
@@ -190,7 +208,7 @@ class ListRunsResponse(_message.Message):
     NEXT_PAGE_TOKEN_FIELD_NUMBER: _ClassVar[int]
     runs: _containers.RepeatedCompositeFieldContainer[Run]
     next_page_token: str
-    def __init__(self, runs: _Optional[_Iterable[_Union[Run, _Mapping]]] = ..., next_page_token: _Optional[str] = ...) -> None: ...
+    def __init__(self, runs: _Optional[_Iterable[_Union[Run, _Mapping[_Any, _Any]]]] = ..., next_page_token: _Optional[str] = ...) -> None: ...
 
 class CancelRunRequest(_message.Message):
     __slots__ = ("run_id", "reason")
@@ -204,7 +222,7 @@ class CancelRunResponse(_message.Message):
     __slots__ = ("run",)
     RUN_FIELD_NUMBER: _ClassVar[int]
     run: Run
-    def __init__(self, run: _Optional[_Union[Run, _Mapping]] = ...) -> None: ...
+    def __init__(self, run: _Optional[_Union[Run, _Mapping[_Any, _Any]]] = ...) -> None: ...
 
 class WatchRunRequest(_message.Message):
     __slots__ = ("run_id", "after_seq")
@@ -230,4 +248,4 @@ class RunEvent(_message.Message):
     at_unix_ms: int
     fan_out_progress: FanOutProgress
     seq: int
-    def __init__(self, run_id: _Optional[str] = ..., run_status: _Optional[_Union[RunStatus, str]] = ..., attempt: _Optional[_Union[StepAttempt, _Mapping]] = ..., snapshot: _Optional[_Union[Run, _Mapping]] = ..., at_unix_ms: _Optional[int] = ..., fan_out_progress: _Optional[_Union[FanOutProgress, _Mapping]] = ..., seq: _Optional[int] = ...) -> None: ...
+    def __init__(self, run_id: _Optional[str] = ..., run_status: _Optional[_Union[RunStatus, str]] = ..., attempt: _Optional[_Union[StepAttempt, _Mapping[_Any, _Any]]] = ..., snapshot: _Optional[_Union[Run, _Mapping[_Any, _Any]]] = ..., at_unix_ms: _Optional[int] = ..., fan_out_progress: _Optional[_Union[FanOutProgress, _Mapping[_Any, _Any]]] = ..., seq: _Optional[int] = ...) -> None: ...

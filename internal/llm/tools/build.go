@@ -27,9 +27,8 @@ type OllamaWireFn struct {
 }
 
 // ValidateDefinition checks a tool definition's arguments the same way the
-// registry does (toolschema.Resolve): an arguments_message must resolve and
-// convert, and the resulting or given schema must be a JSON Schema of an
-// object. Use it to check a batch before registering any of it.
+// registry does (toolschema.Resolve): parameters_schema_json must be a JSON
+// Schema of an object. Use it to check a batch before registering any of it.
 func ValidateDefinition(td *llmv1.ToolDefinition) error {
 	_, err := toolschema.Resolve(td)
 	return err

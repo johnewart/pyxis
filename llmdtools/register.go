@@ -11,21 +11,24 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// Register installs an in-process tool whose arguments are the proto message
-// M: def gets M as its arguments_message (the registry generates the JSON
-// Schema from it, exactly as for a remote tool that sends a descriptor), and
-// handlers gets a handler that checks each call, decodes it into a new M and
-// calls fn (see toolseam.TypedHandler).
+// Register installs an in-process tool whose arguments are the Go struct T:
+// def gets the JSON Schema generated from T as its parameters_schema_json,
+// and handlers gets a handler that checks each call against that schema,
+// decodes it into a new T (unknown fields rejected) and calls fn (see
+// toolseam.TypedHandler). An invalid call returns toolseam.ErrInvalidArguments
+// naming the bad fields, and fn does not run.
 //
 // def carries everything else about the tool (name, description,
 // classification, terminal kind, ...) and must not set
-// parameters_schema_json or arguments_message. A def with no execution
+// parameters_schema_json. A def with no execution
 // binding is registered as an inline builtin. def is not modified.
 //
-//	// notes.proto: message NarfArgs { string target = 1 [(llm.v1.field) = {description: "What to narf.", required: true}]; }
+//	type NarfArgs struct {
+//	    Target string `json:"target" tool:"required" desc:"What to narf."`
+//	}
 //	err := llmdtools.Register(reg, h, &llmv1.ToolDefinition{Name: "narf", Description: "Narf a thing."},
-//	    func(ctx context.Context, in *notesv1.NarfArgs, inv toolseam.Invocation) (toolseam.Result, error) { ... })
-func Register[M proto.Message](reg *toolregistry.Registry, handlers *toolseam.Handlers, def *llmv1.ToolDefinition, fn toolseam.TypedFunc[M]) error {
+//	    func(ctx context.Context, in NarfArgs, inv toolseam.Invocation) (toolseam.Result, error) { ... })
+func Register[T any](reg *toolregistry.Registry, handlers *toolseam.Handlers, def *llmv1.ToolDefinition, fn toolseam.TypedFunc[T]) error {
 	definition, h, err := Typed(def, fn)
 	if err != nil {
 		return err
@@ -42,23 +45,23 @@ func Register[M proto.Message](reg *toolregistry.Registry, handlers *toolseam.Ha
 	return nil
 }
 
-// Typed returns a copy of def declaring M as its arguments (with the schema
-// generated, as the registry would), and the matching handler, for callers
-// that register through another path (llmd's own built-ins use
-// Registry.RegisterBuiltin). Register is the usual entry point.
-func Typed[M proto.Message](def *llmv1.ToolDefinition, fn toolseam.TypedFunc[M]) (*llmv1.ToolDefinition, toolseam.Handler, error) {
+// Typed returns a copy of def with the schema generated from T set as its
+// parameters_schema_json, and the matching handler, for callers that register
+// through another path (llmd's own built-ins use Registry.RegisterBuiltin).
+// Register is the usual entry point.
+func Typed[T any](def *llmv1.ToolDefinition, fn toolseam.TypedFunc[T]) (*llmv1.ToolDefinition, toolseam.Handler, error) {
 	if def == nil || strings.TrimSpace(def.GetName()) == "" {
 		return nil, nil, fmt.Errorf("tool definition with a name is required")
 	}
-	if strings.TrimSpace(def.GetParametersSchemaJson()) != "" || def.GetArgumentsMessage() != nil {
-		return nil, nil, fmt.Errorf("tool %s: the arguments come from the message type; leave parameters_schema_json and arguments_message unset", def.GetName())
+	if strings.TrimSpace(def.GetParametersSchemaJson()) != "" {
+		return nil, nil, fmt.Errorf("tool %s: the arguments come from the argument type; leave parameters_schema_json unset", def.GetName())
 	}
-	am, h, err := toolseam.TypedHandler(fn)
+	schemaJSON, h, err := toolseam.TypedHandler(fn)
 	if err != nil {
 		return nil, nil, fmt.Errorf("tool %s: %w", def.GetName(), err)
 	}
 	out := proto.Clone(def).(*llmv1.ToolDefinition)
-	out.ArgumentsMessage = am
+	out.ParametersSchemaJson = schemaJSON
 	if out.Execution == nil {
 		out.Execution = &llmv1.ToolDefinition_InlineBuiltin{InlineBuiltin: &llmv1.ToolExecutionInlineBuiltin{}}
 	}

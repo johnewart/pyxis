@@ -3,7 +3,7 @@ from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
 from collections.abc import Iterable as _Iterable, Mapping as _Mapping
-from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
+from typing import Any as _Any, ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -87,7 +87,7 @@ class ListModelsResponse(_message.Message):
     MODEL_DIR_FIELD_NUMBER: _ClassVar[int]
     models: _containers.RepeatedCompositeFieldContainer[LocalModel]
     model_dir: str
-    def __init__(self, models: _Optional[_Iterable[_Union[LocalModel, _Mapping]]] = ..., model_dir: _Optional[str] = ...) -> None: ...
+    def __init__(self, models: _Optional[_Iterable[_Union[LocalModel, _Mapping[_Any, _Any]]]] = ..., model_dir: _Optional[str] = ...) -> None: ...
 
 class DownloadRequest(_message.Message):
     __slots__ = ("hf_repo", "hf_file", "hf_revision", "model_dir", "catalog_id")

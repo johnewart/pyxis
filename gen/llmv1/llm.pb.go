@@ -3808,14 +3808,16 @@ func (x *ToolExecutionDelegateToClient) GetTimeoutSeconds() int32 {
 	return 0
 }
 
-// Declares a callable tool the model may use (JSON Schema for arguments).
-// parameters_schema_json should be a JSON object with at least
-// "type": "object" and "properties" (OpenAI-style / JSON Schema draft subset).
+// Declares a callable tool the model may use.
+//
+// Arguments: parameters_schema_json is the JSON Schema offered to models. Go
+// tools get it generated from a struct; remote and MCP tools send it.
 type ToolDefinition struct {
-	state                protoimpl.MessageState `protogen:"open.v1"`
-	Name                 string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Description          string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	ParametersSchemaJson string                 `protobuf:"bytes,3,opt,name=parameters_schema_json,json=parametersSchemaJson,proto3" json:"parameters_schema_json,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Name        string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Description string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
+	// JSON Schema of the arguments (a JSON object schema).
+	ParametersSchemaJson string `protobuf:"bytes,3,opt,name=parameters_schema_json,json=parametersSchemaJson,proto3" json:"parameters_schema_json,omitempty"`
 	// Types that are valid to be assigned to Execution:
 	//
 	//	*ToolDefinition_InlineBuiltin
@@ -21273,7 +21275,7 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"\x16_bearer_credential_refB\x16\n" +
 	"\x14_hmac_credential_ref\"H\n" +
 	"\x1dToolExecutionDelegateToClient\x12'\n" +
-	"\x0ftimeout_seconds\x18\x01 \x01(\x05R\x0etimeoutSeconds\"\xc0\x05\n" +
+	"\x0ftimeout_seconds\x18\x01 \x01(\x05R\x0etimeoutSeconds\"\xd9\x05\n" +
 	"\x0eToolDefinition\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x124\n" +
@@ -21290,7 +21292,7 @@ const file_llmv1_llm_proto_rawDesc = "" +
 	"\tprotected\x18\x12 \x01(\bR\tprotected\x129\n" +
 	"\rterminal_kind\x18\x13 \x01(\x0e2\x14.llm.v1.TerminalKindR\fterminalKindB\v\n" +
 	"\texecutionB\v\n" +
-	"\t_priority\"j\n" +
+	"\t_priorityJ\x04\b\x14\x10\x15R\x11arguments_message\"j\n" +
 	"\x15ToolExecutionExecutor\x12\x1f\n" +
 	"\vexecutor_id\x18\x01 \x01(\tR\n" +
 	"executorId\x120\n" +

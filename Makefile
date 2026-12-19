@@ -26,7 +26,6 @@ LLMD_PROTOS := \
 	llamacpp/v1/llamacpp.proto \
 	llmv1/llm.proto \
 	llmv1/policy.proto \
-	llmv1/session_tool_args.proto \
 	llmv1/tool_args.proto \
 	mcpproxy/v1/mcpproxy.proto \
 	pipeline/v1/pipeline.proto

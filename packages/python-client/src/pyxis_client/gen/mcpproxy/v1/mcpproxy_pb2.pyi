@@ -3,7 +3,7 @@ from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
 from collections.abc import Iterable as _Iterable, Mapping as _Mapping
-from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
+from typing import Any as _Any, ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -90,7 +90,7 @@ class McpServerConfig(_message.Message):
     transport: McpTransportConfig
     call_timeout_ms: int
     scopes: _containers.RepeatedScalarFieldContainer[str]
-    def __init__(self, enabled: _Optional[bool] = ..., display_name: _Optional[str] = ..., attach_to_agents: _Optional[_Iterable[str]] = ..., default_classification: _Optional[str] = ..., read_only_tool_allowlist: _Optional[_Iterable[str]] = ..., tool_classifications: _Optional[_Mapping[str, str]] = ..., transport: _Optional[_Union[McpTransportConfig, _Mapping]] = ..., call_timeout_ms: _Optional[int] = ..., scopes: _Optional[_Iterable[str]] = ...) -> None: ...
+    def __init__(self, enabled: _Optional[bool] = ..., display_name: _Optional[str] = ..., attach_to_agents: _Optional[_Iterable[str]] = ..., default_classification: _Optional[str] = ..., read_only_tool_allowlist: _Optional[_Iterable[str]] = ..., tool_classifications: _Optional[_Mapping[str, str]] = ..., transport: _Optional[_Union[McpTransportConfig, _Mapping[_Any, _Any]]] = ..., call_timeout_ms: _Optional[int] = ..., scopes: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class McpProviderSnapshot(_message.Message):
     __slots__ = ("provider_id", "status", "display_name", "tool_count", "resource_count", "prompt_count", "registered_tool_ids", "last_refresh_at", "last_error")
@@ -160,7 +160,7 @@ class McpPrompt(_message.Message):
     name: str
     description: str
     arguments: _containers.RepeatedCompositeFieldContainer[McpPromptArgument]
-    def __init__(self, name: _Optional[str] = ..., description: _Optional[str] = ..., arguments: _Optional[_Iterable[_Union[McpPromptArgument, _Mapping]]] = ...) -> None: ...
+    def __init__(self, name: _Optional[str] = ..., description: _Optional[str] = ..., arguments: _Optional[_Iterable[_Union[McpPromptArgument, _Mapping[_Any, _Any]]]] = ...) -> None: ...
 
 class SetProvidersRequest(_message.Message):
     __slots__ = ("servers",)
@@ -170,7 +170,7 @@ class SetProvidersRequest(_message.Message):
         VALUE_FIELD_NUMBER: _ClassVar[int]
         key: str
         value: McpServerConfig
-        def __init__(self, key: _Optional[str] = ..., value: _Optional[_Union[McpServerConfig, _Mapping]] = ...) -> None: ...
+        def __init__(self, key: _Optional[str] = ..., value: _Optional[_Union[McpServerConfig, _Mapping[_Any, _Any]]] = ...) -> None: ...
     SERVERS_FIELD_NUMBER: _ClassVar[int]
     servers: _containers.MessageMap[str, McpServerConfig]
     def __init__(self, servers: _Optional[_Mapping[str, McpServerConfig]] = ...) -> None: ...
@@ -179,7 +179,7 @@ class SetProvidersResponse(_message.Message):
     __slots__ = ("providers",)
     PROVIDERS_FIELD_NUMBER: _ClassVar[int]
     providers: _containers.RepeatedCompositeFieldContainer[McpProviderSnapshot]
-    def __init__(self, providers: _Optional[_Iterable[_Union[McpProviderSnapshot, _Mapping]]] = ...) -> None: ...
+    def __init__(self, providers: _Optional[_Iterable[_Union[McpProviderSnapshot, _Mapping[_Any, _Any]]]] = ...) -> None: ...
 
 class ListProvidersRequest(_message.Message):
     __slots__ = ()
@@ -191,7 +191,7 @@ class ListProvidersResponse(_message.Message):
     ENABLED_FIELD_NUMBER: _ClassVar[int]
     providers: _containers.RepeatedCompositeFieldContainer[McpProviderSnapshot]
     enabled: bool
-    def __init__(self, providers: _Optional[_Iterable[_Union[McpProviderSnapshot, _Mapping]]] = ..., enabled: _Optional[bool] = ...) -> None: ...
+    def __init__(self, providers: _Optional[_Iterable[_Union[McpProviderSnapshot, _Mapping[_Any, _Any]]]] = ..., enabled: _Optional[bool] = ...) -> None: ...
 
 class ListProxiedToolsRequest(_message.Message):
     __slots__ = ("agent_id",)
@@ -207,7 +207,7 @@ class ListProxiedToolsResponse(_message.Message):
     tools: _containers.RepeatedCompositeFieldContainer[ProxiedTool]
     agent_tool_ids: _containers.RepeatedScalarFieldContainer[str]
     scope_tool_ids: _containers.RepeatedScalarFieldContainer[str]
-    def __init__(self, tools: _Optional[_Iterable[_Union[ProxiedTool, _Mapping]]] = ..., agent_tool_ids: _Optional[_Iterable[str]] = ..., scope_tool_ids: _Optional[_Iterable[str]] = ...) -> None: ...
+    def __init__(self, tools: _Optional[_Iterable[_Union[ProxiedTool, _Mapping[_Any, _Any]]]] = ..., agent_tool_ids: _Optional[_Iterable[str]] = ..., scope_tool_ids: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class CallProxiedToolRequest(_message.Message):
     __slots__ = ("tool_id", "args_json")
@@ -237,7 +237,7 @@ class GetProviderCatalogResponse(_message.Message):
     provider_id: str
     resources: _containers.RepeatedCompositeFieldContainer[McpResource]
     prompts: _containers.RepeatedCompositeFieldContainer[McpPrompt]
-    def __init__(self, provider_id: _Optional[str] = ..., resources: _Optional[_Iterable[_Union[McpResource, _Mapping]]] = ..., prompts: _Optional[_Iterable[_Union[McpPrompt, _Mapping]]] = ...) -> None: ...
+    def __init__(self, provider_id: _Optional[str] = ..., resources: _Optional[_Iterable[_Union[McpResource, _Mapping[_Any, _Any]]]] = ..., prompts: _Optional[_Iterable[_Union[McpPrompt, _Mapping[_Any, _Any]]]] = ...) -> None: ...
 
 class ProbeProviderRequest(_message.Message):
     __slots__ = ("provider_id", "config")
@@ -245,7 +245,7 @@ class ProbeProviderRequest(_message.Message):
     CONFIG_FIELD_NUMBER: _ClassVar[int]
     provider_id: str
     config: McpServerConfig
-    def __init__(self, provider_id: _Optional[str] = ..., config: _Optional[_Union[McpServerConfig, _Mapping]] = ...) -> None: ...
+    def __init__(self, provider_id: _Optional[str] = ..., config: _Optional[_Union[McpServerConfig, _Mapping[_Any, _Any]]] = ...) -> None: ...
 
 class ProbeProviderResponse(_message.Message):
     __slots__ = ("ok", "error", "tool_count", "tools")
@@ -257,7 +257,7 @@ class ProbeProviderResponse(_message.Message):
     error: str
     tool_count: int
     tools: _containers.RepeatedCompositeFieldContainer[ProbedTool]
-    def __init__(self, ok: _Optional[bool] = ..., error: _Optional[str] = ..., tool_count: _Optional[int] = ..., tools: _Optional[_Iterable[_Union[ProbedTool, _Mapping]]] = ...) -> None: ...
+    def __init__(self, ok: _Optional[bool] = ..., error: _Optional[str] = ..., tool_count: _Optional[int] = ..., tools: _Optional[_Iterable[_Union[ProbedTool, _Mapping[_Any, _Any]]]] = ...) -> None: ...
 
 class ProbedTool(_message.Message):
     __slots__ = ("name", "description")

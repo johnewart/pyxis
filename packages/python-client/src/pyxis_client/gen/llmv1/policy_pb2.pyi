@@ -4,7 +4,7 @@ from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
 from collections.abc import Iterable as _Iterable, Mapping as _Mapping
-from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
+from typing import Any as _Any, ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -89,7 +89,7 @@ class GetCheckPolicyResponse(_message.Message):
     llm_call: CheckPolicy
     filter_tools: CheckPolicy
     tool_call: CheckPolicy
-    def __init__(self, llm_call: _Optional[_Union[CheckPolicy, _Mapping]] = ..., filter_tools: _Optional[_Union[CheckPolicy, _Mapping]] = ..., tool_call: _Optional[_Union[CheckPolicy, _Mapping]] = ...) -> None: ...
+    def __init__(self, llm_call: _Optional[_Union[CheckPolicy, _Mapping[_Any, _Any]]] = ..., filter_tools: _Optional[_Union[CheckPolicy, _Mapping[_Any, _Any]]] = ..., tool_call: _Optional[_Union[CheckPolicy, _Mapping[_Any, _Any]]] = ...) -> None: ...
 
 class CheckLLMCallRequest(_message.Message):
     __slots__ = ("scope", "agent_id", "session_id", "turn_id", "round", "provider_id", "provider_type", "model", "purpose", "read_only", "messages")
@@ -115,7 +115,7 @@ class CheckLLMCallRequest(_message.Message):
     purpose: PolicyPurpose
     read_only: bool
     messages: _containers.RepeatedCompositeFieldContainer[_llm_pb2.Message]
-    def __init__(self, scope: _Optional[_Union[PolicyScope, _Mapping]] = ..., agent_id: _Optional[str] = ..., session_id: _Optional[str] = ..., turn_id: _Optional[str] = ..., round: _Optional[int] = ..., provider_id: _Optional[str] = ..., provider_type: _Optional[str] = ..., model: _Optional[str] = ..., purpose: _Optional[_Union[PolicyPurpose, str]] = ..., read_only: _Optional[bool] = ..., messages: _Optional[_Iterable[_Union[_llm_pb2.Message, _Mapping]]] = ...) -> None: ...
+    def __init__(self, scope: _Optional[_Union[PolicyScope, _Mapping[_Any, _Any]]] = ..., agent_id: _Optional[str] = ..., session_id: _Optional[str] = ..., turn_id: _Optional[str] = ..., round: _Optional[int] = ..., provider_id: _Optional[str] = ..., provider_type: _Optional[str] = ..., model: _Optional[str] = ..., purpose: _Optional[_Union[PolicyPurpose, str]] = ..., read_only: _Optional[bool] = ..., messages: _Optional[_Iterable[_Union[_llm_pb2.Message, _Mapping[_Any, _Any]]]] = ...) -> None: ...
 
 class CheckLLMCallResponse(_message.Message):
     __slots__ = ("decision", "reason", "user_message", "policy_override")
@@ -127,7 +127,7 @@ class CheckLLMCallResponse(_message.Message):
     reason: str
     user_message: str
     policy_override: CheckPolicy
-    def __init__(self, decision: _Optional[_Union[Decision, str]] = ..., reason: _Optional[str] = ..., user_message: _Optional[str] = ..., policy_override: _Optional[_Union[CheckPolicy, _Mapping]] = ...) -> None: ...
+    def __init__(self, decision: _Optional[_Union[Decision, str]] = ..., reason: _Optional[str] = ..., user_message: _Optional[str] = ..., policy_override: _Optional[_Union[CheckPolicy, _Mapping[_Any, _Any]]] = ...) -> None: ...
 
 class FilterToolsRequest(_message.Message):
     __slots__ = ("scope", "agent_id", "session_id", "turn_id", "round", "provider_id", "provider_type", "model", "purpose", "read_only", "messages", "tools")
@@ -155,7 +155,7 @@ class FilterToolsRequest(_message.Message):
     read_only: bool
     messages: _containers.RepeatedCompositeFieldContainer[_llm_pb2.Message]
     tools: _containers.RepeatedCompositeFieldContainer[_llm_pb2.ToolDefinition]
-    def __init__(self, scope: _Optional[_Union[PolicyScope, _Mapping]] = ..., agent_id: _Optional[str] = ..., session_id: _Optional[str] = ..., turn_id: _Optional[str] = ..., round: _Optional[int] = ..., provider_id: _Optional[str] = ..., provider_type: _Optional[str] = ..., model: _Optional[str] = ..., purpose: _Optional[_Union[PolicyPurpose, str]] = ..., read_only: _Optional[bool] = ..., messages: _Optional[_Iterable[_Union[_llm_pb2.Message, _Mapping]]] = ..., tools: _Optional[_Iterable[_Union[_llm_pb2.ToolDefinition, _Mapping]]] = ...) -> None: ...
+    def __init__(self, scope: _Optional[_Union[PolicyScope, _Mapping[_Any, _Any]]] = ..., agent_id: _Optional[str] = ..., session_id: _Optional[str] = ..., turn_id: _Optional[str] = ..., round: _Optional[int] = ..., provider_id: _Optional[str] = ..., provider_type: _Optional[str] = ..., model: _Optional[str] = ..., purpose: _Optional[_Union[PolicyPurpose, str]] = ..., read_only: _Optional[bool] = ..., messages: _Optional[_Iterable[_Union[_llm_pb2.Message, _Mapping[_Any, _Any]]]] = ..., tools: _Optional[_Iterable[_Union[_llm_pb2.ToolDefinition, _Mapping[_Any, _Any]]]] = ...) -> None: ...
 
 class FilterToolsResponse(_message.Message):
     __slots__ = ("decision", "allowed_tool_names", "reason", "policy_override")
@@ -167,7 +167,7 @@ class FilterToolsResponse(_message.Message):
     allowed_tool_names: _containers.RepeatedScalarFieldContainer[str]
     reason: str
     policy_override: CheckPolicy
-    def __init__(self, decision: _Optional[_Union[Decision, str]] = ..., allowed_tool_names: _Optional[_Iterable[str]] = ..., reason: _Optional[str] = ..., policy_override: _Optional[_Union[CheckPolicy, _Mapping]] = ...) -> None: ...
+    def __init__(self, decision: _Optional[_Union[Decision, str]] = ..., allowed_tool_names: _Optional[_Iterable[str]] = ..., reason: _Optional[str] = ..., policy_override: _Optional[_Union[CheckPolicy, _Mapping[_Any, _Any]]] = ...) -> None: ...
 
 class CheckToolCallRequest(_message.Message):
     __slots__ = ("scope", "agent_id", "session_id", "turn_id", "round", "provider_id", "provider_type", "model", "purpose", "read_only", "tool_call_id", "name", "arguments_json", "tool", "mutation", "delegated", "assistant_text", "entry_path", "messages")
@@ -209,7 +209,7 @@ class CheckToolCallRequest(_message.Message):
     assistant_text: str
     entry_path: PolicyEntryPath
     messages: _containers.RepeatedCompositeFieldContainer[_llm_pb2.Message]
-    def __init__(self, scope: _Optional[_Union[PolicyScope, _Mapping]] = ..., agent_id: _Optional[str] = ..., session_id: _Optional[str] = ..., turn_id: _Optional[str] = ..., round: _Optional[int] = ..., provider_id: _Optional[str] = ..., provider_type: _Optional[str] = ..., model: _Optional[str] = ..., purpose: _Optional[_Union[PolicyPurpose, str]] = ..., read_only: _Optional[bool] = ..., tool_call_id: _Optional[str] = ..., name: _Optional[str] = ..., arguments_json: _Optional[str] = ..., tool: _Optional[_Union[_llm_pb2.ToolDefinition, _Mapping]] = ..., mutation: _Optional[bool] = ..., delegated: _Optional[bool] = ..., assistant_text: _Optional[str] = ..., entry_path: _Optional[_Union[PolicyEntryPath, str]] = ..., messages: _Optional[_Iterable[_Union[_llm_pb2.Message, _Mapping]]] = ...) -> None: ...
+    def __init__(self, scope: _Optional[_Union[PolicyScope, _Mapping[_Any, _Any]]] = ..., agent_id: _Optional[str] = ..., session_id: _Optional[str] = ..., turn_id: _Optional[str] = ..., round: _Optional[int] = ..., provider_id: _Optional[str] = ..., provider_type: _Optional[str] = ..., model: _Optional[str] = ..., purpose: _Optional[_Union[PolicyPurpose, str]] = ..., read_only: _Optional[bool] = ..., tool_call_id: _Optional[str] = ..., name: _Optional[str] = ..., arguments_json: _Optional[str] = ..., tool: _Optional[_Union[_llm_pb2.ToolDefinition, _Mapping[_Any, _Any]]] = ..., mutation: _Optional[bool] = ..., delegated: _Optional[bool] = ..., assistant_text: _Optional[str] = ..., entry_path: _Optional[_Union[PolicyEntryPath, str]] = ..., messages: _Optional[_Iterable[_Union[_llm_pb2.Message, _Mapping[_Any, _Any]]]] = ...) -> None: ...
 
 class CheckToolCallResponse(_message.Message):
     __slots__ = ("decision", "reason", "user_message", "replacement_tool_result", "policy_override")
@@ -223,4 +223,4 @@ class CheckToolCallResponse(_message.Message):
     user_message: str
     replacement_tool_result: str
     policy_override: CheckPolicy
-    def __init__(self, decision: _Optional[_Union[Decision, str]] = ..., reason: _Optional[str] = ..., user_message: _Optional[str] = ..., replacement_tool_result: _Optional[str] = ..., policy_override: _Optional[_Union[CheckPolicy, _Mapping]] = ...) -> None: ...
+    def __init__(self, decision: _Optional[_Union[Decision, str]] = ..., reason: _Optional[str] = ..., user_message: _Optional[str] = ..., replacement_tool_result: _Optional[str] = ..., policy_override: _Optional[_Union[CheckPolicy, _Mapping[_Any, _Any]]] = ...) -> None: ...

@@ -114,13 +114,6 @@ export {
 } from "./systemPromptSectionsWire.js";
 
 export {
-  protoTool,
-  argumentsMessageFor,
-  decodeToolArgs,
-  type ProtoToolSpec,
-} from "./protoTool.js";
-
-export {
   LlmdClient,
   createLlmdClientFromTransport,
   clientToolToRegisterProto,

@@ -1,12 +1,11 @@
 // Package toolschema is pyxis's one place for the JSON Schemas of tool
 // arguments and structured results.
 //
-// Generating: a schema is generated from a proto message (ForMessage), which
-// is the only generator. Tool arguments are declared as proto messages
-// (ToolDefinition.arguments_message, or a Go message type in-process via
-// llmdtools.Register) and results as proto messages (resultspec). The
-// options in llmv1/tool_args.proto say what the model is told. MCP tools are
-// the only ones whose schema arrives as a JSON Schema string.
+// Generating: tool arguments are declared as Go structs in-process (via
+// llmdtools.Register) and generate their schema; remote and MCP tools send a
+// JSON Schema string (ToolDefinition.parameters_schema_json). Results are
+// proto messages (resultspec, ForMessage); the options in
+// llmv1/tool_args.proto say what the model is told.
 //
 // Checking: every schema pyxis accepts goes through CheckObjectSchema, and
 // documents are checked against a compiled Schema with Validate.

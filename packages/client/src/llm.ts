@@ -1,5 +1,4 @@
-import { create, enumToJson, type DescMessage, type MessageInitShape } from "@bufbuild/protobuf";
-import { argumentsMessageFor } from "./protoTool.js";
+import { create, enumToJson, type MessageInitShape } from "@bufbuild/protobuf";
 import { createClient, type Client } from "@connectrpc/connect";
 import {
   AssistantMessage,
@@ -152,15 +151,13 @@ export type ClientToolResult = {
 
 /**
  * Tool shape aligned with ai-library-style registration (arguments + optional local execute).
- * Prefer {@link protoTool}: arguments declared as a proto message, typed in `execute`.
+ * `parameters` is the JSON Schema llmd sends to models (parameters_schema_json).
  */
 export type ClientTool = {
   name: string;
   description: string;
-  /** JSON Schema object for parameters (type object + properties). Ignored when argumentsMessage is set. */
+  /** JSON Schema object for parameters (type object + properties). */
   parameters: Record<string, unknown>;
-  /** The arguments as a generated proto message; llmd generates the schema from it (see protoTool). */
-  argumentsMessage?: DescMessage;
   /** When set, {@link LlmdClient.chat} runs this locally after each model tool call (client-side tool loop). */
   execute?: (
     args: Record<string, unknown>
@@ -193,22 +190,17 @@ function toolArgsFromJson(s: string | undefined): Record<string, unknown> {
  * until SubmitToolResults delivers the result.
  */
 export function clientToolToRegisterProto(t: ClientTool): ToolDefinition {
-  const parametersSchemaJson = t.argumentsMessage
-    ? ""
-    : JSON.stringify(
-        t.parameters && Object.keys(t.parameters).length > 0
-          ? t.parameters
-          : { type: "object", properties: {} }
-      );
+  const parametersSchemaJson = JSON.stringify(
+    t.parameters && Object.keys(t.parameters).length > 0
+      ? t.parameters
+      : { type: "object", properties: {} }
+  );
   const name = t.name.trim();
   const classification = t.classification ?? ToolClassification.MUTATION;
   return create(ToolDefinitionSchema, {
     name,
     description: grpcSafeString(t.description ?? ""),
     parametersSchemaJson: grpcSafeString(parametersSchemaJson),
-    ...(t.argumentsMessage
-      ? { argumentsMessage: argumentsMessageFor(t.argumentsMessage) }
-      : {}),
     classification,
     readOnly: t.readOnly ?? false,
     protected: t.protected ?? false,

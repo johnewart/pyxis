@@ -280,6 +280,11 @@ class LlmServiceStub:
                 request_serializer=llmv1_dot_llm__pb2.ListLlmCatalogModelsRequest.SerializeToString,
                 response_deserializer=llmv1_dot_llm__pb2.ListLlmCatalogModelsResponse.FromString,
                 _registered_method=True)
+        self.SetLlmModelCapabilities = channel.unary_unary(
+                '/llm.v1.LlmService/SetLlmModelCapabilities',
+                request_serializer=llmv1_dot_llm__pb2.SetLlmModelCapabilitiesRequest.SerializeToString,
+                response_deserializer=llmv1_dot_llm__pb2.SetLlmModelCapabilitiesResponse.FromString,
+                _registered_method=True)
         self.RegisterLlmProvider = channel.unary_unary(
                 '/llm.v1.LlmService/RegisterLlmProvider',
                 request_serializer=llmv1_dot_llm__pb2.RegisterLlmProviderRequest.SerializeToString,
@@ -761,6 +766,13 @@ class LlmServiceServicer:
 
     def ListLlmCatalogModels(self, request, context):
         """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def SetLlmModelCapabilities(self, request, context):
+        """Override (or reset) what llmd assumes a model can do, e.g. image input.
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
@@ -1260,6 +1272,11 @@ def add_LlmServiceServicer_to_server(servicer, server):
                     servicer.ListLlmCatalogModels,
                     request_deserializer=llmv1_dot_llm__pb2.ListLlmCatalogModelsRequest.FromString,
                     response_serializer=llmv1_dot_llm__pb2.ListLlmCatalogModelsResponse.SerializeToString,
+            ),
+            'SetLlmModelCapabilities': grpc.unary_unary_rpc_method_handler(
+                    servicer.SetLlmModelCapabilities,
+                    request_deserializer=llmv1_dot_llm__pb2.SetLlmModelCapabilitiesRequest.FromString,
+                    response_serializer=llmv1_dot_llm__pb2.SetLlmModelCapabilitiesResponse.SerializeToString,
             ),
             'RegisterLlmProvider': grpc.unary_unary_rpc_method_handler(
                     servicer.RegisterLlmProvider,
@@ -2474,6 +2491,33 @@ class LlmService:
             '/llm.v1.LlmService/ListLlmCatalogModels',
             llmv1_dot_llm__pb2.ListLlmCatalogModelsRequest.SerializeToString,
             llmv1_dot_llm__pb2.ListLlmCatalogModelsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SetLlmModelCapabilities(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/llm.v1.LlmService/SetLlmModelCapabilities',
+            llmv1_dot_llm__pb2.SetLlmModelCapabilitiesRequest.SerializeToString,
+            llmv1_dot_llm__pb2.SetLlmModelCapabilitiesResponse.FromString,
             options,
             channel_credentials,
             insecure,

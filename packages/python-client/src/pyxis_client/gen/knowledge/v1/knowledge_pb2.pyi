@@ -3,7 +3,7 @@ from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
 from collections.abc import Iterable as _Iterable, Mapping as _Mapping
-from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
+from typing import Any as _Any, ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -79,7 +79,7 @@ class UpsertDocumentsRequest(_message.Message):
     default_source_id: str
     chunk_strategy: str
     embedding: EmbeddingConfig
-    def __init__(self, embedding_model_id: _Optional[str] = ..., chunk_size_chars: _Optional[int] = ..., chunk_overlap_chars: _Optional[int] = ..., documents: _Optional[_Iterable[_Union[DocumentInput, _Mapping]]] = ..., default_source_id: _Optional[str] = ..., chunk_strategy: _Optional[str] = ..., embedding: _Optional[_Union[EmbeddingConfig, _Mapping]] = ...) -> None: ...
+    def __init__(self, embedding_model_id: _Optional[str] = ..., chunk_size_chars: _Optional[int] = ..., chunk_overlap_chars: _Optional[int] = ..., documents: _Optional[_Iterable[_Union[DocumentInput, _Mapping[_Any, _Any]]]] = ..., default_source_id: _Optional[str] = ..., chunk_strategy: _Optional[str] = ..., embedding: _Optional[_Union[EmbeddingConfig, _Mapping[_Any, _Any]]] = ...) -> None: ...
 
 class UpsertDocumentsResponse(_message.Message):
     __slots__ = ("chunks_written",)
@@ -105,7 +105,7 @@ class DeleteDocumentsRequest(_message.Message):
     delete_all_for_source_id: str
     delete_for_file_path: str
     delete_for_file_source_id: str
-    def __init__(self, documents: _Optional[_Iterable[_Union[DocumentRef, _Mapping]]] = ..., delete_all_for_source_id: _Optional[str] = ..., delete_for_file_path: _Optional[str] = ..., delete_for_file_source_id: _Optional[str] = ...) -> None: ...
+    def __init__(self, documents: _Optional[_Iterable[_Union[DocumentRef, _Mapping[_Any, _Any]]]] = ..., delete_all_for_source_id: _Optional[str] = ..., delete_for_file_path: _Optional[str] = ..., delete_for_file_source_id: _Optional[str] = ...) -> None: ...
 
 class DeleteDocumentsResponse(_message.Message):
     __slots__ = ("chunks_deleted",)
@@ -131,7 +131,7 @@ class QueryRequest(_message.Message):
     source_ids: _containers.RepeatedScalarFieldContainer[str]
     embedding: EmbeddingConfig
     partition_id: str
-    def __init__(self, query: _Optional[str] = ..., limit: _Optional[int] = ..., embedding_model_id: _Optional[str] = ..., enable_rerank: _Optional[bool] = ..., source_id: _Optional[str] = ..., source_ids: _Optional[_Iterable[str]] = ..., embedding: _Optional[_Union[EmbeddingConfig, _Mapping]] = ..., partition_id: _Optional[str] = ...) -> None: ...
+    def __init__(self, query: _Optional[str] = ..., limit: _Optional[int] = ..., embedding_model_id: _Optional[str] = ..., enable_rerank: _Optional[bool] = ..., source_id: _Optional[str] = ..., source_ids: _Optional[_Iterable[str]] = ..., embedding: _Optional[_Union[EmbeddingConfig, _Mapping[_Any, _Any]]] = ..., partition_id: _Optional[str] = ...) -> None: ...
 
 class QueryHit(_message.Message):
     __slots__ = ("chunk_id", "logical_document_id", "source_id", "name", "content", "score", "metadata", "partition_id")
@@ -164,7 +164,7 @@ class QueryResponse(_message.Message):
     __slots__ = ("hits",)
     HITS_FIELD_NUMBER: _ClassVar[int]
     hits: _containers.RepeatedCompositeFieldContainer[QueryHit]
-    def __init__(self, hits: _Optional[_Iterable[_Union[QueryHit, _Mapping]]] = ...) -> None: ...
+    def __init__(self, hits: _Optional[_Iterable[_Union[QueryHit, _Mapping[_Any, _Any]]]] = ...) -> None: ...
 
 class CountDocumentsRequest(_message.Message):
     __slots__ = ("source_id",)
