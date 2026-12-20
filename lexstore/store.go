@@ -24,6 +24,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -229,8 +230,13 @@ func decodePosting(v []byte) (tf, length int, src, part string) {
 	if len(f) != 4 {
 		return 0, 0, "", ""
 	}
-	fmt.Sscan(f[0], &tf)
-	fmt.Sscan(f[1], &length)
+	// strconv, not fmt.Sscan: this runs once per posting of every query
+	// term, and Sscan's reflection was a measurable share of query time.
+	tf, errTF := strconv.Atoi(f[0])
+	length, errLen := strconv.Atoi(f[1])
+	if errTF != nil || errLen != nil {
+		return 0, 0, "", "" // malformed: matches no scope, as a short record does
+	}
 	return tf, length, f[2], f[3]
 }
 

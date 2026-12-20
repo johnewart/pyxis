@@ -117,10 +117,10 @@ func TestNameUnits(t *testing.T) {
 	if got := nameUnits("embedPullPathsParallel"); len(got) != 1 || !reflect.DeepEqual(got[0], distinctTrigrams("embedpullpathsparallel")) {
 		t.Fatalf("single word: %v", join(got))
 	}
-	// Words and joined pairs, in query order. "the" (one trigram) is dropped
-	// because longer units exist, but it still joins its neighbour.
+	// Words and joined pairs, in query order. "the" is a stopword: dropped
+	// before pairing, so it neither forms a unit nor joins its neighbor.
 	got := nameUnits("the notes page")
-	want := [][]string{distinctTrigrams("notes"), distinctTrigrams("thenotes"), distinctTrigrams("page"), distinctTrigrams("notespage")}
+	want := [][]string{distinctTrigrams("notes"), distinctTrigrams("page"), distinctTrigrams("notespage")}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("the notes page: %v, want %v", join(got), join(want))
 	}
