@@ -766,6 +766,14 @@ func (h *Host) AgentPIDs() *agentpid.Registry { return h.pids }
 // count of live sessions.
 func (h *Host) RuntimeCount() int { return h.runtimes.RuntimeCount() }
 
+// RenameScope moves every session, message and setting of scope from to scope
+// to, with its child scopes (from+childSep+...) when childSep is set. It is
+// refused when to already has rows. The host makes sure no session of the
+// scope is running: a live runtime keeps writing under the old scope.
+func (h *Host) RenameScope(from, to, childSep string) (int64, error) {
+	return store.RenameScope(h.db, from, to, childSep)
+}
+
 // DatabaseDSN and KnowledgeDSN report the resolved data locations, for a host
 // that logs where its state lives. KnowledgeDSN is the NORMALIZED form, which
 // is what actually got opened.
