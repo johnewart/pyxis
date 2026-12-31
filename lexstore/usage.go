@@ -34,6 +34,18 @@ var usagePrefixes = []struct{ prefix, label string }{
 	{pStamp, "indexed content stamps"},
 }
 
+// prefixUpper returns the smallest key greater than every key with prefix p.
+func prefixUpper(p string) []byte {
+	b := []byte(p)
+	for i := len(b) - 1; i >= 0; i-- {
+		if b[i] < 0xff {
+			b[i]++
+			return b[:i+1]
+		}
+	}
+	return nil
+}
+
 // Usage reports disk and memory use, with an estimate per key prefix. It
 // reads pebble's file metadata only, never the keys, so its cost does not
 // grow with the number of keys.
@@ -46,7 +58,7 @@ func (s *Store) Usage() (Usage, error) {
 		BlockCacheBytes: m.BlockCache.Size,
 	}
 	for _, p := range usagePrefixes {
-		n, err := s.kv.EstimateDiskUsage([]byte(p.prefix), upper(p.prefix))
+		n, err := s.kv.EstimateDiskUsage([]byte(p.prefix), prefixUpper(p.prefix))
 		if err != nil {
 			return Usage{}, fmt.Errorf("lexstore: estimate disk usage of %q: %w", p.prefix, err)
 		}
