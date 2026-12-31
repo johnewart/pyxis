@@ -25,6 +25,7 @@ func TestPrefixUpper(t *testing.T) {
 
 func TestUsageReportsEveryPrefix(t *testing.T) {
 	s := openT(t, Options{})
+	put(t, s, "sp", "a.go", UpsertOptions{}, sym("a.go", "Foo", "func Foo() {}"))
 	u, err := s.Usage()
 	if err != nil {
 		t.Fatal(err)
@@ -33,6 +34,11 @@ func TestUsageReportsEveryPrefix(t *testing.T) {
 		t.Error("Usage.Path is empty")
 	}
 	if len(u.Prefixes) != len(usagePrefixes) {
-		t.Errorf("got %d prefixes, want %d", len(u.Prefixes), len(usagePrefixes))
+		t.Fatalf("got %d prefixes, want %d", len(u.Prefixes), len(usagePrefixes))
+	}
+	for i, p := range u.Prefixes {
+		if p.Label != usagePrefixes[i].label {
+			t.Errorf("label %d = %q, want %q", i, p.Label, usagePrefixes[i].label)
+		}
 	}
 }
