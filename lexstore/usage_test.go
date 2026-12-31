@@ -12,6 +12,7 @@ func TestPrefixUpper(t *testing.T) {
 	}{
 		{"a", []byte("b")},
 		{"ab", []byte("ac")},
+		{"a/", []byte("a0")},
 		{"a\xff", []byte("b")},
 		{"\xff\xff", nil},
 		{"", nil},
