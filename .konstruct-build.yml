@@ -1,22 +1,4 @@
 packages:
-  python-client:
-    root: packages/python-client
-    dependencies:
-      build:
-      - uv:0.6.14
-      - python:3.12.8
-    build_targets:
-    - name: test
-      commands:
-      - uv run --extra test pytest {{tests}}
-      environment:
-        LLMD_FAKE_BIN: '{{fake_bin}}'
-        UV_NATIVE_TLS: "1"
-        UV_NO_CONFIG: "1"
-      description: Run the pyxis-client pytest suite in a uv-managed venv (set fake_bin
-        to an llmd-fake binary to include the smoke test, as python.yml does). Ignores
-        system uv config, which may use settings newer than the pinned uv; native
-        TLS keeps the system certificate store.
   pyxisd:
     root: .
     dependencies:
@@ -25,27 +7,17 @@ packages:
       - node:20.19.5
       - uv:0.6.14
       - python:3.12.8
-      - pnpm:10.18.3
     build_targets:
     - name: dist
       commands:
-      - pnpm install --frozen-lockfile
-      - pnpm --filter @pyxis-llm/client run build
-      - pnpm --filter @pyxis-llm/core run build
-      - pnpm --filter @pyxis-llm/react run build
-      environment:
-        CI: "true"
-      reuse: false
-      description: 'Build packages/{client,core,react}/dist, in dependency order,
-        for apps that link them (always re-run: dist is git-ignored)'
-    - name: lock
-      commands:
-      - pnpm install --lockfile-only --no-frozen-lockfile
-      environment:
-        CI: "true"
-      description: 'Bring the pnpm workspace''s pnpm-lock.yaml in line with every
-        package.json in it (lockfile only, no node_modules): run after changing a
-        dependency'
+      - npm --prefix packages/client install
+      - npm --prefix packages/client run build
+      - npm --prefix packages/core install
+      - npm --prefix packages/core run build
+      - npm --prefix packages/react install
+      - npm --prefix packages/react run build
+      description: 'Build packages/{client,core,react}/dist for file: consumers (always
+        re-run: dist is git-ignored)'
     - name: dev
       commands:
       - go build -o ./llmd ./cmd/llmd && overmind s
@@ -74,23 +46,9 @@ packages:
       description: Gemini CLI integration tests (needs gemini on PATH or GEMINI_CLI_PATH)
     - name: integration-embeddings
       commands:
-      - go test -tags=integration -p 1 -count=1 -v ./internal/knowledge/store/...
-      require_targets:
-      - integration-embed-onnx
-      description: sqlite-vec store suites; -p 1 avoids concurrent model downloads
-    - name: integration-embed-onnx
-      commands:
-      - go test -tags=integration -p 1 -count=1 -v ./embed/onnx/...
-      description: 'Real ONNX embedder integration tests: downloads the pinned all-MiniLM-L6-v2
-        (~90MB) on a cold run and verifies its digest (-p 1 avoids concurrent downloads).
-        Needs onnxruntime on the host (brew install onnxruntime, or ONNXRUNTIME_LIB_PATH);
-        without it the real-model test skips rather than fails, as the claude and gemini
-        suites do when their CLI is absent'
-    - name: test-embed-onnx
-      commands:
-      - go test -count=1 ./embed/onnx/...
-      description: Unit tests of the ONNX embedder (also covered by the root test
-        target; this runs them alone)
+      - go test -tags=integration -p 1 -count=1 -v ./internal/index/... ./internal/knowledge/store/...
+      description: Real ONNX embedder + sqlite-vec suites; -p 1 avoids concurrent
+        model downloads
     - name: integration-all
       commands:
       - go test -tags=integration -count=1 -v ./...
@@ -121,39 +79,31 @@ packages:
       description: Install the pre-commit hook that runs npm-check-versions
     - name: client-test
       commands:
-      - pnpm install --frozen-lockfile
-      - pnpm --filter @pyxis-llm/client test
-      environment:
-        CI: "true"
+      - npm --prefix packages/client install
+      - npm --prefix packages/client test
       description: Run the @pyxis-llm/client vitest unit tests
     - name: react-test
       commands:
-      - pnpm install --frozen-lockfile
-      - pnpm --filter @pyxis-llm/react-e2e test
-      environment:
-        CI: "true"
+      - npm --prefix packages/react/e2e install
+      - npm --prefix packages/react/e2e test
       require_targets:
       - dist
       description: 'Run the @pyxis-llm/react vitest suite (packages/react/e2e: jsdom
         component tests + real-llmd tests)'
     - name: client-typecheck
       commands:
-      - pnpm install --frozen-lockfile
-      - pnpm exec tsc -p tsconfig.json --noEmit
+      - npm install
+      - npx tsc -p tsconfig.json --noEmit
       root: packages/client
-      environment:
-        CI: "true"
       description: Type-check @pyxis-llm/client with tsc --noEmit
     - name: react-unit-test
       commands:
-      - pnpm install --frozen-lockfile
-      - pnpm --filter @pyxis-llm/react-e2e run test:unit
-      environment:
-        CI: "true"
-      require_targets:
-      - dist
+      - npm --prefix packages/react/e2e install
+      - npm --prefix packages/react/e2e run test:unit
       description: 'Run @pyxis-llm/react''s unit suite (packages/react/e2e test:unit:
-        charts, display cards, plugins, chat driver), against the built dist/'
+        charts, display cards, plugins, chat driver). Tests the built dist/: build
+        packages/{client,core,react} first (konstruct''s konstruct-app:llmd-packages
+        does it)'
     - name: test-pkg
       commands:
       - go test {{pkg+}}
@@ -164,10 +114,7 @@ packages:
       description: Go unit tests for one or more package patterns (default all)
     - name: ts-test
       commands:
-      - pnpm install --frozen-lockfile
-      - pnpm --dir {{dir}} test
-      environment:
-        CI: "true"
+      - npm test --prefix {{dir}}
       description: Run vitest for one TypeScript package directory
     - name: proto-go
       commands:
@@ -175,11 +122,10 @@ packages:
       description: Regenerate Go protobuf/gRPC code in gen/ from proto/ (make generate)
     - name: proto-ts
       commands:
-      - pnpm install --frozen-lockfile
-      - pnpm --filter @pyxis-llm/client run proto:gen
-      environment:
-        CI: "true"
-      description: Regenerate @pyxis-llm/client TypeScript protobuf code (proto:gen)
+      - npm --prefix packages/client install
+      - npm --prefix packages/client run proto:gen
+      description: Regenerate @pyxis-llm/client TypeScript protobuf code (npm run
+        proto:gen)
     - name: build-modules
       commands:
       - go build -C cmd/llmd -o /dev/null .
@@ -187,38 +133,14 @@ packages:
       description: 'Build the nested Go modules go test ./... never compiles: cmd/llmd
         (the binary) and examples/embed (the public-API boundary check), as go-ci.yml
         does'
-    - name: proto-python
-      commands:
-      - make generate-python
-      description: 'Regenerate the Python client''s protobuf/gRPC code (make generate-python:
-        buf generate, then relative imports)'
-    - name: get
-      commands:
-      - go -C {{dir}} get {{module}}
-      description: Add or upgrade a Go dependency (go get) in the root module or a
-        nested one (dir=cmd/llmd, examples/embed)
 params:
   dir:
     type: string
     required: false
     pattern: ""
-    description: 'Module directory: . (root), cmd/llmd or examples/embed'
+    description: Package directory, e.g. packages/client
     multi: false
-    default: .
-  fake_bin:
-    type: string
-    required: false
-    pattern: ""
-    description: Path to an llmd-fake binary (repo-relative); empty skips the smoke
-      test
-    multi: false
-    default: ""
-  module:
-    type: string
-    required: false
-    pattern: ""
-    description: module@version, e.g. gorm.io/plugin/dbresolver@v1.6.2
-    multi: false
+    default: packages/react
   pkg:
     type: string
     required: false
@@ -233,13 +155,6 @@ params:
     pattern: ^v\d+\.\d+\.\d+.*$
     description: Release tag, e.g. v1.2.3
     multi: false
-  tests:
-    type: string
-    required: false
-    pattern: ""
-    description: Test path or node id, e.g. tests/test_helpers.py
-    multi: false
-    default: tests
 pipelines:
   setup:
     description: Build the @pyxis-llm packages' dist/, which apps that link them import
